@@ -1,0 +1,43 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36511.14 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartHire.API", "SmartHire.API\SmartHire.API.csproj", "{A15DDAFC-584E-4675-BC3B-D1037FEFDE13}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartHire.Domain", "SmartHire.Domain\SmartHire.Domain.csproj", "{A1ED993F-00BA-4E50-9147-795032B4807A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartHire.Application", "SmartHire.Application\SmartHire.Application.csproj", "{088A99FC-ADA5-4560-AA2D-5DF49B5B43CF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartHire.Infrastructure", "SmartHire.Infrastricture\SmartHire.Infrastructure.csproj", "{DBD59CEA-6316-45E2-BB3D-A0F5FFF3CA28}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A15DDAFC-584E-4675-BC3B-D1037FEFDE13}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A15DDAFC-584E-4675-BC3B-D1037FEFDE13}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A15DDAFC-584E-4675-BC3B-D1037FEFDE13}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A15DDAFC-584E-4675-BC3B-D1037FEFDE13}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1ED993F-00BA-4E50-9147-795032B4807A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1ED993F-00BA-4E50-9147-795032B4807A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1ED993F-00BA-4E50-9147-795032B4807A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1ED993F-00BA-4E50-9147-795032B4807A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{088A99FC-ADA5-4560-AA2D-5DF49B5B43CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{088A99FC-ADA5-4560-AA2D-5DF49B5B43CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{088A99FC-ADA5-4560-AA2D-5DF49B5B43CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{088A99FC-ADA5-4560-AA2D-5DF49B5B43CF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DBD59CEA-6316-45E2-BB3D-A0F5FFF3CA28}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DBD59CEA-6316-45E2-BB3D-A0F5FFF3CA28}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DBD59CEA-6316-45E2-BB3D-A0F5FFF3CA28}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DBD59CEA-6316-45E2-BB3D-A0F5FFF3CA28}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {DFCA4713-2955-448E-A13B-3BB9EA76B7BB}
+	EndGlobalSection
+EndGlobal

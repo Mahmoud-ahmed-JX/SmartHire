@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SmartHire.Application.Abstractions;
-using SmartHire.Application.Abstractions.Services;
+using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common;
 using SmartHire.Application.Dtos.Auth;
 

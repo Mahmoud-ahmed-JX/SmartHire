@@ -32,17 +32,17 @@ namespace SmartHire.Infrastructure.Presistence
             _ctx = ctx;
             // Initialise all repositories
             #region InitialiseRepos
-            //Candidates = new GenericRepository<CandidateProfile>(ctx);
-            //CandidateSkills = new GenericRepository<CandidateSkill>(ctx);
-            //CandidateDocs = new GenericRepository<CandidateDocument>(ctx);
-            //CandidateSettings = new GenericRepository<CandidateSetting>(ctx);
+            Candidates = new GenericRepository<CandidateProfile>(ctx);
+            CandidateSkills = new GenericRepository<CandidateSkill>(ctx);
+            CandidateDocs = new GenericRepository<CandidateDocument>(ctx);
+            CandidateSettings = new GenericRepository<CandidateSetting>(ctx);
             //SkillGaps = new GenericRepository<CandidateSkillGap>(ctx);
             //Readiness = new GenericRepository<CandidateReadinessScore>(ctx);
             //Recommendations = new GenericRepository<CandidateRecommendation>(ctx);
             //Progress = new GenericRepository<CandidateProgressSnapshot>(ctx);
-            //Companies = new GenericRepository<Company>(ctx);
-            //HRProfiles = new GenericRepository<HRProfile>(ctx);
-            //CompanySettings = new GenericRepository<CompanySetting>(ctx);
+            Companies = new GenericRepository<Company>(ctx);
+            HRProfiles = new GenericRepository<HRProfile>(ctx);
+            CompanySettings = new GenericRepository<CompanySetting>(ctx);
             //Campaigns = new GenericRepository<HiringCampaign>(ctx);
             //CampaignSkills = new GenericRepository<CampaignSkill>(ctx);
             //CampaignAssessments = new GenericRepository<CampaignAssessment>(ctx);
@@ -68,29 +68,24 @@ namespace SmartHire.Infrastructure.Presistence
             //DraftQuestions = new GenericRepository<ExtractedQuestionDraft>(ctx);
             //Notifications = new GenericRepository<Notification>(ctx); 
             #endregion
-            Candidates = new GenericRepository<CandidateProfile>(ctx);
-            CandidateSkills = new GenericRepository<CandidateSkill>(ctx);
-            CandidateDocs = new GenericRepository<CandidateDocument>(ctx);
-
-            Companies = new GenericRepository<Company>(ctx);
-            HRProfiles = new GenericRepository<HRProfile>(ctx);
+            
 
             StoredFiles = new GenericRepository<StoredFile>(ctx);
             RefreshTokens = new GenericRepository<RefreshToken>(ctx);
         }
         // Property declarations
         #region RepoDeclaration
-        //public IGenericRepository<CandidateProfile> Candidates { get; }
-        //public IGenericRepository<CandidateSkill> CandidateSkills { get; }
-        //public IGenericRepository<CandidateDocument> CandidateDocs { get; }
-        //public IGenericRepository<CandidateSetting> CandidateSettings { get; }
+        public IGenericRepository<CandidateProfile> Candidates { get; }
+        public IGenericRepository<CandidateSkill> CandidateSkills { get; }
+        public IGenericRepository<CandidateDocument> CandidateDocs { get; }
+        public IGenericRepository<CandidateSetting> CandidateSettings { get; }
         //public IGenericRepository<CandidateSkillGap> SkillGaps { get; }
         //public IGenericRepository<CandidateReadinessScore> Readiness { get; }
         //public IGenericRepository<CandidateRecommendation> Recommendations { get; }
         //public IGenericRepository<CandidateProgressSnapshot> Progress { get; }
-        //public IGenericRepository<Company> Companies { get; }
-        //public IGenericRepository<HRProfile> HRProfiles { get; }
-        //public IGenericRepository<CompanySetting> CompanySettings { get; }
+        public IGenericRepository<Company> Companies { get; }
+        public IGenericRepository<HRProfile> HRProfiles { get; }
+        public IGenericRepository<CompanySetting> CompanySettings { get; }
         //public IGenericRepository<HiringCampaign> Campaigns { get; }
         //public IGenericRepository<CampaignSkill> CampaignSkills { get; }
         //public IGenericRepository<CampaignAssessment> CampaignAssessments { get; }
@@ -118,13 +113,7 @@ namespace SmartHire.Infrastructure.Presistence
         #endregion
 
         #region oAuthMod
-        public IGenericRepository<CandidateProfile> Candidates { get; }
-        public IGenericRepository<CandidateSkill> CandidateSkills { get; }
-        public IGenericRepository<CandidateDocument> CandidateDocs { get; }
-
-        public IGenericRepository<Company> Companies { get; }
-        public IGenericRepository<HRProfile> HRProfiles { get; }
-
+       
         public IGenericRepository<StoredFile> StoredFiles { get; }
         public IGenericRepository<RefreshToken> RefreshTokens { get; }
         #endregion

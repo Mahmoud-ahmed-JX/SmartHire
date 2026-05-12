@@ -1,0 +1,16 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SmartHire.Application.Dtos.Companies
+{
+    public record DashboardDto(
+        int TotalCampaigns,
+        int ActiveCampaigns,
+        int TotalApplicants,
+        int PendingReview,
+        decimal OverallPassRate
+    );
+}

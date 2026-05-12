@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SmartHire.Application.Abstractions;
-using SmartHire.Application.Abstractions.Services;
+using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common.Exceptions;
 using SmartHire.Application.Common.Settings;
 using SmartHire.Application.Dtos.Auth;

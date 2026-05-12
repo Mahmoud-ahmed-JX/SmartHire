@@ -9,7 +9,9 @@ namespace SmartHire.API.Authorization
         private readonly IHttpContextAccessor _http;
         public CurrentUser(IHttpContextAccessor http) => _http = http;
         private ClaimsPrincipal? P => _http.HttpContext?.User;
-        public Guid? UserId => Parse(JwtRegisteredClaimNames.Sub);
+        public Guid? UserId =>
+            Parse(JwtRegisteredClaimNames.Sub) ??
+            Parse(ClaimTypes.NameIdentifier);
         public string? Email => P?.FindFirstValue(JwtRegisteredClaimNames.Email);
         public string? Role => P?.FindFirstValue(ClaimTypes.Role);
         public Guid? CandidateProfileId => Parse("candidateProfileId");

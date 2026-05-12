@@ -2,21 +2,21 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SmartHire.Application.Abstractions;
+using SmartHire.Application.Abstractions.IServices;
+using SmartHire.Application.Common.Settings;
+using SmartHire.Application.Mapping;
+using SmartHire.Application.Services.Auth;
+using SmartHire.Application.Services.Candidate;
+using SmartHire.Application.Services.Companie;
 using SmartHire.Domain.Entities.Identity;
 using SmartHire.Infrastricture.Presistence;
 using SmartHire.Infrastructure.Auth;
-using Microsoft.Extensions.Options;
-
-
-
+using SmartHire.Infrastructure.Email;
+using SmartHire.Infrastructure.Files;
 using SmartHire.Infrastructure.Persistence;
 using SmartHire.Infrastructure.Presistence;
-using SmartHire.Infrastructure.Files;
-using SmartHire.Infrastructure.Email;
-using SmartHire.Application.Common.Settings;
-using SmartHire.Application.Abstractions.Services;
-using SmartHire.Application.Services.Auth;
 
 namespace SmartHire.Infrastructure;
 
@@ -63,6 +63,11 @@ public static class DependencyInjection
 
         //Application Services
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<ICandidateProfileService, CandidateProfileService>();
+        services.AddScoped<ICompanyService, CompanyService>();
+        services.AddScoped<IHRSettingsService, HRSettingsService>();
+
+        services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 
         return services;
     }

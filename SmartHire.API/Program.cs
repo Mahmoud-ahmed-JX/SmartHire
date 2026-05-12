@@ -1,12 +1,16 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using SmartHire.API.Authorization;
 using SmartHire.Application.Abstractions;
 using SmartHire.Infrastructure;
 using SmartHire.Infrastructure.Identity;
+using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
+JsonWebTokenHandler.DefaultInboundClaimTypeMap.Clear();
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers
@@ -48,6 +52,7 @@ if (string.IsNullOrWhiteSpace(jwtSecret))
 {
     throw new InvalidOperationException("Jwt:SecretKey is missing in appsettings.json");
 }
+
 
 builder.Services
     .AddAuthentication(options =>

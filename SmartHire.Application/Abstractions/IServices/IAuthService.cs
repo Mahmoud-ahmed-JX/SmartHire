@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace SmartHire.Application.Abstractions.Services
+namespace SmartHire.Application.Abstractions.IServices
 {
     public interface IAuthService
     {

@@ -20,10 +20,10 @@ namespace SmartHire.Application.Abstractions
     {
 
         //#region Candidate
-        //IGenericRepository<CandidateProfile> Candidates { get; }
-        //IGenericRepository<CandidateSkill> CandidateSkills { get; }
-        //IGenericRepository<CandidateDocument> CandidateDocs { get; }
-        //IGenericRepository<CandidateSetting> CandidateSettings { get; }
+        IGenericRepository<CandidateProfile> Candidates { get; }
+        IGenericRepository<CandidateSkill> CandidateSkills { get; }
+        IGenericRepository<CandidateDocument> CandidateDocs { get; }
+        IGenericRepository<CandidateSetting> CandidateSettings { get; }
         //IGenericRepository<CandidateSkillGap> SkillGaps { get; }
         //IGenericRepository<CandidateReadinessScore> Readiness { get; }
         //IGenericRepository<CandidateRecommendation> Recommendations { get; }
@@ -31,9 +31,9 @@ namespace SmartHire.Application.Abstractions
         //#endregion
 
         //#region Company
-        //IGenericRepository<Company> Companies { get; }
-        //IGenericRepository<HRProfile> HRProfiles { get; }
-        //IGenericRepository<CompanySetting> CompanySettings { get; }
+        IGenericRepository<Company> Companies { get; }
+        IGenericRepository<HRProfile> HRProfiles { get; }
+        IGenericRepository<CompanySetting> CompanySettings { get; }
 
         //#endregion
         //#region  Hiring
@@ -69,21 +69,16 @@ namespace SmartHire.Application.Abstractions
 
         //#endregion
         //#region Files / Notifications
-        //IGenericRepository<StoredFile> StoredFiles { get; }
+        IGenericRepository<StoredFile> StoredFiles { get; }
         //IGenericRepository<PdfExtractionJob> PdfJobs { get; }
         //IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }
         //IGenericRepository<Notification> Notifications { get; }
 
         //#endregion
 
-        IGenericRepository<CandidateProfile> Candidates { get; }
-        IGenericRepository<CandidateSkill> CandidateSkills { get; }
-        IGenericRepository<CandidateDocument> CandidateDocs { get; }
 
-        IGenericRepository<Company> Companies { get; }
-        IGenericRepository<HRProfile> HRProfiles { get; }
 
-        IGenericRepository<StoredFile> StoredFiles { get; }
+        
         IGenericRepository<RefreshToken> RefreshTokens { get; }
         Task<int> SaveChangesAsync(CancellationToken ct = default);
         //Task BeginTransactionAsync();

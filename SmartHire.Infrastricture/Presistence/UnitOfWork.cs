@@ -43,11 +43,11 @@ namespace SmartHire.Infrastructure.Presistence
             Companies = new GenericRepository<Company>(ctx);
             HRProfiles = new GenericRepository<HRProfile>(ctx);
             CompanySettings = new GenericRepository<CompanySetting>(ctx);
-            //Campaigns = new GenericRepository<HiringCampaign>(ctx);
-            //CampaignSkills = new GenericRepository<CampaignSkill>(ctx);
-            //CampaignAssessments = new GenericRepository<CampaignAssessment>(ctx);
-            //Applications = new GenericRepository<JobApplication>(ctx);
-            //StatusHistory = new GenericRepository<ApplicationStatusHistory>(ctx);
+            Campaigns = new GenericRepository<HiringCampaign>(ctx);
+            CampaignSkills = new GenericRepository<CampaignSkill>(ctx);
+            CampaignAssessments = new GenericRepository<CampaignAssessment>(ctx);
+            Applications = new GenericRepository<JobApplication>(ctx);
+            StatusHistory = new GenericRepository<ApplicationStatusHistory>(ctx);
             //Assessments = new GenericRepository<Assessment>(ctx);
             //Sections = new GenericRepository<AssessmentSection>(ctx);
             //Questions = new GenericRepository<Question>(ctx);
@@ -66,9 +66,9 @@ namespace SmartHire.Infrastructure.Presistence
             //StoredFiles = new GenericRepository<StoredFile>(ctx);
             //PdfJobs = new GenericRepository<PdfExtractionJob>(ctx);
             //DraftQuestions = new GenericRepository<ExtractedQuestionDraft>(ctx);
-            //Notifications = new GenericRepository<Notification>(ctx); 
+            Notifications = new GenericRepository<Notification>(ctx); 
             #endregion
-            
+
 
             StoredFiles = new GenericRepository<StoredFile>(ctx);
             RefreshTokens = new GenericRepository<RefreshToken>(ctx);
@@ -86,11 +86,11 @@ namespace SmartHire.Infrastructure.Presistence
         public IGenericRepository<Company> Companies { get; }
         public IGenericRepository<HRProfile> HRProfiles { get; }
         public IGenericRepository<CompanySetting> CompanySettings { get; }
-        //public IGenericRepository<HiringCampaign> Campaigns { get; }
-        //public IGenericRepository<CampaignSkill> CampaignSkills { get; }
-        //public IGenericRepository<CampaignAssessment> CampaignAssessments { get; }
-        //public IGenericRepository<JobApplication> Applications { get; }
-        //public IGenericRepository<ApplicationStatusHistory> StatusHistory { get; }
+        public IGenericRepository<HiringCampaign> Campaigns { get; }
+        public IGenericRepository<CampaignSkill> CampaignSkills { get; }
+        public IGenericRepository<CampaignAssessment> CampaignAssessments { get; }
+        public IGenericRepository<JobApplication> Applications { get; }
+        public IGenericRepository<ApplicationStatusHistory> StatusHistory { get; }
         //public IGenericRepository<Assessment> Assessments { get; }
         //public IGenericRepository<AssessmentSection> Sections { get; }
         //public IGenericRepository<Question> Questions { get; }
@@ -106,15 +106,15 @@ namespace SmartHire.Infrastructure.Presistence
         //public IGenericRepository<AssessmentBehaviorEvent> BehaviorEvents { get; }
         //public IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
         //public IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
-        //public IGenericRepository<StoredFile> StoredFiles { get; }
+        public IGenericRepository<StoredFile> StoredFiles { get; }
         //public IGenericRepository<PdfExtractionJob> PdfJobs { get; }
         //public IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }
-        //public IGenericRepository<Notification> Notifications { get; } 
+        public IGenericRepository<Notification> Notifications { get; } 
         #endregion
 
         #region oAuthMod
-       
-        public IGenericRepository<StoredFile> StoredFiles { get; }
+
+        
         public IGenericRepository<RefreshToken> RefreshTokens { get; }
         #endregion
         public Task<int> SaveChangesAsync(CancellationToken ct = default) =>

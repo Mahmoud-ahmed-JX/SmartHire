@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using SmartHire.Application.Dtos.Auth;
+using SmartHire.Application.Dtos.Campaigns;
 using SmartHire.Application.Dtos.Candidates;
 using SmartHire.Application.Dtos.Companies;
 using SmartHire.Domain.Entities.Assessments;
@@ -59,20 +60,20 @@ namespace SmartHire.Application.Mapping
             #endregion
 
             #region Campain
-            //CreateMap<CreateCampaignDto, HiringCampaign>()
-            //.ForMember(d => d.Skills, o => o.Ignore());
-            //CreateMap<HiringCampaign, CampaignListDto>()
-            //.ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Company.Name));
-            //CreateMap<HiringCampaign, CampaignDetailDto>()
-            //.ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Company.Name))
-            //.ForMember(d => d.RequiredSkills,
-            //o => o.MapFrom(s => s.Skills.Where(x => x.IsRequired)))
-            //.ForMember(d => d.PreferredSkills,
-            //o => o.MapFrom(s => s.Skills.Where(x => !x.IsRequired)));
-            //CreateMap<CampaignSkill, CampaignSkillDto>();
-            //CreateMap<JobApplication, JobApplicationDto>()
-            //.ForMember(d => d.CampaignTitle, o => o.MapFrom(s => s.Campaign.Title))
-            //.ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Campaign.Company.Name)); 
+            CreateMap<CreateCampaignDto, HiringCampaign>()
+            .ForMember(d => d.Skills, o => o.Ignore());
+            CreateMap<HiringCampaign, CampaignListDto>()
+            .ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Company.Name));
+            CreateMap<HiringCampaign, CampaignDetailDto>()
+            .ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Company.Name))
+            .ForMember(d => d.RequiredSkills,
+            o => o.MapFrom(s => s.Skills.Where(x => x.IsRequired)))
+            .ForMember(d => d.PreferredSkills,
+            o => o.MapFrom(s => s.Skills.Where(x => !x.IsRequired)));
+            CreateMap<CampaignSkill, CampaignSkillDto>();
+            CreateMap<JobApplication, JobApplicationDto>()
+            .ForMember(d => d.CampaignTitle, o => o.MapFrom(s => s.Campaign.Title))
+            .ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Campaign.Company.Name));
             #endregion
 
             #region Assessment

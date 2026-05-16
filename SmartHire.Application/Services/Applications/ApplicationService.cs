@@ -1,0 +1,125 @@
+﻿using Microsoft.EntityFrameworkCore;
+using SmartHire.Application.Abstractions;
+using SmartHire.Application.Abstractions.IServices;
+using SmartHire.Application.Common;
+using SmartHire.Application.Common.Exceptions;
+using SmartHire.Application.Dtos.Campaigns;
+using SmartHire.Domain.Entities.Hiring;
+using SmartHire.Domain.Enums;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SmartHire.Application.Services.Applications
+{
+    public class ApplicationService : IApplicationService
+    {
+        private readonly IUnitOfWork _uow;
+        private readonly ICurrentUser _cu;
+        private readonly INotificationService _notify;
+        public ApplicationService(IUnitOfWork uow, ICurrentUser cu, INotificationService notify)
+        => (_uow, _cu, _notify) = (uow, cu, notify);
+
+        public async Task<JobApplicationDto> ApplyAsync(Guid campaignId, ApplyToCampaignDto dto)
+        {
+            var candidateId = _cu.CandidateProfileId!.Value;
+            // Rule 1: Campaign exists and is published
+            var campaign = await _uow.Campaigns.Query().Include(c => c.Company)
+            .FirstOrDefaultAsync(c => c.Id == campaignId &&
+            c.Status == CampaignStatus.Published)
+            ?? throw new NotFoundException("Campaign not found or not available.");
+            // Rule 2: Deadline not passed
+            if (DateTime.UtcNow > campaign.ApplicationDeadline)
+                throw new ConflictException("The application deadline has passed.");
+            // Rule 3: No duplicate application
+            var exists = await _uow.Applications.Query()
+            .AnyAsync(a => a.CampaignId == campaignId &&
+            a.CandidateProfileId == candidateId);
+            if (exists) throw new ConflictException("You have already applied to this campaign.");
+            // Rule 4: CV required?
+            if (campaign.RequireAssessment && dto.CVDocumentId.HasValue)
+            {
+                var ownsCv = await _uow.CandidateDocs.Query()
+                .AnyAsync(d => d.Id == dto.CVDocumentId &&
+                d.CandidateProfileId == candidateId);
+                if (!ownsCv) throw new ForbiddenException("Invalid CV document.");
+            }
+            if (!campaign.RequireCoverLetter is false &&
+            string.IsNullOrWhiteSpace(dto.CoverLetterText))
+            {
+                // Rule 5: Cover letter required
+                if (campaign.RequireCoverLetter)
+                    throw new AppValidationException("A cover letter is required for this campaign.");
+            }
+            var application = new JobApplication
+            {
+                CampaignId = campaignId,
+                CandidateProfileId = candidateId,
+                CVDocumentId = dto.CVDocumentId,
+                CoverLetterText = dto.CoverLetterText,
+                Status = ApplicationStatus.Submitted,
+                SubmittedAt = DateTime.UtcNow
+            };
+            if (campaign.RequireAssessment)
+                application.Status = ApplicationStatus.AssessmentPending;
+            await _uow.Applications.AddAsync(application);
+            await _uow.StatusHistory.AddAsync(new ApplicationStatusHistory
+            {
+                JobApplicationId = application.Id,
+                FromStatus = ApplicationStatus.Submitted,
+                ToStatus = application.Status,
+                ChangedAt = DateTime.UtcNow
+            });
+            await _uow.SaveChangesAsync();
+            // Notify HR members of the company
+            var hrUsers = await _uow.HRProfiles.Query()
+            .Where(h => h.CompanyId == campaign.CompanyId)
+            .Select(h => h.UserId).ToListAsync();
+            foreach (var hrUserId in hrUsers)
+                await _notify.CreateAsync(hrUserId, "New Application",
+                $"A new application was submitted for {campaign.Title}.",
+                NotificationType.ApplicationSubmitted, application.Id);
+            await _uow.SaveChangesAsync();
+            return new JobApplicationDto(
+            application.Id, campaignId, campaign.Title,
+            campaign.Company.Name, application.Status, application.SubmittedAt);
+        }
+        // The WithdrawAsync function should perform the following steps:
+        // 1. Retrieve the application by ID and ensure it belongs to the current candidate.
+        // 2. Check if the application is already hired; if so, throw a conflict exception.
+        // 3. Update the application status to Withdrawn and save changes.
+        public async Task<bool> WithdrawAsync(Guid applicationId)
+        {
+            var app = await _uow.Applications.Query(track: true)
+            .FirstOrDefaultAsync(a => a.Id == applicationId &&
+            a.CandidateProfileId == _cu.CandidateProfileId)
+            ?? throw new NotFoundException("Application", applicationId);
+            if (app.Status == ApplicationStatus.Hired)
+                throw new ConflictException("Cannot withdraw a hired application.");
+            app.Status = ApplicationStatus.Withdrawn;
+            await _uow.SaveChangesAsync();
+            return true;
+        }
+        // The GetMyApplicationsAsync function should perform the following steps:
+        // 1. Query the applications for the current candidate, including related campaign and company data.
+
+        public async Task<PagedResult<JobApplicationDto>> GetMyApplicationsAsync(
+        int page, int size)
+        {
+            var query = _uow.Applications.Query()
+            .Where(a => a.CandidateProfileId == _cu.CandidateProfileId)
+            .Include(a => a.Campaign).ThenInclude(c => c.Company);
+            var total = await query.CountAsync();
+            var items = await query
+            .OrderByDescending(a => a.SubmittedAt)
+            .Skip((page - 1) * size).Take(size)
+            .Select(a => new JobApplicationDto(
+            a.Id, a.CampaignId, a.Campaign.Title,
+            a.Campaign.Company.Name, a.Status, a.SubmittedAt))
+            .ToListAsync();
+            return PagedResult<JobApplicationDto>.Create(items, total, page, size);
+        }
+    }
+}

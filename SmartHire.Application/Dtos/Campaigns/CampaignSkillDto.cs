@@ -1,0 +1,10 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SmartHire.Application.Dtos.Campaigns
+{
+    public record CampaignSkillDto(Guid Id, string SkillName, bool IsRequired);
+}

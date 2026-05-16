@@ -19,7 +19,7 @@ namespace SmartHire.Application.Abstractions
     public interface IUnitOfWork : IAsyncDisposable
     {
 
-        //#region Candidate
+        #region Candidate
         IGenericRepository<CandidateProfile> Candidates { get; }
         IGenericRepository<CandidateSkill> CandidateSkills { get; }
         IGenericRepository<CandidateDocument> CandidateDocs { get; }
@@ -28,22 +28,22 @@ namespace SmartHire.Application.Abstractions
         //IGenericRepository<CandidateReadinessScore> Readiness { get; }
         //IGenericRepository<CandidateRecommendation> Recommendations { get; }
         //IGenericRepository<CandidateProgressSnapshot> Progress { get; }
-        //#endregion
+        #endregion
 
-        //#region Company
+        #region Company
         IGenericRepository<Company> Companies { get; }
         IGenericRepository<HRProfile> HRProfiles { get; }
         IGenericRepository<CompanySetting> CompanySettings { get; }
 
-        //#endregion
-        //#region  Hiring
-        //IGenericRepository<HiringCampaign> Campaigns { get; }
-        //IGenericRepository<CampaignSkill> CampaignSkills { get; }
-        //IGenericRepository<CampaignAssessment> CampaignAssessments { get; }
-        //IGenericRepository<JobApplication> Applications { get; }
-        //IGenericRepository<ApplicationStatusHistory> StatusHistory { get; }
+        #endregion
+        #region  Hiring
+        IGenericRepository<HiringCampaign> Campaigns { get; }
+        IGenericRepository<CampaignSkill> CampaignSkills { get; }
+        IGenericRepository<CampaignAssessment> CampaignAssessments { get; }
+        IGenericRepository<JobApplication> Applications { get; }
+        IGenericRepository<ApplicationStatusHistory> StatusHistory { get; }
 
-        //#endregion
+        #endregion
         //#region  Assessment
         //IGenericRepository<Assessment> Assessments { get; }
         //IGenericRepository<AssessmentSection> Sections { get; }
@@ -72,7 +72,7 @@ namespace SmartHire.Application.Abstractions
         IGenericRepository<StoredFile> StoredFiles { get; }
         //IGenericRepository<PdfExtractionJob> PdfJobs { get; }
         //IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }
-        //IGenericRepository<Notification> Notifications { get; }
+        IGenericRepository<Notification> Notifications { get; }
 
         //#endregion
 

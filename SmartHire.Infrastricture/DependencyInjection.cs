@@ -7,7 +7,9 @@ using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common.Settings;
 using SmartHire.Application.Mapping;
+using SmartHire.Application.Services.Applications;
 using SmartHire.Application.Services.Auth;
+using SmartHire.Application.Services.Campaigns;
 using SmartHire.Application.Services.Candidate;
 using SmartHire.Application.Services.Companie;
 using SmartHire.Domain.Entities.Identity;
@@ -66,6 +68,9 @@ public static class DependencyInjection
         services.AddScoped<ICandidateProfileService, CandidateProfileService>();
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IHRSettingsService, HRSettingsService>();
+        services.AddScoped<ICampaignService, CampaignService>();
+        services.AddScoped<IApplicationService, ApplicationService>();
+        services.AddScoped<IPublicJobService, PublicJobService>();
 
         services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 

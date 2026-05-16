@@ -41,13 +41,20 @@ namespace SmartHire.API.Controllers
         [FromBody] RefreshTokenDto dto)
         => Ok(ApiResponse<AuthResponseDto>.Ok(await _auth.RefreshTokenAsync(dto.RefreshToken))
         );
+        
         [HttpPost("forgot-password")]
-        public async Task<ActionResult<ApiResponse<bool>>> Forgot([FromBody] ForgotPasswordDto dto
-        )
+        public async Task<ActionResult<ApiResponse<object>>> Forgot(
+        [FromBody] ForgotPasswordDto dto)
         {
-            await _auth.ForgotPasswordAsync(dto);
-            return Ok(ApiResponse<bool>.Ok(true, "If your email exists, a reset link was sent."));
+            var token = await _auth.ForgotPasswordAsync(dto);
+            return Ok(ApiResponse<object>.Ok(
+    new { resetToken = token },
+    token is null
+        ? "If the email exists, a reset token has been generated."
+        : "DEV ONLY: reset token returned in response."
+));
         }
+
         [HttpPost("reset-password")]
         public async Task<ActionResult<ApiResponse<bool>>> Reset([FromBody] ResetPasswordDto dto)
         {

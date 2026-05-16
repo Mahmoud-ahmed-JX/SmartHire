@@ -74,6 +74,17 @@ namespace SmartHire.Application.Mapping
             CreateMap<JobApplication, JobApplicationDto>()
             .ForMember(d => d.CampaignTitle, o => o.MapFrom(s => s.Campaign.Title))
             .ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Campaign.Company.Name));
+
+            CreateMap<UpdateCampaignDto, HiringCampaign>()
+            .ForMember(d => d.Id, o => o.Ignore())
+            .ForMember(d => d.CompanyId, o => o.Ignore())
+            .ForMember(d => d.CreatedByHRId, o => o.Ignore())
+            .ForMember(d => d.Status, o => o.Ignore())
+            .ForMember(d => d.CreatedAt, o => o.Ignore())
+            .ForMember(d => d.Skills, o => o.Ignore())
+            .ForMember(d => d.Applications, o => o.Ignore())
+            .ForMember(d => d.IsDeleted, o => o.Ignore())
+            .ForMember(d => d.DeletedAt, o => o.Ignore());
             #endregion
 
             #region Assessment

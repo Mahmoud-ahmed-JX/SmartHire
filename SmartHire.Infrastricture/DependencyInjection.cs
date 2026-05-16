@@ -12,6 +12,7 @@ using SmartHire.Application.Services.Auth;
 using SmartHire.Application.Services.Campaigns;
 using SmartHire.Application.Services.Candidate;
 using SmartHire.Application.Services.Companie;
+using SmartHire.Application.Services.Notifications;
 using SmartHire.Domain.Entities.Identity;
 using SmartHire.Infrastricture.Presistence;
 using SmartHire.Infrastructure.Auth;
@@ -71,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<ICampaignService, CampaignService>();
         services.AddScoped<IApplicationService, ApplicationService>();
         services.AddScoped<IPublicJobService, PublicJobService>();
+        services.AddScoped<INotificationService, NotificationService>();
 
         services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 

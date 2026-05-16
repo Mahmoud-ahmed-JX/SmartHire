@@ -1,7 +1,7 @@
-﻿
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
@@ -24,20 +24,23 @@ namespace SmartHire.Application.Services.Auth
         private readonly IUnitOfWork _uow;
         private readonly IJwtTokenService _jwt;
         private readonly IFileStorageService _files;
-        
+        private readonly IConfiguration _config;
+
         private readonly JwtSettings _jwtSettings;
         public AuthService(
             UserManager<ApplicationUser> um,
             IUnitOfWork uow,
             IJwtTokenService jwt,
-            IFileStorageService files,            
-            IOptions<JwtSettings> jwtOpts)
+            IFileStorageService files,
+            IOptions<JwtSettings> jwtOpts,
+            IConfiguration config)
         {
             _um = um;
             _uow = uow;
             _jwt = jwt;
             _files = files;
-            
+            _config = config;
+
             _jwtSettings = jwtOpts.Value;
         }
 
@@ -162,60 +165,60 @@ namespace SmartHire.Application.Services.Auth
         public async Task<AuthResponseDto> LoginAsync(LoginDto dto)
         {
             var user = await _um.FindByEmailAsync(dto.Email)
-            ?? throw new AppValidationException("Invalid email or password.");
+                ?? throw new AppValidationException("Invalid email or password.");
+
             if (!await _um.CheckPasswordAsync(user, dto.Password))
                 throw new AppValidationException("Invalid email or password.");
+
             if (!user.IsActive)
                 throw new AppValidationException("Account is disabled.");
+
             var roles = await _um.GetRolesAsync(user);
             var role = roles.First();
-            Guid? candidateId = null, companyId = null, hrId = null;
-            if (role == "Candidate")
-            {
-                candidateId = await _uow.Candidates.Query()
-                .Where(c => c.UserId == user.Id).Select(c => (Guid?)c.Id)
-                .FirstOrDefaultAsync();
-            }
-            else if (role == "HR")
-            {
-                var hrProfile = await _uow.HRProfiles.Query()
-                .Where(h => h.UserId == user.Id)
-                .FirstOrDefaultAsync();
-                if (hrProfile is not null)
-                {
-                    hrId = hrProfile.Id;
-                    companyId = hrProfile.CompanyId;
-                }
-            }
+
+            var (candidateId, companyId, hrId) =
+                await ResolveProfileClaimsAsync(user, role);
+
             return await BuildAuthResponseAsync(user, role, candidateId, companyId, hrId);
         }
         // nn Refresh nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
         public async Task<AuthResponseDto> RefreshTokenAsync(string rawRefreshToken)
         {
             var hash = _jwt.HashToken(rawRefreshToken);
+
             var token = await _uow.RefreshTokens.Query()
                 .Include(t => t.User)
                 .SingleOrDefaultAsync(t => t.TokenHash == hash)
                 ?? throw new AppValidationException("Invalid refresh token.");
+
             if (!token.IsActive)
                 throw new AppValidationException("Refresh token has expired or been revoked.");
-            // Rotate
-            var newRaw = _jwt.GenerateRefreshToken();
-            token.ReplacedByTokenHash = _jwt.HashToken(newRaw);
+
+            // Rotate — revoke old token
             token.RevokedAt = DateTime.UtcNow;
-            var roles = await _um.GetRolesAsync(token.User);
+
+            var user = token.User;
+            var roles = await _um.GetRolesAsync(user);
+            var role = roles.First();
+
+            var (candidateId, companyId, hrId) =
+                await ResolveProfileClaimsAsync(user, role);
+
+            var newRaw = _jwt.GenerateRefreshToken();
             return await BuildAuthResponseAsync(
-            token.User, roles.First(), null, null, null, newRaw);
+                user, role, candidateId, companyId, hrId, newRaw);
         }
         // nn Forgot / Reset Password nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
-        public async Task ForgotPasswordAsync(ForgotPasswordDto dto)
+        public async Task<string?> ForgotPasswordAsync(ForgotPasswordDto dto)
         {
             var user = await _um.FindByEmailAsync(dto.Email);
-            if (user is null) return; // silent; don't reveal existence
+            if (user is null) return null;
+
             var token = await _um.GeneratePasswordResetTokenAsync(user);
-            // In production: email the token
-            // _email.SendPasswordResetAsync(user.Email!, token, baseUrl + "/reset-password");
-            // For development: the token is logged/returned via the email service
+
+            var returnToken = bool.TryParse(
+                _config["Auth:ReturnResetTokenInResponse"], out var v) && v;
+            return returnToken ? token : null;
         }
         public async Task ResetPasswordAsync(ResetPasswordDto dto)
         {
@@ -277,6 +280,30 @@ namespace SmartHire.Application.Services.Auth
             var accessToken = _jwt.GenerateAccessToken(user, role, candidateId, companyId, hrId);
             return new AuthResponseDto(accessToken, rawRefresh,
             accessExpiry, role, user.Id, user.FullName, user.Email!);
+        }
+        // This function is used during token refresh to ensure we have the latest profile claims in case they changed since the last login.
+        //
+        private async Task<(Guid? candidateId, Guid? companyId, Guid? hrId)>
+     ResolveProfileClaimsAsync(ApplicationUser user, string role)
+        {
+            if (role == "Candidate")
+            {
+                var cid = await _uow.Candidates.Query()
+                    .Where(c => c.UserId == user.Id)
+                    .Select(c => (Guid?)c.Id)
+                    .FirstOrDefaultAsync();
+                return (cid, null, null);
+            }
+
+            if (role == "HR")
+            {
+                var hr = await _uow.HRProfiles.Query()
+                    .Where(h => h.UserId == user.Id)
+                    .FirstOrDefaultAsync();
+                return (null, hr?.CompanyId, hr?.Id);
+            }
+
+            return (null, null, null);
         }
     }
 }

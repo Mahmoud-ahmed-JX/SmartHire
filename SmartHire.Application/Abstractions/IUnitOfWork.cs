@@ -45,11 +45,11 @@ namespace SmartHire.Application.Abstractions
 
         #endregion
         //#region  Assessment
-        //IGenericRepository<Assessment> Assessments { get; }
-        //IGenericRepository<AssessmentSection> Sections { get; }
-        //IGenericRepository<Question> Questions { get; }
-        //IGenericRepository<QuestionOption> QuestionOptions { get; }
-        //IGenericRepository<AssessmentQuestion> AssessmentQuestions { get; }
+        IGenericRepository<Assessment> Assessments { get; }
+        IGenericRepository<AssessmentSection> Sections { get; }
+        IGenericRepository<Question> Questions { get; }
+        IGenericRepository<QuestionOption> QuestionOptions { get; }
+        IGenericRepository<AssessmentQuestion> AssessmentQuestions { get; }
         //IGenericRepository<AssessmentAttempt> Attempts { get; }
         //IGenericRepository<AssessmentAnswer> Answers { get; }
         //IGenericRepository<AssessmentResult> Results { get; }
@@ -70,8 +70,8 @@ namespace SmartHire.Application.Abstractions
         //#endregion
         //#region Files / Notifications
         IGenericRepository<StoredFile> StoredFiles { get; }
-        //IGenericRepository<PdfExtractionJob> PdfJobs { get; }
-        //IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }
+        IGenericRepository<PdfExtractionJob> PdfJobs { get; }
+        IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }
         IGenericRepository<Notification> Notifications { get; }
 
         //#endregion
@@ -81,8 +81,8 @@ namespace SmartHire.Application.Abstractions
         
         IGenericRepository<RefreshToken> RefreshTokens { get; }
         Task<int> SaveChangesAsync(CancellationToken ct = default);
-        //Task BeginTransactionAsync();
-        //Task CommitTransactionAsync();
-        //Task RollbackTransactionAsync();
+        Task BeginTransactionAsync();
+        Task CommitTransactionAsync();
+        Task RollbackTransactionAsync();
     }
 }

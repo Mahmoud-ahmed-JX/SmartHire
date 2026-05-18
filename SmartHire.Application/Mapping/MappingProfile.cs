@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using SmartHire.Application.Dtos.Assessments;
 using SmartHire.Application.Dtos.Auth;
 using SmartHire.Application.Dtos.Campaigns;
 using SmartHire.Application.Dtos.Candidates;
@@ -88,16 +89,54 @@ namespace SmartHire.Application.Mapping
             #endregion
 
             #region Assessment
-            //CreateMap<CreateAssessmentDto, Assessment>();
-            //CreateMap<Assessment, AssessmentDto>();
-            //CreateMap<AssessmentSection, AssessmentSectionDto>()
-            //.ForMember(d => d.Questions, o => o.MapFrom(s =>
-            //s.AssessmentQuestions.Select(aq => aq.Question)));
-            //CreateMap<Question, QuestionDto>();
-            //CreateMap<QuestionOption, QuestionOptionDto>();
-            //CreateMap<CreateQuestionDto, Question>()
-            //.ForMember(d => d.Options, o => o.Ignore());
-            //CreateMap<CreateOptionDto, QuestionOption>(); 
+
+            // Assessment
+            CreateMap<CreateAssessmentDto, Assessment>();
+
+            CreateMap<UpdateAssessmentDto, Assessment>();
+
+            CreateMap<Assessment, AssessmentDto>()
+                .ForMember(d => d.Sections, o => o.MapFrom(s =>
+                    s.Sections.OrderBy(sec => sec.OrderIndex)));
+
+            CreateMap<CreateSectionDto, AssessmentSection>()
+                .ForMember(d => d.AssessmentId, o => o.Ignore())
+                .ForMember(d => d.Assessment, o => o.Ignore())
+                .ForMember(d => d.AssessmentQuestions, o => o.Ignore());
+
+            CreateMap<AssessmentSection, AssessmentSectionDto>()
+                .ForMember(d => d.Questions, o => o.MapFrom(s =>
+                    s.AssessmentQuestions.OrderBy(aq => aq.OrderIndex)));
+
+            CreateMap<CreateQuestionDto, Question>()
+                .ForMember(d => d.CompanyId, o => o.Ignore())
+                .ForMember(d => d.CreatedByHRId, o => o.Ignore())
+                .ForMember(d => d.Options, o => o.Ignore())
+                .ForMember(d => d.AssessmentQuestions, o => o.Ignore())
+                .ForMember(d => d.Company, o => o.Ignore());
+
+            CreateMap<Question, QuestionDto>();
+
+            CreateMap<AssessmentQuestion, QuestionDto>()
+                .ForMember(d => d.Id, o => o.MapFrom(s => s.Question.Id))
+                .ForMember(d => d.Text, o => o.MapFrom(s => s.Question.Text))
+                .ForMember(d => d.Type, o => o.MapFrom(s => s.Question.Type))
+                .ForMember(d => d.Category, o => o.MapFrom(s => s.Question.Category))
+                .ForMember(d => d.Topic, o => o.MapFrom(s => s.Question.Topic))
+                .ForMember(d => d.Difficulty, o => o.MapFrom(s => s.Question.Difficulty))
+                .ForMember(d => d.ScorePoints, o => o.MapFrom(s =>
+                    s.ScorePointsOverride ?? s.Question.ScorePoints))
+                .ForMember(d => d.CodeSnippet, o => o.MapFrom(s => s.Question.CodeSnippet))
+                .ForMember(d => d.ImageUrl, o => o.MapFrom(s => s.Question.ImageUrl))
+                .ForMember(d => d.IsArchived, o => o.MapFrom(s => s.Question.IsArchived))
+                .ForMember(d => d.Options, o => o.MapFrom(s =>
+                    s.Question.Options.OrderBy(opt => opt.OrderIndex)));
+
+            CreateMap<CreateOptionDto, QuestionOption>()
+                .ForMember(d => d.QuestionId, o => o.Ignore())
+                .ForMember(d => d.Question, o => o.Ignore());
+
+            CreateMap<QuestionOption, QuestionOptionDto>();
             #endregion
 
             #region Results

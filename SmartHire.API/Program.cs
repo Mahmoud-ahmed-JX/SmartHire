@@ -1,9 +1,11 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using SmartHire.API.Authorization;
 using SmartHire.Application.Abstractions;
+using SmartHire.Application.Validation.Assessments;
 using SmartHire.Infrastructure;
 using SmartHire.Infrastructure.Identity;
 using System.IdentityModel.Tokens.Jwt;
@@ -12,6 +14,9 @@ using System.Text;
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 JsonWebTokenHandler.DefaultInboundClaimTypeMap.Clear();
 var builder = WebApplication.CreateBuilder(args);
+
+// FluentValidation
+builder.Services.AddValidatorsFromAssembly(typeof(CreateAssessmentDtoValidator).Assembly);
 
 // Controllers
 builder.Services.AddControllers();

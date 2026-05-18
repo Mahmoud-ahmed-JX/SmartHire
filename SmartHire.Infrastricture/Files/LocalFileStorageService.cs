@@ -96,5 +96,13 @@ private static readonly Dictionary<FileOwnerType, long> MaxSizes = new()
         allowed.Contains(file.ContentType.ToLower());
         public bool ValidateSize(IFormFile file, long maxBytes) =>
         file.Length <= maxBytes;
+
+        public string GetPhysicalPath(string filePath)
+        {
+            if (Path.IsPathRooted(filePath)) return filePath;
+            return Path.Combine(_env.WebRootPath, filePath);
+        }
     }
+        
+
 }

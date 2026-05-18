@@ -48,11 +48,11 @@ namespace SmartHire.Infrastructure.Presistence
             CampaignAssessments = new GenericRepository<CampaignAssessment>(ctx);
             Applications = new GenericRepository<JobApplication>(ctx);
             StatusHistory = new GenericRepository<ApplicationStatusHistory>(ctx);
-            //Assessments = new GenericRepository<Assessment>(ctx);
-            //Sections = new GenericRepository<AssessmentSection>(ctx);
-            //Questions = new GenericRepository<Question>(ctx);
-            //QuestionOptions = new GenericRepository<QuestionOption>(ctx);
-            //AssessmentQuestions = new GenericRepository<AssessmentQuestion>(ctx);
+            Assessments = new GenericRepository<Assessment>(ctx);
+            Sections = new GenericRepository<AssessmentSection>(ctx);
+            Questions = new GenericRepository<Question>(ctx);
+            QuestionOptions = new GenericRepository<QuestionOption>(ctx);
+            AssessmentQuestions = new GenericRepository<AssessmentQuestion>(ctx);
             //Attempts = new GenericRepository<AssessmentAttempt>(ctx);
             //Answers = new GenericRepository<AssessmentAnswer>(ctx);
             //Results = new GenericRepository<AssessmentResult>(ctx);
@@ -63,14 +63,14 @@ namespace SmartHire.Infrastructure.Presistence
             //BehaviorEvents = new GenericRepository<AssessmentBehaviorEvent>(ctx);
             //BehavioralFlags = new GenericRepository<BehavioralFlag>(ctx);
             //AntiCheatConfigs = new GenericRepository<AntiCheatConfig>(ctx);
-            //StoredFiles = new GenericRepository<StoredFile>(ctx);
-            //PdfJobs = new GenericRepository<PdfExtractionJob>(ctx);
-            //DraftQuestions = new GenericRepository<ExtractedQuestionDraft>(ctx);
+            StoredFiles = new GenericRepository<StoredFile>(ctx);
+            PdfJobs = new GenericRepository<PdfExtractionJob>(ctx);
+            DraftQuestions = new GenericRepository<ExtractedQuestionDraft>(ctx);
             Notifications = new GenericRepository<Notification>(ctx); 
             #endregion
 
 
-            StoredFiles = new GenericRepository<StoredFile>(ctx);
+            
             RefreshTokens = new GenericRepository<RefreshToken>(ctx);
         }
         // Property declarations
@@ -91,11 +91,11 @@ namespace SmartHire.Infrastructure.Presistence
         public IGenericRepository<CampaignAssessment> CampaignAssessments { get; }
         public IGenericRepository<JobApplication> Applications { get; }
         public IGenericRepository<ApplicationStatusHistory> StatusHistory { get; }
-        //public IGenericRepository<Assessment> Assessments { get; }
-        //public IGenericRepository<AssessmentSection> Sections { get; }
-        //public IGenericRepository<Question> Questions { get; }
-        //public IGenericRepository<QuestionOption> QuestionOptions { get; }
-        //public IGenericRepository<AssessmentQuestion> AssessmentQuestions { get; }
+        public IGenericRepository<Assessment> Assessments { get; }
+        public IGenericRepository<AssessmentSection> Sections { get; }
+        public IGenericRepository<Question> Questions { get; }
+        public IGenericRepository<QuestionOption> QuestionOptions { get; }
+        public IGenericRepository<AssessmentQuestion> AssessmentQuestions { get; }
         //public IGenericRepository<AssessmentAttempt> Attempts { get; }
         //public IGenericRepository<AssessmentAnswer> Answers { get; }
         //public IGenericRepository<AssessmentResult> Results { get; }
@@ -107,8 +107,8 @@ namespace SmartHire.Infrastructure.Presistence
         //public IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
         //public IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
         public IGenericRepository<StoredFile> StoredFiles { get; }
-        //public IGenericRepository<PdfExtractionJob> PdfJobs { get; }
-        //public IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }
+        public IGenericRepository<PdfExtractionJob> PdfJobs { get; }
+        public IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }
         public IGenericRepository<Notification> Notifications { get; } 
         #endregion
 
@@ -119,20 +119,26 @@ namespace SmartHire.Infrastructure.Presistence
         #endregion
         public Task<int> SaveChangesAsync(CancellationToken ct = default) =>
         _ctx.SaveChangesAsync(ct);
-        //public async Task BeginTransactionAsync() =>
-        //_tx = await _ctx.Database.BeginTransactionAsync();
-        //public async Task CommitTransactionAsync()
-        //{
-        //    if (_tx is null) return;
-        //    await _tx.CommitAsync();
-        //    _tx = null;
-        //}
-        //public async Task RollbackTransactionAsync()
-        //{
-        //    if (_tx is null) return;
-        //    await _tx.RollbackAsync();
-        //    _tx = null;
-        //}
+
+        // Transaction management
+        
+        public async Task BeginTransactionAsync() =>
+        _tx = await _ctx.Database.BeginTransactionAsync();
+        
+        
+        public async Task CommitTransactionAsync()
+        {
+            if (_tx is null) return;
+            await _tx.CommitAsync();
+            _tx = null;
+        }
+        
+        public async Task RollbackTransactionAsync()
+        {
+            if (_tx is null) return;
+            await _tx.RollbackAsync();
+            _tx = null;
+        }
         public async ValueTask DisposeAsync()
         {
             if (_tx is not null) await _tx.DisposeAsync();

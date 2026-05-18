@@ -15,6 +15,7 @@ namespace SmartHire.Application.Abstractions
         string GetPublicUrl(string filePath);
         bool ValidateContentType(IFormFile file, params string[] allowedTypes);
         bool ValidateSize(IFormFile file, long maxBytes);
+        string GetPhysicalPath(string filePath);
     }
     public record StoredFileResult(Guid FileId, string StoredFileName, string FilePath, string ContentType, long SizeInBytes);
 }

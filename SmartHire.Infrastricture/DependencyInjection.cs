@@ -2,24 +2,29 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common.Settings;
 using SmartHire.Application.Mapping;
 using SmartHire.Application.Services.Applications;
+using SmartHire.Application.Services.Assessments;
 using SmartHire.Application.Services.Auth;
 using SmartHire.Application.Services.Campaigns;
 using SmartHire.Application.Services.Candidate;
 using SmartHire.Application.Services.Companie;
 using SmartHire.Application.Services.Notifications;
+using SmartHire.Application.Services.PdfExtraction;
 using SmartHire.Domain.Entities.Identity;
 using SmartHire.Infrastricture.Presistence;
 using SmartHire.Infrastructure.Auth;
 using SmartHire.Infrastructure.Email;
 using SmartHire.Infrastructure.Files;
-using SmartHire.Infrastructure.Persistence;
+using SmartHire.Infrastructure.PdfExtraction;
+
 using SmartHire.Infrastructure.Presistence;
+using static UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor;
 
 namespace SmartHire.Infrastructure;
 
@@ -31,10 +36,15 @@ public static class DependencyInjection
     {
         // 1. Database
         services.AddDbContext<SmartHireDbContext>(options =>
+        {
+
             options.UseSqlServer(
                 configuration.GetConnectionString("DefaultConnection"),
                 sql => sql.MigrationsAssembly(
-                    typeof(SmartHireDbContext).Assembly.FullName)));
+                    typeof(SmartHireDbContext).Assembly.FullName));
+           
+        });
+
 
         // 2. Identity
 
@@ -62,7 +72,7 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
         services.AddScoped<IEmailService, ConsoleEmailService>();
-        //services.AddScoped<IPdfExtractionService, SimplePdfExtractionService>();
+        services.AddScoped<IPdfExtractionService, SimplePdfExtractionService>();
 
         //Application Services
         services.AddScoped<IAuthService, AuthService>();
@@ -73,6 +83,9 @@ public static class DependencyInjection
         services.AddScoped<IApplicationService, ApplicationService>();
         services.AddScoped<IPublicJobService, PublicJobService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IAssessmentService, AssessmentService>();
+        services.AddScoped<IQuestionService, QuestionService>();
+        services.AddScoped<IPdfExtractionJobService, PdfExtractionJobService>();
 
         services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 

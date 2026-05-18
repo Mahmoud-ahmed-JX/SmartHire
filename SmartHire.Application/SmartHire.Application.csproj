@@ -16,4 +16,8 @@
     <ProjectReference Include="..\SmartHire.Domain\SmartHire.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Validation\Assessments\" />
+  </ItemGroup>
+
 </Project>

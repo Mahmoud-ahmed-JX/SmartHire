@@ -36,10 +36,10 @@ namespace SmartHire.Infrastructure.Presistence
             CandidateSkills = new GenericRepository<CandidateSkill>(ctx);
             CandidateDocs = new GenericRepository<CandidateDocument>(ctx);
             CandidateSettings = new GenericRepository<CandidateSetting>(ctx);
-            //SkillGaps = new GenericRepository<CandidateSkillGap>(ctx);
-            //Readiness = new GenericRepository<CandidateReadinessScore>(ctx);
+            SkillGaps = new GenericRepository<CandidateSkillGap>(ctx);
+            Readiness = new GenericRepository<CandidateReadinessScore>(ctx);
             //Recommendations = new GenericRepository<CandidateRecommendation>(ctx);
-            //Progress = new GenericRepository<CandidateProgressSnapshot>(ctx);
+            Progress = new GenericRepository<CandidateProgressSnapshot>(ctx);
             Companies = new GenericRepository<Company>(ctx);
             HRProfiles = new GenericRepository<HRProfile>(ctx);
             CompanySettings = new GenericRepository<CompanySetting>(ctx);
@@ -53,16 +53,16 @@ namespace SmartHire.Infrastructure.Presistence
             Questions = new GenericRepository<Question>(ctx);
             QuestionOptions = new GenericRepository<QuestionOption>(ctx);
             AssessmentQuestions = new GenericRepository<AssessmentQuestion>(ctx);
-            //Attempts = new GenericRepository<AssessmentAttempt>(ctx);
-            //Answers = new GenericRepository<AssessmentAnswer>(ctx);
-            //Results = new GenericRepository<AssessmentResult>(ctx);
-            //SectionResults = new GenericRepository<AssessmentSectionResult>(ctx);
-            //ThresholdRuleSets = new GenericRepository<ThresholdRuleSet>(ctx);
-            //ThresholdRules = new GenericRepository<ThresholdRule>(ctx);
-            //Rankings = new GenericRepository<CandidateRankingResult>(ctx);
+            Attempts = new GenericRepository<AssessmentAttempt>(ctx);
+            Answers = new GenericRepository<AssessmentAnswer>(ctx);
+            Results = new GenericRepository<AssessmentResult>(ctx);
+            SectionResults = new GenericRepository<AssessmentSectionResult>(ctx);
+            ThresholdRuleSets = new GenericRepository<ThresholdRuleSet>(ctx);
+            ThresholdRules = new GenericRepository<ThresholdRule>(ctx);
+            Rankings = new GenericRepository<CandidateRankingResult>(ctx);
             //BehaviorEvents = new GenericRepository<AssessmentBehaviorEvent>(ctx);
             //BehavioralFlags = new GenericRepository<BehavioralFlag>(ctx);
-            //AntiCheatConfigs = new GenericRepository<AntiCheatConfig>(ctx);
+            AntiCheatConfigs = new GenericRepository<AntiCheatConfig>(ctx);
             StoredFiles = new GenericRepository<StoredFile>(ctx);
             PdfJobs = new GenericRepository<PdfExtractionJob>(ctx);
             DraftQuestions = new GenericRepository<ExtractedQuestionDraft>(ctx);
@@ -79,10 +79,10 @@ namespace SmartHire.Infrastructure.Presistence
         public IGenericRepository<CandidateSkill> CandidateSkills { get; }
         public IGenericRepository<CandidateDocument> CandidateDocs { get; }
         public IGenericRepository<CandidateSetting> CandidateSettings { get; }
-        //public IGenericRepository<CandidateSkillGap> SkillGaps { get; }
-        //public IGenericRepository<CandidateReadinessScore> Readiness { get; }
+        public IGenericRepository<CandidateSkillGap> SkillGaps { get; }
+        public IGenericRepository<CandidateReadinessScore> Readiness { get; }
         //public IGenericRepository<CandidateRecommendation> Recommendations { get; }
-        //public IGenericRepository<CandidateProgressSnapshot> Progress { get; }
+        public IGenericRepository<CandidateProgressSnapshot> Progress { get; }
         public IGenericRepository<Company> Companies { get; }
         public IGenericRepository<HRProfile> HRProfiles { get; }
         public IGenericRepository<CompanySetting> CompanySettings { get; }
@@ -96,16 +96,16 @@ namespace SmartHire.Infrastructure.Presistence
         public IGenericRepository<Question> Questions { get; }
         public IGenericRepository<QuestionOption> QuestionOptions { get; }
         public IGenericRepository<AssessmentQuestion> AssessmentQuestions { get; }
-        //public IGenericRepository<AssessmentAttempt> Attempts { get; }
-        //public IGenericRepository<AssessmentAnswer> Answers { get; }
-        //public IGenericRepository<AssessmentResult> Results { get; }
-        //public IGenericRepository<AssessmentSectionResult> SectionResults { get; }
-        //public IGenericRepository<ThresholdRuleSet> ThresholdRuleSets { get; }
-        //public IGenericRepository<ThresholdRule> ThresholdRules { get; }
-        //public IGenericRepository<CandidateRankingResult> Rankings { get; }
+        public IGenericRepository<AssessmentAttempt> Attempts { get; }
+        public IGenericRepository<AssessmentAnswer> Answers { get; }
+        public IGenericRepository<AssessmentResult> Results { get; }
+        public IGenericRepository<AssessmentSectionResult> SectionResults { get; }
+        public IGenericRepository<ThresholdRuleSet> ThresholdRuleSets { get; }
+        public IGenericRepository<ThresholdRule> ThresholdRules { get; }
+        public IGenericRepository<CandidateRankingResult> Rankings { get; }
         //public IGenericRepository<AssessmentBehaviorEvent> BehaviorEvents { get; }
         //public IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
-        //public IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
+        public IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
         public IGenericRepository<StoredFile> StoredFiles { get; }
         public IGenericRepository<PdfExtractionJob> PdfJobs { get; }
         public IGenericRepository<ExtractedQuestionDraft> DraftQuestions { get; }

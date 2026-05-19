@@ -16,6 +16,10 @@ using SmartHire.Application.Services.Candidate;
 using SmartHire.Application.Services.Companie;
 using SmartHire.Application.Services.Notifications;
 using SmartHire.Application.Services.PdfExtraction;
+using SmartHire.Application.Services.Ranking;
+using SmartHire.Application.Services.Readiness;
+using SmartHire.Application.Services.Scoring;
+using SmartHire.Application.Services.Thresholds;
 using SmartHire.Domain.Entities.Identity;
 using SmartHire.Infrastricture.Presistence;
 using SmartHire.Infrastructure.Auth;
@@ -86,6 +90,12 @@ public static class DependencyInjection
         services.AddScoped<IAssessmentService, AssessmentService>();
         services.AddScoped<IQuestionService, QuestionService>();
         services.AddScoped<IPdfExtractionJobService, PdfExtractionJobService>();
+        services.AddScoped<ICampaignAssessmentService, CampaignAssessmentService>();
+        services.AddScoped<IAttemptService, AttemptService>();
+        services.AddScoped<IScoringService, ScoringService>();
+        services.AddScoped<IThresholdService, ThresholdService>();
+        services.AddScoped<IRankingService, RankingService>();
+        services.AddScoped<IReadinessService, ReadinessService>();
 
         services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 

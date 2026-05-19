@@ -1,0 +1,15 @@
+﻿using SmartHire.Application.Dtos.Attempts;
+using SmartHire.Domain.Entities.Assessments;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SmartHire.Application.Abstractions.IServices
+{
+    public interface IScoringService
+    {
+        Task<AssessmentResultDto> ScoreAttemptAsync(AssessmentAttempt attempt);
+    }
+}

@@ -24,10 +24,10 @@ namespace SmartHire.Application.Abstractions
         IGenericRepository<CandidateSkill> CandidateSkills { get; }
         IGenericRepository<CandidateDocument> CandidateDocs { get; }
         IGenericRepository<CandidateSetting> CandidateSettings { get; }
-        //IGenericRepository<CandidateSkillGap> SkillGaps { get; }
-        //IGenericRepository<CandidateReadinessScore> Readiness { get; }
+        IGenericRepository<CandidateSkillGap> SkillGaps { get; }
+        IGenericRepository<CandidateReadinessScore> Readiness { get; }
         //IGenericRepository<CandidateRecommendation> Recommendations { get; }
-        //IGenericRepository<CandidateProgressSnapshot> Progress { get; }
+        IGenericRepository<CandidateProgressSnapshot> Progress { get; }
         #endregion
 
         #region Company
@@ -50,22 +50,22 @@ namespace SmartHire.Application.Abstractions
         IGenericRepository<Question> Questions { get; }
         IGenericRepository<QuestionOption> QuestionOptions { get; }
         IGenericRepository<AssessmentQuestion> AssessmentQuestions { get; }
-        //IGenericRepository<AssessmentAttempt> Attempts { get; }
-        //IGenericRepository<AssessmentAnswer> Answers { get; }
-        //IGenericRepository<AssessmentResult> Results { get; }
-        //IGenericRepository<AssessmentSectionResult> SectionResults { get; }
+        IGenericRepository<AssessmentAttempt> Attempts { get; }
+        IGenericRepository<AssessmentAnswer> Answers { get; }
+        IGenericRepository<AssessmentResult> Results { get; }
+        IGenericRepository<AssessmentSectionResult> SectionResults { get; }
 
         //#endregion
         //#region Filtering
-        //IGenericRepository<ThresholdRuleSet> ThresholdRuleSets { get; }
-        //IGenericRepository<ThresholdRule> ThresholdRules { get; }
-        //IGenericRepository<CandidateRankingResult> Rankings { get; }
+        IGenericRepository<ThresholdRuleSet> ThresholdRuleSets { get; }
+        IGenericRepository<ThresholdRule> ThresholdRules { get; }
+        IGenericRepository<CandidateRankingResult> Rankings { get; }
 
         //#endregion
         //#region Behavioral
         //IGenericRepository<AssessmentBehaviorEvent> BehaviorEvents { get; }
         //IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
-        //IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
+        IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
 
         //#endregion
         //#region Files / Notifications

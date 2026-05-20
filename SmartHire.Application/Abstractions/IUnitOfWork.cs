@@ -63,8 +63,8 @@ namespace SmartHire.Application.Abstractions
 
         //#endregion
         //#region Behavioral
-        //IGenericRepository<AssessmentBehaviorEvent> BehaviorEvents { get; }
-        //IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
+        IGenericRepository<AssessmentBehaviorEvent> BehaviorEvents { get; }
+        IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
         IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
 
         //#endregion

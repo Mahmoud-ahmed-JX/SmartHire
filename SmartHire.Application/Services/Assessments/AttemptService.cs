@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
+using SmartHire.Application.Common;
 using SmartHire.Application.Common.Exceptions;
 using SmartHire.Application.Dtos.Assessments;
 using SmartHire.Application.Dtos.Attempts;
@@ -11,6 +12,7 @@ using SmartHire.Domain.Entities.Hiring;
 using SmartHire.Domain.Enums;
 
 namespace SmartHire.Application.Services.Assessments;
+
 
 public class AttemptService : IAttemptService
 {
@@ -30,12 +32,9 @@ public class AttemptService : IAttemptService
 
     // -------------------------------------------------------------------------
     // 1. GetAvailableAsync
-    // Returns published assessments linked to campaigns the candidate
-    // has applied to and that are currently within their active window.
     // -------------------------------------------------------------------------
     public async Task<List<AssessmentDto>> GetAvailableAsync(Guid candidateId)
     {
-        // Get all campaign IDs the candidate has applied to
         var campaignIds = await _uow.Applications.Query()
             .Where(a => a.CandidateProfileId == candidateId)
             .Select(a => a.CampaignId)
@@ -43,7 +42,6 @@ public class AttemptService : IAttemptService
 
         var now = DateTime.UtcNow;
 
-        // Find active campaign-assessment links for those campaigns
         var assessments = await _uow.CampaignAssessments.Query()
             .Where(ca =>
                 campaignIds.Contains(ca.CampaignId) &&
@@ -73,13 +71,11 @@ public class AttemptService : IAttemptService
 
     // -------------------------------------------------------------------------
     // 2. StartAsync
-    // Validates all preconditions then creates an AssessmentAttempt.
     // -------------------------------------------------------------------------
     public async Task<AttemptStateDto> StartAsync(Guid assessmentId, Guid? campaignId)
     {
         var candidateId = _cu.CandidateProfileId!.Value;
 
-        // Load the assessment with full question graph
         var assessment = await _uow.Assessments.Query()
             .Include(a => a.Sections)
                 .ThenInclude(s => s.AssessmentQuestions)
@@ -96,7 +92,7 @@ public class AttemptService : IAttemptService
 
         if (campaignId.HasValue)
         {
-            // Verify the campaign-assessment link is active
+            // Rule 1 — campaign-assessment link must be active
             ca = await _uow.CampaignAssessments.Query()
                 .FirstOrDefaultAsync(x =>
                     x.CampaignId == campaignId &&
@@ -104,22 +100,27 @@ public class AttemptService : IAttemptService
                     x.IsActive)
                 ?? throw new NotFoundException("Assessment link not found or inactive.");
 
-            // Verify the time window is open
+            // Rule 2 — must be within the allowed time window
             var now = DateTime.UtcNow;
             if (now < ca.StartDateTime || now > ca.EndDateTime)
                 throw new ConflictException("Assessment window is not currently open.");
 
-            // Verify attempts not exceeded
+            // Rule 3 — attempts allowed check
+            // Exclude cancelled attempts — they don't count against the limit
+            // because cancellation is a system-side event, not a candidate attempt
             var attemptCount = await _uow.Attempts.Query()
                 .CountAsync(a =>
                     a.CandidateProfileId == candidateId &&
                     a.AssessmentId == assessmentId &&
-                    a.CampaignId == campaignId);
+                    a.CampaignId == campaignId &&
+                    a.Status != AttemptStatus.Cancelled);
 
             if (attemptCount >= ca.AttemptsAllowed)
-                throw new ConflictException("Maximum attempts reached.");
+                throw new ConflictException(
+                    $"Maximum attempts reached. " +
+                    $"You have used {attemptCount} of {ca.AttemptsAllowed} allowed attempts.");
 
-            // Verify candidate has an application for this campaign
+            // Rule 4 — candidate must have an application for this campaign
             application = await _uow.Applications.Query()
                 .FirstOrDefaultAsync(a =>
                     a.CampaignId == campaignId &&
@@ -127,14 +128,14 @@ public class AttemptService : IAttemptService
                 ?? throw new ForbiddenException(
                     "No application found for this campaign.");
 
-            // Load anti-cheat config if one exists
+            // Rule 5 — load anti-cheat config if one exists
             config = await _uow.AntiCheatConfigs.Query()
                 .FirstOrDefaultAsync(c =>
                     c.CampaignId == campaignId ||
                     c.AssessmentId == assessmentId);
         }
 
-        // Build question list — respects section and question order
+        // Build question list respecting section and question order
         var questions = assessment.Sections
             .OrderBy(s => s.OrderIndex)
             .SelectMany(s => s.AssessmentQuestions
@@ -151,12 +152,10 @@ public class AttemptService : IAttemptService
             AssessmentId = assessmentId,
             CampaignId = campaignId,
             CandidateProfileId = candidateId,
-
-            // FIX: JobApplicationId must be set so ScoringService can
-            // apply thresholds and ranking for real campaign attempts
             JobApplicationId = application?.Id,
-
-            Mode = campaignId.HasValue ? AttemptMode.Real : AttemptMode.Practice,
+            Mode = campaignId.HasValue
+                                     ? AttemptMode.Real
+                                     : AttemptMode.Practice,
             Status = AttemptStatus.InProgress,
             StartedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow.AddMinutes(assessment.DurationMinutes)
@@ -170,12 +169,9 @@ public class AttemptService : IAttemptService
 
     // -------------------------------------------------------------------------
     // 3. GetStateAsync
-    // Returns the current state of an in-progress attempt so the
-    // frontend can resume after a page refresh.
     // -------------------------------------------------------------------------
     public async Task<AttemptStateDto> GetStateAsync(Guid attemptId)
     {
-        // Load attempt — candidate can only see their own
         var attempt = await _uow.Attempts.Query()
             .FirstOrDefaultAsync(a =>
                 a.Id == attemptId &&
@@ -185,7 +181,6 @@ public class AttemptService : IAttemptService
         if (attempt.Status != AttemptStatus.InProgress)
             throw new ConflictException("Attempt is no longer active.");
 
-        // Reload the full question graph
         var assessment = await _uow.Assessments.Query()
             .Include(a => a.Sections)
                 .ThenInclude(s => s.AssessmentQuestions)
@@ -194,7 +189,6 @@ public class AttemptService : IAttemptService
             .FirstOrDefaultAsync(a => a.Id == attempt.AssessmentId)
             ?? throw new NotFoundException("Assessment", attempt.AssessmentId);
 
-        // Load anti-cheat config to respect randomization settings
         AntiCheatConfig? config = null;
         if (attempt.CampaignId.HasValue)
             config = await _uow.AntiCheatConfigs.Query()
@@ -214,24 +208,17 @@ public class AttemptService : IAttemptService
 
     // -------------------------------------------------------------------------
     // 4. SaveAnswerAsync
-    // Creates or updates the candidate's answer for one question.
     // -------------------------------------------------------------------------
-    // SmartHire.Application/Services/Assessments/AttemptService.cs
-    // Replace only the SaveAnswerAsync method — everything else stays the same
-
     public async Task SaveAnswerAsync(Guid attemptId, SaveAnswerDto dto)
     {
         var attempt = await GetActiveAttemptAsync(attemptId);
 
-        // Reject if expired — force AutoSubmit
         if (DateTime.UtcNow > attempt.ExpiresAt)
         {
             await AutoSubmitAsync(attemptId);
             throw new ConflictException("Attempt has expired and was auto-submitted.");
         }
 
-        // 1. Verify the question is actually part of this attempt's assessment
-        //    Prevents candidates from submitting answers for questions outside their exam
         var questionInAttempt = await _uow.AssessmentQuestions.Query()
             .AnyAsync(aq =>
                 aq.QuestionId == dto.QuestionId &&
@@ -241,8 +228,6 @@ public class AttemptService : IAttemptService
             throw new AppValidationException(
                 "This question is not part of your assessment.");
 
-        // 2. Verify the selected option belongs to the question being answered
-        //    Prevents candidates from submitting an option from a different question
         if (dto.SelectedOptionId.HasValue)
         {
             var optionBelongsToQuestion = await _uow.QuestionOptions.Query()
@@ -255,7 +240,6 @@ public class AttemptService : IAttemptService
                     "The selected option does not belong to this question.");
         }
 
-        // 3. Save or update the answer
         var existing = await _uow.Answers.Query(track: true)
             .FirstOrDefaultAsync(a =>
                 a.AttemptId == attemptId &&
@@ -287,7 +271,6 @@ public class AttemptService : IAttemptService
 
     // -------------------------------------------------------------------------
     // 5. SubmitAsync
-    // Marks the attempt as submitted and triggers the scoring pipeline.
     // -------------------------------------------------------------------------
     public async Task<AssessmentResultDto> SubmitAsync(Guid attemptId)
     {
@@ -296,6 +279,7 @@ public class AttemptService : IAttemptService
         attempt.Status = DateTime.UtcNow > attempt.ExpiresAt
             ? AttemptStatus.AutoSubmitted
             : AttemptStatus.Submitted;
+
         attempt.SubmittedAt = DateTime.UtcNow;
 
         await _uow.SaveChangesAsync();
@@ -305,12 +289,10 @@ public class AttemptService : IAttemptService
 
     // -------------------------------------------------------------------------
     // 6. GetResultAsync
-    // Returns the stored result after the attempt has been scored.
     // -------------------------------------------------------------------------
     public async Task<AssessmentResultDto> GetResultAsync(
         Guid attemptId, Guid candidateId)
     {
-        // Load attempt — verify it belongs to this candidate
         var attempt = await _uow.Attempts.Query()
             .FirstOrDefaultAsync(a =>
                 a.Id == attemptId &&
@@ -320,12 +302,10 @@ public class AttemptService : IAttemptService
         if (attempt.Status == AttemptStatus.InProgress)
             throw new ConflictException("Attempt has not been submitted yet.");
 
-        // Load the stored result
         var result = await _uow.Results.Query()
             .FirstOrDefaultAsync(r => r.AttemptId == attemptId)
             ?? throw new NotFoundException("Result not found for this attempt.");
 
-        // Load section results with their section names and types
         var sectionResults = await _uow.SectionResults.Query()
             .Where(sr => sr.AttemptId == attemptId)
             .Include(sr => sr.Section)
@@ -353,17 +333,20 @@ public class AttemptService : IAttemptService
     }
 
     // -------------------------------------------------------------------------
-    // Not needed in Sprint 5 — implemented in later sprints
+    // Sprint 7
     // -------------------------------------------------------------------------
 
     public Task<List<AssessmentDto>> GetPracticeListAsync()
-        => throw new NotImplementedException("Implemented in Sprint 7 (Practice mode).");
+        => throw new NotImplementedException("Implemented in Sprint 7.");
+
+    //public Task<PagedResult<PracticeHistoryDto>> GetPracticeHistoryAsync(
+    //    Guid candidateId, int page, int size)
+    //    => throw new NotImplementedException("Implemented in Sprint 7.");
 
     // -------------------------------------------------------------------------
     // Private helpers
     // -------------------------------------------------------------------------
 
-    // Auto-submits an attempt that has expired when the candidate tries to save
     private async Task AutoSubmitAsync(Guid attemptId)
     {
         var attempt = await _uow.Attempts.Query(track: true)
@@ -379,7 +362,6 @@ public class AttemptService : IAttemptService
         await _scoring.ScoreAttemptAsync(attempt);
     }
 
-    // Loads the attempt and verifies it belongs to the current candidate and is active
     private async Task<AssessmentAttempt> GetActiveAttemptAsync(Guid id)
     {
         var attempt = await _uow.Attempts.Query(track: true)
@@ -394,11 +376,6 @@ public class AttemptService : IAttemptService
         return attempt;
     }
 
-    /// <summary>
-    /// Builds the AttemptStateDto from an attempt and its question list.
-    /// FIX: uses object initializer syntax because DTOs are classes,
-    /// not records — positional constructor syntax does not apply.
-    /// </summary>
     private static AttemptStateDto BuildStateDto(
         AssessmentAttempt attempt,
         List<Question> questions,
@@ -421,8 +398,6 @@ public class AttemptService : IAttemptService
                     Id = o.Id,
                     Text = o.Text,
                     OrderIndex = o.OrderIndex
-                    // IsCorrect intentionally excluded — never send
-                    // the answer key to the candidate during an attempt
                 })
                 .ToList()
         }).ToList();

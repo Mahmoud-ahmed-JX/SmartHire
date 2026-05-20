@@ -60,8 +60,8 @@ namespace SmartHire.Infrastructure.Presistence
             ThresholdRuleSets = new GenericRepository<ThresholdRuleSet>(ctx);
             ThresholdRules = new GenericRepository<ThresholdRule>(ctx);
             Rankings = new GenericRepository<CandidateRankingResult>(ctx);
-            //BehaviorEvents = new GenericRepository<AssessmentBehaviorEvent>(ctx);
-            //BehavioralFlags = new GenericRepository<BehavioralFlag>(ctx);
+            BehaviorEvents = new GenericRepository<AssessmentBehaviorEvent>(ctx);
+            BehavioralFlags = new GenericRepository<BehavioralFlag>(ctx);
             AntiCheatConfigs = new GenericRepository<AntiCheatConfig>(ctx);
             StoredFiles = new GenericRepository<StoredFile>(ctx);
             PdfJobs = new GenericRepository<PdfExtractionJob>(ctx);
@@ -103,8 +103,8 @@ namespace SmartHire.Infrastructure.Presistence
         public IGenericRepository<ThresholdRuleSet> ThresholdRuleSets { get; }
         public IGenericRepository<ThresholdRule> ThresholdRules { get; }
         public IGenericRepository<CandidateRankingResult> Rankings { get; }
-        //public IGenericRepository<AssessmentBehaviorEvent> BehaviorEvents { get; }
-        //public IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
+        public IGenericRepository<AssessmentBehaviorEvent> BehaviorEvents { get; }
+        public IGenericRepository<BehavioralFlag> BehavioralFlags { get; }
         public IGenericRepository<AntiCheatConfig> AntiCheatConfigs { get; }
         public IGenericRepository<StoredFile> StoredFiles { get; }
         public IGenericRepository<PdfExtractionJob> PdfJobs { get; }

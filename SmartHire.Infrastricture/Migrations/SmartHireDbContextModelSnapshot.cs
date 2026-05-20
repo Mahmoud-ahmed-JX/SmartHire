@@ -211,7 +211,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId", "Status");
 
-                    b.ToTable("Assessments");
+                    b.ToTable("Assessments", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.AssessmentAnswer", b =>
@@ -268,7 +268,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("AttemptId", "QuestionId")
                         .IsUnique();
 
-                    b.ToTable("AssessmentAnswers");
+                    b.ToTable("AssessmentAnswers", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.AssessmentAttempt", b =>
@@ -279,6 +279,9 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.Property<Guid>("AssessmentId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CameraViolationCount")
+                        .HasColumnType("int");
 
                     b.Property<Guid?>("CampaignId")
                         .HasColumnType("uniqueidentifier");
@@ -351,7 +354,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "Status");
 
-                    b.ToTable("AssessmentAttempts");
+                    b.ToTable("AssessmentAttempts", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.AssessmentQuestion", b =>
@@ -393,7 +396,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("AssessmentSectionId", "QuestionId")
                         .IsUnique();
 
-                    b.ToTable("AssessmentQuestions");
+                    b.ToTable("AssessmentQuestions", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.AssessmentResult", b =>
@@ -437,7 +440,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("AttemptId")
                         .IsUnique();
 
-                    b.ToTable("AssessmentResults");
+                    b.ToTable("AssessmentResults", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.AssessmentSection", b =>
@@ -485,7 +488,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("AssessmentId", "OrderIndex");
 
-                    b.ToTable("AssessmentSections");
+                    b.ToTable("AssessmentSections", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.AssessmentSectionResult", b =>
@@ -528,7 +531,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("AttemptId", "AssessmentSectionId")
                         .IsUnique();
 
-                    b.ToTable("AssessmentSectionResults");
+                    b.ToTable("AssessmentSectionResults", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.Question", b =>
@@ -599,7 +602,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId", "Topic", "Category", "Difficulty");
 
-                    b.ToTable("Questions");
+                    b.ToTable("Questions", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Assessments.QuestionOption", b =>
@@ -638,7 +641,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("QuestionId", "OrderIndex");
 
-                    b.ToTable("QuestionOptions");
+                    b.ToTable("QuestionOptions", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Behavioral.AntiCheatConfig", b =>
@@ -653,6 +656,9 @@ namespace SmartHire.Infrastructure.Migrations
                     b.Property<bool>("AutoSubmitOnViolation")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("CameraDetectionEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
@@ -665,6 +671,9 @@ namespace SmartHire.Infrastructure.Migrations
                     b.Property<bool>("FocusLossDetection")
                         .HasColumnType("bit");
 
+                    b.Property<int>("MaxCameraViolations")
+                        .HasColumnType("int");
+
                     b.Property<int>("MaxFocusLosses")
                         .HasColumnType("int");
 
@@ -675,6 +684,9 @@ namespace SmartHire.Infrastructure.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("RandomizeQuestions")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RequireCameraOn")
                         .HasColumnType("bit");
 
                     b.Property<bool>("TabSwitchDetection")
@@ -705,7 +717,7 @@ namespace SmartHire.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[CampaignId] IS NOT NULL");
 
-                    b.ToTable("AntiCheatConfigs");
+                    b.ToTable("AntiCheatConfigs", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Behavioral.AssessmentBehaviorEvent", b =>
@@ -748,7 +760,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("AttemptId", "OccurredAt");
 
-                    b.ToTable("BehaviorEvents");
+                    b.ToTable("BehaviorEvents", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Behavioral.BehavioralFlag", b =>
@@ -808,7 +820,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CampaignId", "IsResolved");
 
-                    b.ToTable("BehavioralFlags");
+                    b.ToTable("BehavioralFlags", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateDocument", b =>
@@ -856,7 +868,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "IsDefault");
 
-                    b.ToTable("CandidateDocuments");
+                    b.ToTable("CandidateDocuments", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateEducation", b =>
@@ -908,7 +920,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "StartDate");
 
-                    b.ToTable("CandidateEducation");
+                    b.ToTable("CandidateEducation", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateExperience", b =>
@@ -956,7 +968,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "StartDate");
 
-                    b.ToTable("CandidateExperience");
+                    b.ToTable("CandidateExperience", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateProfile", b =>
@@ -1018,7 +1030,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("CandidateProfiles");
+                    b.ToTable("CandidateProfiles", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateProgressSnapshot", b =>
@@ -1063,7 +1075,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "RecordedAt");
 
-                    b.ToTable("CandidateProgress");
+                    b.ToTable("CandidateProgress", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateReadinessScore", b =>
@@ -1114,7 +1126,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("CandidateProfileId")
                         .IsUnique();
 
-                    b.ToTable("CandidateReadinessScores");
+                    b.ToTable("CandidateReadinessScores", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateRecommendation", b =>
@@ -1162,7 +1174,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "IsDismissed", "Priority");
 
-                    b.ToTable("CandidateRecommendations");
+                    b.ToTable("CandidateRecommendations", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateSetting", b =>
@@ -1230,7 +1242,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("CandidateProfileId")
                         .IsUnique();
 
-                    b.ToTable("CandidateSettings");
+                    b.ToTable("CandidateSettings", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateSkill", b =>
@@ -1267,7 +1279,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "SkillName");
 
-                    b.ToTable("CandidateSkills");
+                    b.ToTable("CandidateSkills", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Candidate.CandidateSkillGap", b =>
@@ -1314,7 +1326,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CandidateProfileId", "SkillName");
 
-                    b.ToTable("CandidateSkillGaps");
+                    b.ToTable("CandidateSkillGaps", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Companies.Company", b =>
@@ -1367,7 +1379,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("Name");
 
-                    b.ToTable("Companies");
+                    b.ToTable("Companies", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Companies.CompanySetting", b =>
@@ -1414,7 +1426,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("CompanyId")
                         .IsUnique();
 
-                    b.ToTable("CompanySettings");
+                    b.ToTable("CompanySettings", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Companies.HRProfile", b =>
@@ -1457,7 +1469,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("HRProfiles");
+                    b.ToTable("HRProfiles", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Files.ExtractedQuestionDraft", b =>
@@ -1508,7 +1520,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("PdfExtractionJobId", "IsSelected");
 
-                    b.ToTable("ExtractedQuestionDrafts");
+                    b.ToTable("ExtractedQuestionDrafts", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Files.PdfExtractionJob", b =>
@@ -1554,7 +1566,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId", "Status");
 
-                    b.ToTable("PdfExtractionJobs");
+                    b.ToTable("PdfExtractionJobs", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Files.StoredFile", b =>
@@ -1611,7 +1623,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("UploadedByUserId", "OwnerType");
 
-                    b.ToTable("StoredFiles");
+                    b.ToTable("StoredFiles", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Filtering.CandidateRankingResult", b =>
@@ -1643,6 +1655,9 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.Property<DateTime>("GeneratedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("IntegrityStatus")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("JobApplicationId")
                         .HasColumnType("uniqueidentifier");
@@ -1677,7 +1692,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CampaignId", "FinalRank");
 
-                    b.ToTable("CandidateRankingResults");
+                    b.ToTable("CandidateRankingResults", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Filtering.ThresholdRule", b =>
@@ -1713,7 +1728,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("ThresholdRuleSetId");
 
-                    b.ToTable("ThresholdRules");
+                    b.ToTable("ThresholdRules", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Filtering.ThresholdRuleSet", b =>
@@ -1739,6 +1754,9 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.Property<bool>("MarkForReview")
                         .HasColumnType("bit");
+
+                    b.Property<int>("MaxAllowedCameraViolations")
+                        .HasColumnType("int");
 
                     b.Property<int>("MaxAllowedFocusLosses")
                         .HasColumnType("int");
@@ -1766,7 +1784,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("CampaignId")
                         .IsUnique();
 
-                    b.ToTable("ThresholdRuleSets");
+                    b.ToTable("ThresholdRuleSets", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Hiring.ApplicationStatusHistory", b =>
@@ -1810,7 +1828,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("JobApplicationId", "ChangedAt");
 
-                    b.ToTable("ApplicationStatusHistory");
+                    b.ToTable("ApplicationStatusHistory", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Hiring.CampaignAssessment", b =>
@@ -1856,7 +1874,7 @@ namespace SmartHire.Infrastructure.Migrations
                     b.HasIndex("CampaignId", "AssessmentId")
                         .IsUnique();
 
-                    b.ToTable("CampaignAssessments");
+                    b.ToTable("CampaignAssessments", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Hiring.CampaignSkill", b =>
@@ -1892,7 +1910,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CampaignId", "IsRequired");
 
-                    b.ToTable("CampaignSkills");
+                    b.ToTable("CampaignSkills", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Hiring.HiringCampaign", b =>
@@ -1996,7 +2014,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId", "Status");
 
-                    b.ToTable("HiringCampaigns");
+                    b.ToTable("HiringCampaigns", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Hiring.JobApplication", b =>
@@ -2047,7 +2065,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("CampaignId", "Status");
 
-                    b.ToTable("JobApplications");
+                    b.ToTable("JobApplications", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Identity.ApplicationUser", b =>
@@ -2179,7 +2197,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "RevokedAt");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", (string)null);
                 });
 
             modelBuilder.Entity("SmartHire.Domain.Entities.Notifications.Notification", b =>
@@ -2229,7 +2247,7 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.HasIndex("UserId", "IsRead", "CreatedAt");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

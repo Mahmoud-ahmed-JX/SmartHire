@@ -15,6 +15,9 @@ namespace SmartHire.Domain.Entities.Behavioral
         public int MaxTabSwitches { get; set; } = 3;
         public int MaxFocusLosses { get; set; } = 5;
         public bool AutoSubmitOnViolation { get; set; } = false;
+        public bool CameraDetectionEnabled { get; set; }
+        public bool RequireCameraOn { get; set; }
+        public int MaxCameraViolations { get; set; } = 3;
         public Assessment? Assessment { get; set; }
         public HiringCampaign? Campaign { get; set; }
     }

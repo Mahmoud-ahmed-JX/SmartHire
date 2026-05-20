@@ -1,4 +1,5 @@
-﻿using SmartHire.Domain.Entities.Assessments;
+﻿using SmartHire.Application.Dtos.Thresholds;
+using SmartHire.Domain.Entities.Assessments;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,9 +10,9 @@ namespace SmartHire.Application.Abstractions.IServices
 {
     public interface IThresholdService
     {
-        Task ApplyAsync(AssessmentAttempt attempt, AssessmentResult result);
-        //Task<ThresholdRuleSetDto> GetAsync(Guid campaignId);
-        //Task<ThresholdRuleSetDto> UpsertAsync(Guid campaignId, ThresholdRuleSetDto dto);
-        //Task ApplyToAllAsync(Guid campaignId);
+        Task<ThresholdRuleSetDto> GetAsync(Guid campaignId, Guid companyId);
+        Task<ThresholdRuleSetDto> UpsertAsync(Guid campaignId, ThresholdRuleSetDto dto, Guid companyId);
+        Task ApplyToAllAsync(Guid campaignId, Guid companyId);
+        Task ApplyAsync(AssessmentAttempt attempt, AssessmentResult result); // unchanged
     }
 }

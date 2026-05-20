@@ -6,6 +6,7 @@ using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common;
 using SmartHire.Application.Dtos.Assessments;
 using SmartHire.Application.Dtos.Attempts;
+using SmartHire.Application.Dtos.Behavioral;
 
 namespace SmartHire.API.Controllers.Candidate;
 
@@ -16,10 +17,15 @@ public class AttemptsController : ControllerBase
 {
     private readonly IAttemptService _svc;
     private readonly ICurrentUser _cu;
+    private readonly IBehaviorEventService _behaviorEventSvc;
 
-    public AttemptsController(IAttemptService svc, ICurrentUser cu)
+    public AttemptsController(
+     IAttemptService svc,
+     IBehaviorEventService behaviorEventSvc,
+     ICurrentUser cu)
     {
         _svc = svc;
+        _behaviorEventSvc = behaviorEventSvc;
         _cu = cu;
     }
 
@@ -66,4 +72,14 @@ public class AttemptsController : ControllerBase
         Guid attemptId)
         => Ok(ApiResponse<AssessmentResultDto>.Ok(
             await _svc.GetResultAsync(attemptId, _cu.CandidateProfileId!.Value)));
+
+    // POST /api/candidate/attempts/{attemptId}/behavior-events
+    [HttpPost("attempts/{attemptId:guid}/behavior-events")]
+    public async Task<ActionResult<ApiResponse<bool>>> RecordEvent(
+    Guid attemptId, [FromBody] BehaviorEventDto dto)
+    {
+        await _behaviorEventSvc.RecordAsync(
+            attemptId, dto, _cu.CandidateProfileId!.Value);  // ← pass candidateId
+        return Ok(ApiResponse<bool>.Ok(true));
+    }
 }

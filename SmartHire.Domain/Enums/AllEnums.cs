@@ -38,7 +38,9 @@ namespace SmartHire.Domain.Enums
     public enum IntegrityStatus { Clean = 0, Warning = 1, Flagged = 2, Disqualified = 3 }
     public enum BehaviorEventType
     {
-        TabSwitch = 0, FocusLoss = 1, AnswerChanged = 2, QuestionViewed = 3, SuspiciousActivity = 4, TimerExpired = 5
+        TabSwitch = 0, FocusLoss = 1, AnswerChanged = 2, QuestionViewed = 3, SuspiciousActivity = 4, TimerExpired = 5, CameraDisabled,
+        FaceNotDetected,
+        MultipleFacesDetected,
     }
     public enum SeverityLevel { Low = 0, Medium = 1, High = 2 }
     public enum RecommendationStatus

@@ -14,6 +14,7 @@ namespace SmartHire.Domain.Entities.Filtering
         public decimal BehavioralRiskScore { get; set; }
         public decimal FinalScore { get; set; }
         public int FinalRank { get; set; }
+        public IntegrityStatus IntegrityStatus { get; set; }
         public RecommendationStatus RecommendationStatus { get; set; }
         public DateTime GeneratedAt { get; set; }
         public HiringCampaign Campaign { get; set; } = default!;

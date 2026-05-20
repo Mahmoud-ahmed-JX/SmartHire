@@ -2,7 +2,10 @@
 using Microsoft.EntityFrameworkCore;
 using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
+using SmartHire.Application.Common.Exceptions;
+using SmartHire.Application.Dtos.Thresholds;
 using SmartHire.Domain.Entities.Assessments;
+using SmartHire.Domain.Entities.Behavioral;
 using SmartHire.Domain.Entities.Filtering;
 using SmartHire.Domain.Entities.Hiring;
 using SmartHire.Domain.Enums;
@@ -16,35 +19,142 @@ public class ThresholdService : IThresholdService
 
     public ThresholdService(IUnitOfWork uow, INotificationService notify)
     {
-        _uow    = uow;
+        _uow = uow;
         _notify = notify;
     }
 
     // -------------------------------------------------------------------------
-    // Sprint 5 — required by ScoringService after every real attempt submission
+    // GET
+    // -------------------------------------------------------------------------
+
+    public async Task<ThresholdRuleSetDto> GetAsync(Guid campaignId, Guid companyId)
+    {
+        await ValidateCampaignOwnershipAsync(campaignId, companyId);
+
+        var ruleset = await _uow.ThresholdRuleSets.Query()
+            .Include(r => r.Rules)
+            .FirstOrDefaultAsync(r => r.CampaignId == campaignId);
+
+        if (ruleset is null)
+            return new ThresholdRuleSetDto
+            {
+                MinimumOverallScore = 0,
+                MinimumTechnicalScore = 0,
+                MinimumSoftSkillsScore = 0,
+                MaxAllowedTabSwitches = 3,
+                MaxAllowedFocusLosses = 5,
+                MaxAllowedCameraViolations = 2,
+                AutoQualify = false,
+                AutoReject = false,
+                MarkForReview = false,
+                Rules = new List<ThresholdRuleDto>()
+            };
+
+        return MapToDto(ruleset);
+    }
+
+    // -------------------------------------------------------------------------
+    // UPSERT
+    // -------------------------------------------------------------------------
+
+    public async Task<ThresholdRuleSetDto> UpsertAsync(
+        Guid campaignId, ThresholdRuleSetDto dto, Guid companyId)
+    {
+        await ValidateCampaignOwnershipAsync(campaignId, companyId);
+
+        var ruleset = await _uow.ThresholdRuleSets.Query(track: true)
+            .Include(r => r.Rules)
+            .FirstOrDefaultAsync(r => r.CampaignId == campaignId);
+
+        if (ruleset is null)
+        {
+            ruleset = new ThresholdRuleSet { CampaignId = campaignId };
+            await _uow.ThresholdRuleSets.AddAsync(ruleset);
+        }
+
+        ruleset.MinimumOverallScore = dto.MinimumOverallScore;
+        ruleset.MinimumTechnicalScore = dto.MinimumTechnicalScore;
+        ruleset.MinimumSoftSkillsScore = dto.MinimumSoftSkillsScore;
+        ruleset.MaxAllowedTabSwitches = dto.MaxAllowedTabSwitches;
+        ruleset.MaxAllowedFocusLosses = dto.MaxAllowedFocusLosses;
+        ruleset.MaxAllowedCameraViolations = dto.MaxAllowedCameraViolations;
+        ruleset.AutoQualify = dto.AutoQualify;
+        ruleset.AutoReject = dto.AutoReject;
+        ruleset.MarkForReview = dto.MarkForReview;
+
+        ruleset.Rules.Clear();
+
+        if (dto.Rules is not null)
+        {
+            foreach (var ruleDto in dto.Rules)
+            {
+                ruleset.Rules.Add(new ThresholdRule
+                {
+                    ThresholdRuleSetId = ruleset.Id,
+                    AssessmentSectionId = ruleDto.AssessmentSectionId,
+                    MinimumPercentage = ruleDto.MinimumPercentage
+                });
+            }
+        }
+
+        await _uow.SaveChangesAsync();
+        return MapToDto(ruleset);
+    }
+
+    // -------------------------------------------------------------------------
+    // APPLY TO ALL
+    // -------------------------------------------------------------------------
+
+    public async Task ApplyToAllAsync(Guid campaignId, Guid companyId)
+    {
+        await ValidateCampaignOwnershipAsync(campaignId, companyId);
+
+        var ruleset = await _uow.ThresholdRuleSets.Query()
+            .Include(r => r.Rules)
+            .FirstOrDefaultAsync(r => r.CampaignId == campaignId);
+
+        if (ruleset is null) return;
+
+        var attempts = await _uow.Attempts.Query(track: true)
+            .Where(a => a.CampaignId == campaignId &&
+                        a.Mode == AttemptMode.Real &&
+                        (a.Status == AttemptStatus.Submitted ||
+                         a.Status == AttemptStatus.AutoSubmitted))
+            .ToListAsync();
+
+        foreach (var attempt in attempts)
+        {
+            var result = await _uow.Results.Query(track: true)
+                .FirstOrDefaultAsync(r => r.AttemptId == attempt.Id);
+
+            if (result is null) continue;
+
+            await ApplyAsync(attempt, result);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // APPLY — called by ScoringService after every real attempt submission
     // -------------------------------------------------------------------------
 
     public async Task ApplyAsync(AssessmentAttempt attempt, AssessmentResult result)
     {
-        // Only runs for real campaign attempts that have a job application
         if (!attempt.JobApplicationId.HasValue) return;
 
-        // No ruleset = no thresholds configured for this campaign, skip
         var ruleset = await _uow.ThresholdRuleSets.Query()
             .Include(r => r.Rules)
             .FirstOrDefaultAsync(r => r.CampaignId == attempt.CampaignId);
 
         if (ruleset is null) return;
 
-        // --- Check overall score thresholds ---
         bool passed =
-            result.OverallScore    >= ruleset.MinimumOverallScore    &&
-            result.TechnicalScore  >= ruleset.MinimumTechnicalScore  &&
+            result.OverallScore >= ruleset.MinimumOverallScore &&
+            result.TechnicalScore >= ruleset.MinimumTechnicalScore &&
             result.SoftSkillsScore >= ruleset.MinimumSoftSkillsScore &&
-            attempt.TabSwitchCount <= ruleset.MaxAllowedTabSwitches  &&
-            attempt.FocusLossCount <= ruleset.MaxAllowedFocusLosses;
+            attempt.TabSwitchCount <= ruleset.MaxAllowedTabSwitches &&
+            attempt.FocusLossCount <= ruleset.MaxAllowedFocusLosses &&
+            attempt.CameraViolationCount <= ruleset.MaxAllowedCameraViolations;
 
-        // --- Check per-section thresholds (only if overall passed) ---
         if (passed && ruleset.Rules.Any())
         {
             var sectionResults = await _uow.SectionResults.Query()
@@ -65,35 +175,33 @@ public class ThresholdService : IThresholdService
             }
         }
 
-        // --- Update result and attempt ---
-        result.PassedThreshold  = passed;
+        result.PassedThreshold = passed;
         attempt.PassedThreshold = passed;
         attempt.IntegrityStatus = CalculateIntegrity(attempt, ruleset);
+        
+        await CreateBehavioralFlagsAsync(attempt, ruleset);
 
-        // --- Update JobApplication status ---
         var app = await _uow.Applications.Query(track: true)
             .FirstAsync(a => a.Id == attempt.JobApplicationId);
 
         var newStatus = DetermineStatus(passed, ruleset, attempt.IntegrityStatus);
         app.Status = newStatus;
 
-        // Record status history
         await _uow.StatusHistory.AddAsync(new ApplicationStatusHistory
         {
             JobApplicationId = app.Id,
-            FromStatus       = ApplicationStatus.AssessmentCompleted,
-            ToStatus         = newStatus,
-            ChangedAt        = DateTime.UtcNow
+            FromStatus = ApplicationStatus.AssessmentCompleted,
+            ToStatus = newStatus,
+            ChangedAt = DateTime.UtcNow
         });
 
-        // --- Notify candidate ---
         var title = passed ? "Application Qualified" : "Application Not Qualified";
-        var msg   = passed
+        var msg = passed
             ? "Congratulations! You passed the assessment threshold."
             : "Unfortunately you did not meet the minimum threshold for this position.";
 
         var candidate = await _uow.Candidates.Query()
-         .FirstOrDefaultAsync(c => c.Id == attempt.CandidateProfileId);
+            .FirstOrDefaultAsync(c => c.Id == attempt.CandidateProfileId);
 
         if (candidate is not null)
             await _notify.CreateAsync(
@@ -101,56 +209,60 @@ public class ThresholdService : IThresholdService
                 title, msg,
                 NotificationType.ApplicationStatusChanged,
                 app.Id);
+
+        await _uow.SaveChangesAsync();
     }
 
     // -------------------------------------------------------------------------
-    // Sprint 6 — leave as NotImplementedException until HR threshold endpoints
+    // Private helpers
     // -------------------------------------------------------------------------
 
-    //public Task<ThresholdRuleSetDto> GetAsync(Guid campaignId)
-    //    => throw new NotImplementedException("Implemented in Sprint 6.");
+    private async Task ValidateCampaignOwnershipAsync(Guid campaignId, Guid companyId)
+    {
+        var exists = await _uow.Campaigns.Query()
+            .AnyAsync(c => c.Id == campaignId && c.CompanyId == companyId);
 
-    //public Task<ThresholdRuleSetDto> UpsertAsync(Guid campaignId, ThresholdRuleSetDto dto)
-    //    => throw new NotImplementedException("Implemented in Sprint 6.");
+        if (!exists)
+            throw new NotFoundException("Campaign", campaignId);
+    }
 
-    //public Task ApplyToAllAsync(Guid campaignId)
-    //    => throw new NotImplementedException("Implemented in Sprint 6.");
+    private static ThresholdRuleSetDto MapToDto(ThresholdRuleSet r) => new()
+    {
+        MinimumOverallScore = r.MinimumOverallScore,
+        MinimumTechnicalScore = r.MinimumTechnicalScore,
+        MinimumSoftSkillsScore = r.MinimumSoftSkillsScore,
+        MaxAllowedTabSwitches = r.MaxAllowedTabSwitches,
+        MaxAllowedFocusLosses = r.MaxAllowedFocusLosses,
+        MaxAllowedCameraViolations = r.MaxAllowedCameraViolations,
+        AutoQualify = r.AutoQualify,
+        AutoReject = r.AutoReject,
+        MarkForReview = r.MarkForReview,
+        Rules = r.Rules.Select(x => new ThresholdRuleDto
+        {
+            AssessmentSectionId = x.AssessmentSectionId,
+            MinimumPercentage = x.MinimumPercentage
+        }).ToList()
+    };
 
-    // -------------------------------------------------------------------------
-    // Private helpers — required by ApplyAsync
-    // -------------------------------------------------------------------------
-
-    /// <summary>
-    /// Determines the candidate's integrity status based on how many
-    /// times they exceeded the allowed tab switches and focus losses.
-    /// - Double the limit  → Flagged
-    /// - Over the limit    → Warning
-    /// - Within the limit  → Clean
-    /// </summary>
     private static IntegrityStatus CalculateIntegrity(
         AssessmentAttempt a, ThresholdRuleSet r)
     {
         if (a.TabSwitchCount > r.MaxAllowedTabSwitches * 2 ||
-            a.FocusLossCount > r.MaxAllowedFocusLosses  * 2)
+            a.FocusLossCount > r.MaxAllowedFocusLosses * 2 ||
+            a.CameraViolationCount > r.MaxAllowedCameraViolations * 2)
             return IntegrityStatus.Flagged;
 
         if (a.TabSwitchCount > r.MaxAllowedTabSwitches ||
-            a.FocusLossCount > r.MaxAllowedFocusLosses)
+            a.FocusLossCount > r.MaxAllowedFocusLosses ||
+            a.CameraViolationCount > r.MaxAllowedCameraViolations)
             return IntegrityStatus.Warning;
 
         return IntegrityStatus.Clean;
     }
 
-    /// <summary>
-    /// Decides the new JobApplication status based on:
-    /// - Integrity (Flagged = auto reject regardless of score)
-    /// - AutoQualify / AutoReject flags on the ruleset
-    /// - MarkForReview flag
-    /// </summary>
     private static ApplicationStatus DetermineStatus(
         bool passed, ThresholdRuleSet r, IntegrityStatus integrity)
     {
-        // Flagged integrity overrides everything
         if (integrity == IntegrityStatus.Flagged)
             return ApplicationStatus.Rejected;
 
@@ -160,7 +272,90 @@ public class ThresholdService : IThresholdService
         if (!passed && r.AutoReject)
             return ApplicationStatus.Rejected;
 
-        // MarkForReview or failed without AutoReject → HR will review manually
         return ApplicationStatus.AssessmentCompleted;
+    }
+
+    private async Task CreateBehavioralFlagsAsync(
+    AssessmentAttempt attempt, ThresholdRuleSet ruleset)
+    {
+        // Tab switch flag
+        if (attempt.TabSwitchCount > ruleset.MaxAllowedTabSwitches)
+        {
+            var severity = attempt.TabSwitchCount > ruleset.MaxAllowedTabSwitches * 2
+                ? SeverityLevel.High
+                : SeverityLevel.Medium;
+
+            await _uow.BehavioralFlags.AddAsync(new BehavioralFlag
+            {
+                AttemptId = attempt.Id,
+                CandidateProfileId = attempt.CandidateProfileId,
+                CampaignId = attempt.CampaignId,
+                FlagType = "ExcessiveTabSwitching",
+                Severity = severity,
+                Description = $"Candidate switched tabs {attempt.TabSwitchCount} times. " +
+                                     $"Maximum allowed: {ruleset.MaxAllowedTabSwitches}.",
+                IsResolved = false,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        // Focus loss flag
+        if (attempt.FocusLossCount > ruleset.MaxAllowedFocusLosses)
+        {
+            var severity = attempt.FocusLossCount > ruleset.MaxAllowedFocusLosses * 2
+                ? SeverityLevel.High
+                : SeverityLevel.Medium;
+
+            await _uow.BehavioralFlags.AddAsync(new BehavioralFlag
+            {
+                AttemptId = attempt.Id,
+                CandidateProfileId = attempt.CandidateProfileId,
+                CampaignId = attempt.CampaignId,
+                FlagType = "ExcessiveFocusLoss",
+                Severity = severity,
+                Description = $"Candidate lost focus {attempt.FocusLossCount} times. " +
+                                     $"Maximum allowed: {ruleset.MaxAllowedFocusLosses}.",
+                IsResolved = false,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        // Camera violation flag
+        if (attempt.CameraViolationCount > ruleset.MaxAllowedCameraViolations)
+        {
+            var severity = attempt.CameraViolationCount > ruleset.MaxAllowedCameraViolations * 2
+                ? SeverityLevel.High
+                : SeverityLevel.Medium;
+
+            await _uow.BehavioralFlags.AddAsync(new BehavioralFlag
+            {
+                AttemptId = attempt.Id,
+                CandidateProfileId = attempt.CandidateProfileId,
+                CampaignId = attempt.CampaignId,
+                FlagType = "CameraViolation",
+                Severity = severity,
+                Description = $"Candidate had {attempt.CameraViolationCount} camera violations. " +
+                                     $"Maximum allowed: {ruleset.MaxAllowedCameraViolations}.",
+                IsResolved = false,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        // Flagged integrity — add a high severity summary flag
+        if (attempt.IntegrityStatus == IntegrityStatus.Flagged)
+        {
+            await _uow.BehavioralFlags.AddAsync(new BehavioralFlag
+            {
+                AttemptId = attempt.Id,
+                CandidateProfileId = attempt.CandidateProfileId,
+                CampaignId = attempt.CampaignId,
+                FlagType = "IntegrityFlagged",
+                Severity = SeverityLevel.High,
+                Description = "Candidate's attempt was flagged for integrity violations. " +
+                                     "Manual review required.",
+                IsResolved = false,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
     }
 }

@@ -14,6 +14,7 @@ namespace SmartHire.Domain.Entities.Filtering
         public decimal MinimumSoftSkillsScore { get; set; }
         public int MaxAllowedTabSwitches { get; set; } = 3;
         public int MaxAllowedFocusLosses { get; set; } = 5;
+        public int MaxAllowedCameraViolations { get; set; } = 3;
         public bool AutoQualify { get; set; }
         public bool AutoReject { get; set; }
         public bool MarkForReview { get; set; }

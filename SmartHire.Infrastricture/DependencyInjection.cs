@@ -11,6 +11,7 @@ using SmartHire.Application.Mapping;
 using SmartHire.Application.Services.Applications;
 using SmartHire.Application.Services.Assessments;
 using SmartHire.Application.Services.Auth;
+using SmartHire.Application.Services.Behavioral;
 using SmartHire.Application.Services.Campaigns;
 using SmartHire.Application.Services.Candidate;
 using SmartHire.Application.Services.Companie;
@@ -96,6 +97,8 @@ public static class DependencyInjection
         services.AddScoped<IThresholdService, ThresholdService>();
         services.AddScoped<IRankingService, RankingService>();
         services.AddScoped<IReadinessService, ReadinessService>();
+        services.AddScoped<IBehaviorEventService, BehaviorEventService>();
+        services.AddScoped<IAntiCheatService, AntiCheatService>();
 
         services.AddAutoMapper(cfg => { }, typeof(MappingProfile).Assembly);
 

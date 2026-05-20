@@ -26,6 +26,7 @@ namespace SmartHire.Domain.Entities.Assessments
         public IntegrityStatus IntegrityStatus { get; set; } = IntegrityStatus.Clean;
         public int TabSwitchCount { get; set; }
         public int FocusLossCount { get; set; }
+        public int CameraViolationCount { get; set; }
         public Assessment Assessment { get; set; } = default!;
         public CandidateProfile CandidateProfile { get; set; } = default!;
         public JobApplication? JobApplication { get; set; }

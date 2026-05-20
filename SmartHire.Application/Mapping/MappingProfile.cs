@@ -1,10 +1,12 @@
 ﻿using AutoMapper;
 using SmartHire.Application.Dtos.Assessments;
 using SmartHire.Application.Dtos.Auth;
+using SmartHire.Application.Dtos.Behavioral;
 using SmartHire.Application.Dtos.Campaigns;
 using SmartHire.Application.Dtos.Candidates;
 using SmartHire.Application.Dtos.Companies;
 using SmartHire.Domain.Entities.Assessments;
+using SmartHire.Domain.Entities.Behavioral;
 using SmartHire.Domain.Entities.Candidate;
 using SmartHire.Domain.Entities.Companies;
 using SmartHire.Domain.Entities.Filtering;
@@ -156,6 +158,11 @@ namespace SmartHire.Application.Mapping
             //.Select(a => a.IntegrityStatus)
             //.FirstOrDefault())); 
             #endregion
+
+            // Behavioral
+            CreateMap<AntiCheatConfig, AntiCheatConfigDto>();
+            CreateMap<AntiCheatConfigDto, AntiCheatConfig>();
+
         }
     }
 }

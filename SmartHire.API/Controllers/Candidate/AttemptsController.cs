@@ -7,6 +7,7 @@ using SmartHire.Application.Common;
 using SmartHire.Application.Dtos.Assessments;
 using SmartHire.Application.Dtos.Attempts;
 using SmartHire.Application.Dtos.Behavioral;
+using SmartHire.Domain.Enums;
 
 namespace SmartHire.API.Controllers.Candidate;
 
@@ -62,9 +63,9 @@ public class AttemptsController : ControllerBase
     // POST /api/candidate/attempts/{attemptId}/submit
     [HttpPost("attempts/{attemptId:guid}/submit")]
     public async Task<ActionResult<ApiResponse<AssessmentResultDto>>> Submit(
-        Guid attemptId)
-        => Ok(ApiResponse<AssessmentResultDto>.Ok(
-            await _svc.SubmitAsync(attemptId)));
+    Guid attemptId)
+    => Ok(ApiResponse<AssessmentResultDto>.Ok(
+        await _svc.SubmitAsync(attemptId, AttemptMode.Real)));
 
     // GET /api/candidate/attempts/{attemptId}/result
     [HttpGet("attempts/{attemptId:guid}/result")]
@@ -82,4 +83,38 @@ public class AttemptsController : ControllerBase
             attemptId, dto, _cu.CandidateProfileId!.Value);  // ← pass candidateId
         return Ok(ApiResponse<bool>.Ok(true));
     }
+    
+    // ════════════════════════════════════════════════════════════════════════
+    // PRACTICE MODE
+    // ════════════════════════════════════════════════════════════════════════
+
+    // GET /api/candidate/practice/assessments
+    [HttpGet("practice/assessments")]
+    public async Task<ActionResult<ApiResponse<List<AssessmentDto>>>> PracticeList()
+        => Ok(ApiResponse<List<AssessmentDto>>.Ok(
+            await _svc.GetPracticeListAsync()));
+
+    // POST /api/candidate/practice/{assessmentId}/start
+    [HttpPost("practice/{assessmentId:guid}/start")]
+    public async Task<ActionResult<ApiResponse<AttemptStateDto>>> StartPractice(
+        Guid assessmentId)
+    {
+        var result = await _svc.StartAsync(assessmentId, null);
+        return StatusCode(201, ApiResponse<AttemptStateDto>.Ok(result));
+    }
+
+    // POST /api/candidate/practice/attempts/{attemptId}/submit
+    [HttpPost("practice/attempts/{attemptId:guid}/submit")]
+    public async Task<ActionResult<ApiResponse<AssessmentResultDto>>> SubmitPractice(
+    Guid attemptId)
+    => Ok(ApiResponse<AssessmentResultDto>.Ok(
+        await _svc.SubmitAsync(attemptId, AttemptMode.Practice)));
+
+    // GET /api/candidate/practice/history
+    [HttpGet("practice/history")]
+    public async Task<ActionResult<ApiResponse<PagedResult<PracticeHistoryDto>>>> History(
+        [FromQuery] int page = 1, [FromQuery] int size = 10)
+        => Ok(ApiResponse<PagedResult<PracticeHistoryDto>>.Ok(
+            await _svc.GetPracticeHistoryAsync(
+                _cu.CandidateProfileId!.Value, page, size)));
 }

@@ -1,4 +1,5 @@
-﻿using SmartHire.Domain.Entities.Assessments;
+﻿using SmartHire.Application.Dtos.Insights;
+using SmartHire.Domain.Entities.Assessments;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,9 +12,9 @@ namespace SmartHire.Application.Abstractions.IServices
     {
         Task RecalculateAsync(Guid candidateId, AssessmentAttempt attempt,
         List<AssessmentSectionResult> sectionResults);
-        //Task<ReadinessScoreDto> GetAsync(Guid candidateId);
-        //Task<List<SkillGapDto>> GetSkillGapsAsync(Guid candidateId);
-        //Task<List<RecommendationDto>> GetRecommendationsAsync(Guid candidateId);
-        //Task<List<ProgressSnapshotDto>> GetProgressAsync(Guid candidateId);
+        Task<ReadinessScoreDto?> GetAsync(Guid candidateId);
+        Task<List<SkillGapDto>> GetSkillGapsAsync(Guid candidateId);
+        Task<List<RecommendationDto>> GetRecommendationsAsync(Guid candidateId);
+        Task<List<ProgressSnapshotDto>> GetProgressAsync(Guid candidateId);
     }
 }

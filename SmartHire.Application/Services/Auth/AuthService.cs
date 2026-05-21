@@ -283,8 +283,9 @@ namespace SmartHire.Application.Services.Auth
         }
         // This function is used during token refresh to ensure we have the latest profile claims in case they changed since the last login.
         //
-        private async Task<(Guid? candidateId, Guid? companyId, Guid? hrId)>
-     ResolveProfileClaimsAsync(ApplicationUser user, string role)
+        
+     private async Task<(Guid? candidateId, Guid? companyId, Guid? hrId)>
+        ResolveProfileClaimsAsync(ApplicationUser user, string role)
         {
             if (role == "Candidate")
             {
@@ -296,6 +297,16 @@ namespace SmartHire.Application.Services.Auth
             }
 
             if (role == "HR")
+            {
+                var hr = await _uow.HRProfiles.Query()
+                    .Where(h => h.UserId == user.Id)
+                    .FirstOrDefaultAsync();
+                return (null, hr?.CompanyId, hr?.Id);
+            }
+
+            
+            // We embed companyId + hrProfileId so AssessmentService works unchanged.
+            if (role == "Admin")
             {
                 var hr = await _uow.HRProfiles.Query()
                     .Where(h => h.UserId == user.Id)

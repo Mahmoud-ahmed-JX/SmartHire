@@ -5,6 +5,7 @@ using SmartHire.Application.Dtos.Behavioral;
 using SmartHire.Application.Dtos.Campaigns;
 using SmartHire.Application.Dtos.Candidates;
 using SmartHire.Application.Dtos.Companies;
+using SmartHire.Application.Dtos.Insights;
 using SmartHire.Domain.Entities.Assessments;
 using SmartHire.Domain.Entities.Behavioral;
 using SmartHire.Domain.Entities.Candidate;
@@ -162,6 +163,10 @@ namespace SmartHire.Application.Mapping
             // Behavioral
             CreateMap<AntiCheatConfig, AntiCheatConfigDto>();
             CreateMap<AntiCheatConfigDto, AntiCheatConfig>();
+
+            // Insights
+            CreateMap<CandidateReadinessScore, ReadinessScoreDto>();
+            CreateMap<CandidateSkillGap, SkillGapDto>();
 
         }
     }

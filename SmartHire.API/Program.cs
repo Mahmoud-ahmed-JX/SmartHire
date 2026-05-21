@@ -26,6 +26,8 @@ using SmartHire.Application.Services.Readiness;
 using SmartHire.Application.Services.Scoring;
 using SmartHire.Application.Services.Thresholds;
 using SmartHire.Application.Validation.Assessments;
+using SmartHire.Domain.Entities.Identity;
+using SmartHire.Infrastricture.Presistence;
 using SmartHire.Infrastructure;
 using SmartHire.Infrastructure.Identity;
 using SmartHire.Infrastructure.PdfExtraction;
@@ -43,7 +45,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // ■■ Controllers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(opts =>
+        opts.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 // ■■ FluentValidation ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 // Scans the Application assembly for all AbstractValidator<T> classes
@@ -53,39 +58,7 @@ builder.Services.AddValidatorsFromAssembly(
     typeof(CreateAssessmentDtoValidator).Assembly);
 builder.Services.AddFluentValidationAutoValidation();
 
-// ■■ Application services ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
-// Auth
-builder.Services.AddScoped<IAuthService, AuthService>();
 
-// Candidate
-builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
-
-// Company / HR
-builder.Services.AddScoped<ICompanyService, CompanyService>();
-builder.Services.AddScoped<IHRSettingsService, HRSettingsService>();
-
-// Campaigns
-builder.Services.AddScoped<ICampaignService, CampaignService>();
-builder.Services.AddScoped<IApplicationService, ApplicationService>();
-builder.Services.AddScoped<ICampaignAssessmentService, CampaignAssessmentService>();
-
-// Assessments (Sprint 4)
-builder.Services.AddScoped<IAssessmentService, AssessmentService>();
-builder.Services.AddScoped<IQuestionService, QuestionService>();
-
-// PDF extraction (Sprint 4)
-builder.Services.AddScoped<IPdfExtractionService, SimplePdfExtractionService>();
-builder.Services.AddScoped<IPdfExtractionJobService, PdfExtractionJobService>();
-
-// Attempt & scoring pipeline (Sprint 5)
-builder.Services.AddScoped<IAttemptService, AttemptService>();
-builder.Services.AddScoped<IScoringService, ScoringService>();
-builder.Services.AddScoped<IThresholdService, ThresholdService>();
-builder.Services.AddScoped<IRankingService, RankingService>();
-builder.Services.AddScoped<IReadinessService, ReadinessService>();
-
-// Notifications
-builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // CurrentUser — reads JWT claims from HttpContext
 builder.Services.AddHttpContextAccessor();
@@ -191,12 +164,41 @@ builder.Services.AddSwaggerGen(c =>
 var app = builder.Build();
 
 // ■■ Seed roles (Admin, HR, Candidate) ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+// ■■ Seed roles, admin, and platform ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 using (var scope = app.Services.CreateScope())
 {
-    var roleManager = scope.ServiceProvider
-        .GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+    var sp = scope.ServiceProvider;
 
-    await IdentitySeeder.SeedRolesAsync(roleManager);
+    var rm = sp.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+    var um = sp.GetRequiredService<UserManager<ApplicationUser>>();
+    var db = sp.GetRequiredService<SmartHireDbContext>();
+
+    // Existing seeders
+    await IdentitySeeder.SeedRolesAsync(rm);
+
+    var adminEmail = app.Configuration["Admin:Email"] ?? "admin@smarthire.com";
+    var adminPassword = app.Configuration["Admin:Password"] ?? "Admin@1234!";
+    await IdentitySeeder.SeedAdminAsync(um, adminEmail, adminPassword);
+
+    // NEW — Platform seeder (Sprint 7A)
+    var platformCompanyId = Guid.Parse(
+        app.Configuration["Platform:CompanyId"]
+        ?? "00000000-0000-0000-0000-000000000001");
+    var platformCompanyName = app.Configuration["Platform:CompanyName"]
+        ?? "SmartHire Platform";
+    var platformIndustry = app.Configuration["Platform:Industry"] ?? "Platform";
+    var platformSize = app.Configuration["Platform:CompanySize"] ?? "N/A";
+    var platformDescription = app.Configuration["Platform:Description"]
+        ?? "Platform-managed practice content for candidates.";
+
+    await IdentitySeeder.SeedPlatformAsync(
+        db, um,
+        platformCompanyId,
+        platformCompanyName,
+        platformIndustry,
+        platformSize,
+        platformDescription,
+        adminEmail);
 }
 
 // ■■ Middleware pipeline — ORDER MATTERS ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■

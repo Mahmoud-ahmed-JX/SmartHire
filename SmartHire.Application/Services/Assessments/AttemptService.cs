@@ -1,5 +1,6 @@
 ﻿// SmartHire.Application/Services/Assessments/AttemptService.cs
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common;
@@ -19,15 +20,20 @@ public class AttemptService : IAttemptService
     private readonly IUnitOfWork _uow;
     private readonly ICurrentUser _cu;
     private readonly IScoringService _scoring;
+    private readonly Guid _platformCompanyId;
 
     public AttemptService(
         IUnitOfWork uow,
         ICurrentUser cu,
-        IScoringService scoring)
+        IScoringService scoring,
+        IConfiguration config)
     {
         _uow = uow;
         _cu = cu;
         _scoring = scoring;
+        _platformCompanyId = Guid.Parse(
+        config["Platform:CompanyId"]
+        ?? "00000000-0000-0000-0000-000000000001");
     }
 
     // -------------------------------------------------------------------------
@@ -85,6 +91,10 @@ public class AttemptService : IAttemptService
                 a.Id == assessmentId &&
                 a.Status == AssessmentStatus.Published)
             ?? throw new NotFoundException("Assessment not found or not published.");
+       
+        if (!campaignId.HasValue && assessment.CompanyId != _platformCompanyId)
+            throw new ForbiddenException(
+                "This assessment is not available for practice.");
 
         CampaignAssessment? ca = null;
         AntiCheatConfig? config = null;
@@ -272,9 +282,17 @@ public class AttemptService : IAttemptService
     // -------------------------------------------------------------------------
     // 5. SubmitAsync
     // -------------------------------------------------------------------------
-    public async Task<AssessmentResultDto> SubmitAsync(Guid attemptId)
+    public async Task<AssessmentResultDto> SubmitAsync(
+    Guid attemptId, AttemptMode? expectedMode = null)
     {
         var attempt = await GetActiveAttemptAsync(attemptId);
+
+        // If caller specifies an expected mode, enforce it
+        if (expectedMode.HasValue && attempt.Mode != expectedMode.Value)
+            throw new ForbiddenException(
+                attempt.Mode == AttemptMode.Practice
+                    ? "Use the practice submit endpoint for practice attempts."
+                    : "Use the real submit endpoint for real attempts.");
 
         attempt.Status = DateTime.UtcNow > attempt.ExpiresAt
             ? AttemptStatus.AutoSubmitted
@@ -336,12 +354,100 @@ public class AttemptService : IAttemptService
     // Sprint 7
     // -------------------------------------------------------------------------
 
-    public Task<List<AssessmentDto>> GetPracticeListAsync()
-        => throw new NotImplementedException("Implemented in Sprint 7.");
+    // -------------------------------------------------------------------------
+    // Sprint 7A — Practice Mode
+    // -------------------------------------------------------------------------
+    // This returns all published assessments for the platform company, including their full question details.
+    public async Task<List<AssessmentDto>> GetPracticeListAsync()
+    {
+        var items = await _uow.Assessments.Query()
+            .Where(a =>
+                a.CompanyId == _platformCompanyId &&
+                a.Status == AssessmentStatus.Published)
+            .Include(a => a.Sections.OrderBy(s => s.OrderIndex))
+                .ThenInclude(s => s.AssessmentQuestions.OrderBy(aq => aq.OrderIndex))
+                    .ThenInclude(aq => aq.Question)
+                        .ThenInclude(q => q.Options)
+            .OrderBy(a => a.Name)
+            .ToListAsync();
 
-    //public Task<PagedResult<PracticeHistoryDto>> GetPracticeHistoryAsync(
-    //    Guid candidateId, int page, int size)
-    //    => throw new NotImplementedException("Implemented in Sprint 7.");
+        return items.Select(a => new AssessmentDto
+        {
+            Id = a.Id,
+            Name = a.Name,
+            Description = a.Description,
+            DurationMinutes = a.DurationMinutes,
+            Difficulty = a.Difficulty,
+            Status = a.Status,
+            IsReusable = a.IsReusable,
+            CreatedAt = a.CreatedAt,
+            Sections = a.Sections
+                .OrderBy(s => s.OrderIndex)
+                .Select(s => new AssessmentSectionDto
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    Type = s.Type,
+                    WeightPercentage = s.WeightPercentage,
+                    TimeLimitMinutes = s.TimeLimitMinutes,
+                    Difficulty = s.Difficulty,
+                    OrderIndex = s.OrderIndex,
+                    Questions = s.AssessmentQuestions
+                        .OrderBy(aq => aq.OrderIndex)
+                        .Select(aq => new QuestionDto
+                        {
+                            Id = aq.Question.Id,
+                            Text = aq.Question.Text,
+                            Type = aq.Question.Type,
+                            Category = aq.Question.Category,
+                            Topic = aq.Question.Topic,
+                            Difficulty = aq.Question.Difficulty,
+                            ScorePoints = aq.Question.ScorePoints,
+                            CodeSnippet = aq.Question.CodeSnippet,
+                            ImageUrl = aq.Question.ImageUrl,
+                            IsArchived = aq.Question.IsArchived,
+                            Options = aq.Question.Options
+                                .OrderBy(o => o.OrderIndex)
+                                .Select(o => new QuestionOptionDto
+                                {
+                                    Id = o.Id,
+                                    Text = o.Text,
+                                    IsCorrect = o.IsCorrect,
+                                    OrderIndex = o.OrderIndex
+                                }).ToList()
+                        }).ToList()
+                }).ToList()
+        }).ToList();
+    }
+    // This returns a paginated list of the candidate's past practice attempts, including assessment name, score, and timestamps.
+    public async Task<PagedResult<PracticeHistoryDto>> GetPracticeHistoryAsync(
+        Guid candidateId, int page, int size)
+    {
+        var query = _uow.Attempts.Query()
+            .Where(a =>
+                a.CandidateProfileId == candidateId &&
+                a.Mode == AttemptMode.Practice)
+            .Include(a => a.Assessment)
+            .OrderByDescending(a => a.StartedAt);
+
+        var total = await query.CountAsync();
+
+        var items = await query
+            .Skip((page - 1) * size)
+            .Take(size)
+            .Select(a => new PracticeHistoryDto
+            {
+                AttemptId = a.Id,
+                AssessmentName = a.Assessment.Name,
+                Status = a.Status,
+                Percentage = a.Percentage,
+                StartedAt = a.StartedAt,
+                SubmittedAt = a.SubmittedAt
+            })
+            .ToListAsync();
+
+        return PagedResult<PracticeHistoryDto>.Create(items, total, page, size);
+    }
 
     // -------------------------------------------------------------------------
     // Private helpers

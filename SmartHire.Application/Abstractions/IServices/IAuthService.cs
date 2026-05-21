@@ -13,8 +13,10 @@ namespace SmartHire.Application.Abstractions.IServices
         Task<AuthResponseDto> RegisterCandidateAsync(RegisterCandidateDto dto, IFormFile? cvFile);
         Task<AuthResponseDto> RegisterCompanyAsync(RegisterCompanyDto dto, IFormFile? logoFile);
         Task<AuthResponseDto> LoginAsync(LoginDto dto);
+        
+        Task<AuthResponseDto> GoogleLoginAsync(GoogleAuthDto dto);
         Task<AuthResponseDto> RefreshTokenAsync(string rawRefreshToken);
-        Task<string?> ForgotPasswordAsync(ForgotPasswordDto dto);
+        Task ForgotPasswordAsync(ForgotPasswordDto dto);
         Task ResetPasswordAsync(ResetPasswordDto dto);
         Task ChangePasswordAsync(Guid userId, ChangePasswordDto dto);
         Task LogoutAsync(string rawRefreshToken);

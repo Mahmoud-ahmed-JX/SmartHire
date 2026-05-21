@@ -1,15 +1,26 @@
-﻿using SmartHire.Domain.Enums;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿// SmartHire.Application/Abstractions/IServices/INotificationService.cs
+using SmartHire.Application.Common;
+using SmartHire.Application.Dtos.Notifications;
+using SmartHire.Domain.Enums;
 
-namespace SmartHire.Application.Abstractions.IServices
+namespace SmartHire.Application.Abstractions.IServices;
+
+public interface INotificationService
 {
-    public interface INotificationService
-    {
-        Task CreateAsync(Guid userId, string title, string message,
-            NotificationType type, Guid? relatedId = null);
-    }
+    // Write — called internally by services
+    Task CreateAsync(Guid userId, string title, string message,
+        NotificationType type, Guid? relatedId = null);
+
+    // Read — called by controller
+    Task<PagedResult<NotificationDto>> GetAsync(
+        Guid userId, int page, int size);
+
+    Task<int> GetUnreadCountAsync(Guid userId);
+
+    // Mark read
+    Task MarkReadAsync(Guid notificationId, Guid userId);
+    Task MarkAllReadAsync(Guid userId);
+
+    // Delete
+    Task DeleteAsync(Guid notificationId, Guid userId);
 }

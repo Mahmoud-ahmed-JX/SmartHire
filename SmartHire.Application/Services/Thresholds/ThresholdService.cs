@@ -16,11 +16,13 @@ public class ThresholdService : IThresholdService
 {
     private readonly IUnitOfWork _uow;
     private readonly INotificationService _notify;
+    private readonly IEmailService _email;
 
-    public ThresholdService(IUnitOfWork uow, INotificationService notify)
+    public ThresholdService(IUnitOfWork uow, INotificationService notify, IEmailService email)
     {
         _uow = uow;
         _notify = notify;
+        _email = email;
     }
 
     // -------------------------------------------------------------------------
@@ -178,7 +180,7 @@ public class ThresholdService : IThresholdService
         result.PassedThreshold = passed;
         attempt.PassedThreshold = passed;
         attempt.IntegrityStatus = CalculateIntegrity(attempt, ruleset);
-        
+
         await CreateBehavioralFlagsAsync(attempt, ruleset);
 
         var app = await _uow.Applications.Query(track: true)
@@ -195,20 +197,56 @@ public class ThresholdService : IThresholdService
             ChangedAt = DateTime.UtcNow
         });
 
-        var title = passed ? "Application Qualified" : "Application Not Qualified";
-        var msg = passed
-            ? "Congratulations! You passed the assessment threshold."
-            : "Unfortunately you did not meet the minimum threshold for this position.";
-
+        // ── Load candidate + campaign for notification and email ─────────────────
         var candidate = await _uow.Candidates.Query()
+            .Include(c => c.User)
             .FirstOrDefaultAsync(c => c.Id == attempt.CandidateProfileId);
 
-        if (candidate is not null)
+        var campaign = await _uow.Campaigns.Query()
+            .Include(c => c.Company)
+            .FirstOrDefaultAsync(c => c.Id == attempt.CampaignId);
+
+        if (candidate is not null && campaign is not null)
+        {
+            var title = passed ? "Application Qualified" : "Application Not Qualified";
+            var msg = passed
+                ? $"Congratulations! You passed the threshold for " +
+                  $"{campaign.Title} at {campaign.Company.Name}."
+                : $"Unfortunately you did not meet the minimum threshold " +
+                  $"for {campaign.Title} at {campaign.Company.Name}.";
+
+            // In-app notification
             await _notify.CreateAsync(
                 candidate.UserId,
-                title, msg,
+                title,
+                msg,
                 NotificationType.ApplicationStatusChanged,
                 app.Id);
+
+            // Email — fire and forget, never block the pipeline
+            var emailCopy = candidate.User.Email!;
+            var nameCopy = candidate.User.FullName;
+            var titleCopy = campaign.Title;
+            var companyCopy = campaign.Company.Name;
+            var statusCopy = newStatus.ToString();
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _email.SendApplicationStatusAsync(
+                        emailCopy,
+                        nameCopy,
+                        titleCopy,
+                        companyCopy,
+                        statusCopy);
+                }
+                catch
+                {
+                    // Email failure must never crash the threshold pipeline
+                }
+            });
+        }
 
         await _uow.SaveChangesAsync();
     }

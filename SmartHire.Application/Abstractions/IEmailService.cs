@@ -1,14 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿
+namespace SmartHire.Application.Abstractions.IServices;
 
-namespace SmartHire.Application.Abstractions
+public interface IEmailService
 {
-    public interface IEmailService
-    {
-        Task SendAsync(string to, string subject, string body);
-        Task SendPasswordResetAsync(string to, string resetToken, string resetUrl);
-    }
-    }
+    Task SendAsync(string toEmail, string toName, string subject, string htmlBody);
+
+    // Convenience methods for common scenarios
+    Task SendPasswordResetAsync(string toEmail, string toName, string resetToken);
+    Task SendWelcomeAsync(string toEmail, string toName);
+    Task SendApplicationStatusAsync(
+        string toEmail, string toName,
+        string jobTitle, string companyName,
+        string status, string? extraMessage = null);
+}

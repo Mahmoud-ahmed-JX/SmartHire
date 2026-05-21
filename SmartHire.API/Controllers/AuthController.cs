@@ -5,6 +5,7 @@ using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common;
 using SmartHire.Application.Dtos.Auth;
+using SmartHire.Application.Services.Auth;
 
 namespace SmartHire.API.Controllers
 {
@@ -41,18 +42,16 @@ namespace SmartHire.API.Controllers
         [FromBody] RefreshTokenDto dto)
         => Ok(ApiResponse<AuthResponseDto>.Ok(await _auth.RefreshTokenAsync(dto.RefreshToken))
         );
-        
+
         [HttpPost("forgot-password")]
-        public async Task<ActionResult<ApiResponse<object>>> Forgot(
-        [FromBody] ForgotPasswordDto dto)
+        [EnableRateLimiting("login")]
+        public async Task<ActionResult<ApiResponse<bool>>> ForgotPassword(
+    [FromBody] ForgotPasswordDto dto)
         {
-            var token = await _auth.ForgotPasswordAsync(dto);
-            return Ok(ApiResponse<object>.Ok(
-    new { resetToken = token },
-    token is null
-        ? "If the email exists, a reset token has been generated."
-        : "DEV ONLY: reset token returned in response."
-));
+            await _auth.ForgotPasswordAsync(dto);
+            return Ok(ApiResponse<bool>.Ok(
+                true,
+                "If this email is registered, a reset link has been sent."));
         }
 
         [HttpPost("reset-password")]
@@ -75,6 +74,17 @@ namespace SmartHire.API.Controllers
         {
             await _auth.LogoutAsync(dto.RefreshToken);
             return Ok(ApiResponse<bool>.Ok(true, "Logged out."));
+        }
+
+        // POST /api/auth/google
+        [HttpPost("google")]
+        [EnableRateLimiting("login")]
+        public async Task<ActionResult<ApiResponse<AuthResponseDto>>> Google(
+            [FromBody] GoogleAuthDto dto)
+        {
+            var result = await _auth.GoogleLoginAsync(dto);
+            return Ok(ApiResponse<AuthResponseDto>.Ok(
+                result, "Google authentication successful."));
         }
     }
 }

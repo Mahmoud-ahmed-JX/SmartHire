@@ -6,42 +6,26 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-
-
 using SmartHire.API.Authorization;
 using SmartHire.API.Middleware;
+using SmartHire.Application;
 using SmartHire.Application.Abstractions;
-using SmartHire.Application.Abstractions.IServices;
-using SmartHire.Application.Services.Applications;
-using SmartHire.Application.Services.Assessments;
-using SmartHire.Application.Services.Auth;
-using SmartHire.Application.Services.Campaigns;
-using SmartHire.Application.Services.Candidate;
-using SmartHire.Application.Services.Companie;
-
-using SmartHire.Application.Services.Notifications;
-using SmartHire.Application.Services.PdfExtraction;
-using SmartHire.Application.Services.Ranking;
-using SmartHire.Application.Services.Readiness;
-using SmartHire.Application.Services.Scoring;
-using SmartHire.Application.Services.Thresholds;
 using SmartHire.Application.Validation.Assessments;
 using SmartHire.Domain.Entities.Identity;
 using SmartHire.Infrastricture.Presistence;
 using SmartHire.Infrastructure;
 using SmartHire.Infrastructure.Identity;
-using SmartHire.Infrastructure.PdfExtraction;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using System.Threading.RateLimiting;
-
 
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 JsonWebTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ■■ Infrastructure (DbContext, Identity, UnitOfWork, file storage) ■■■■■■■■■■
+// ■■ Application + Infrastructure ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // ■■ Controllers ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
@@ -51,20 +35,15 @@ builder.Services.AddControllers()
             new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 // ■■ FluentValidation ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
-// Scans the Application assembly for all AbstractValidator<T> classes
-// AddFluentValidationAutoValidation makes validators fire automatically
-// on controller action parameters — without this validators never run
 builder.Services.AddValidatorsFromAssembly(
     typeof(CreateAssessmentDtoValidator).Assembly);
 builder.Services.AddFluentValidationAutoValidation();
 
-
-
-// CurrentUser — reads JWT claims from HttpContext
+// ■■ CurrentUser — reads JWT claims from HttpContext ■■■■■■■■■■■■■■■■■■■■■■■■■
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
-// ■■ JWT Authentication 
+// ■■ JWT Authentication ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 var jwtSecret = builder.Configuration["Jwt:SecretKey"];
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
@@ -104,8 +83,6 @@ builder.Services.AddAuthorization(options =>
 });
 
 // ■■ Rate limiting ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
-// login  policy → used by [EnableRateLimiting("login")]  on AuthController
-// upload policy → used by [EnableRateLimiting("upload")] on PdfExtractionController
 builder.Services.AddRateLimiter(opts =>
 {
     opts.AddFixedWindowLimiter("login", o =>
@@ -153,18 +130,17 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Enter your JWT token here"
     });
 
-    // Swashbuckle 10+ syntax — delegate-based, uses OpenApiSecuritySchemeReference
     c.AddSecurityRequirement(document =>
         new OpenApiSecurityRequirement
         {
             [new OpenApiSecuritySchemeReference("Bearer", document)] = new List<string>()
         });
 });
+
 // ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 var app = builder.Build();
 
-// ■■ Seed roles (Admin, HR, Candidate) ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
-// ■■ Seed roles, admin, and platform ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+// ■■ Seed roles, admin, and platform ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 using (var scope = app.Services.CreateScope())
 {
     var sp = scope.ServiceProvider;
@@ -173,39 +149,27 @@ using (var scope = app.Services.CreateScope())
     var um = sp.GetRequiredService<UserManager<ApplicationUser>>();
     var db = sp.GetRequiredService<SmartHireDbContext>();
 
-    // Existing seeders
     await IdentitySeeder.SeedRolesAsync(rm);
-
-    var adminEmail = app.Configuration["Admin:Email"] ?? "admin@smarthire.com";
-    var adminPassword = app.Configuration["Admin:Password"] ?? "Admin@1234!";
-    await IdentitySeeder.SeedAdminAsync(um, adminEmail, adminPassword);
-
-    // NEW — Platform seeder (Sprint 7A)
-    var platformCompanyId = Guid.Parse(
-        app.Configuration["Platform:CompanyId"]
-        ?? "00000000-0000-0000-0000-000000000001");
-    var platformCompanyName = app.Configuration["Platform:CompanyName"]
-        ?? "SmartHire Platform";
-    var platformIndustry = app.Configuration["Platform:Industry"] ?? "Platform";
-    var platformSize = app.Configuration["Platform:CompanySize"] ?? "N/A";
-    var platformDescription = app.Configuration["Platform:Description"]
-        ?? "Platform-managed practice content for candidates.";
+    await IdentitySeeder.SeedAdminAsync(
+        um,
+        app.Configuration["Admin:Email"]!,
+        app.Configuration["Admin:Password"]!);
 
     await IdentitySeeder.SeedPlatformAsync(
         db, um,
-        platformCompanyId,
-        platformCompanyName,
-        platformIndustry,
-        platformSize,
-        platformDescription,
-        adminEmail);
+        Guid.Parse(app.Configuration["Platform:CompanyId"]!),
+        app.Configuration["Platform:CompanyName"]!,
+        app.Configuration["Platform:Industry"]!,
+        app.Configuration["Platform:CompanySize"]!,
+        app.Configuration["Platform:Description"]!,
+        app.Configuration["Admin:Email"]!);
 }
 
 // ■■ Middleware pipeline — ORDER MATTERS ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
-// 1. Exception handler first — catches errors from everything below
+// 1. Exception handler — catches errors from everything below
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// 2. CORS before rate limiter and auth so preflight requests are handled
+// 2. CORS — before rate limiter and auth so preflight requests are handled
 app.UseCors("Frontend");
 
 // 3. Rate limiter

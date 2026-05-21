@@ -1,6 +1,7 @@
 // SmartHire.Application/Services/Readiness/ReadinessService.cs
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Dtos.Insights;
@@ -15,14 +16,15 @@ public class ReadinessService : IReadinessService
 {
     private readonly IUnitOfWork _uow;
     private readonly IMapper _mapper;
-    private readonly Guid _platformCompanyId;
+    private readonly IConfiguration _config;
 
-    public ReadinessService(IUnitOfWork uow, IMapper mapper, Guid platformCompanyId)
+    public ReadinessService(IUnitOfWork uow, IMapper mapper,IConfiguration config)
     {
         _uow = uow;
         _mapper = mapper;
-        _platformCompanyId = platformCompanyId;
+        _config= config;
     }
+    private Guid _platformCompanyId => Guid.Parse(_config["Platform:CompanyId"]!);
 
     // -------------------------------------------------------------------------
     // RecalculateAsync — called by ScoringService after every attempt

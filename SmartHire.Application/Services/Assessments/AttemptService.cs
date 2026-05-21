@@ -20,7 +20,7 @@ public class AttemptService : IAttemptService
     private readonly IUnitOfWork _uow;
     private readonly ICurrentUser _cu;
     private readonly IScoringService _scoring;
-    private readonly Guid _platformCompanyId;
+    private readonly IConfiguration _config;
 
     public AttemptService(
         IUnitOfWork uow,
@@ -31,10 +31,9 @@ public class AttemptService : IAttemptService
         _uow = uow;
         _cu = cu;
         _scoring = scoring;
-        _platformCompanyId = Guid.Parse(
-        config["Platform:CompanyId"]
-        ?? "00000000-0000-0000-0000-000000000001");
+        _config = config;
     }
+    private Guid _platformCompanyId => Guid.Parse(_config["Platform:CompanyId"]!);
 
     // -------------------------------------------------------------------------
     // 1. GetAvailableAsync

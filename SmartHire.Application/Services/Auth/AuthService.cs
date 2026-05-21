@@ -25,6 +25,8 @@ namespace SmartHire.Application.Services.Auth
         private readonly IJwtTokenService _jwt;
         private readonly IFileStorageService _files;
         private readonly IConfiguration _config;
+        private readonly IEmailService _email;
+        private readonly IGoogleAuthService _google;
 
         private readonly JwtSettings _jwtSettings;
         public AuthService(
@@ -33,13 +35,17 @@ namespace SmartHire.Application.Services.Auth
             IJwtTokenService jwt,
             IFileStorageService files,
             IOptions<JwtSettings> jwtOpts,
-            IConfiguration config)
+            IConfiguration config,
+            IEmailService email,
+            IGoogleAuthService google)
         {
             _um = um;
             _uow = uow;
             _jwt = jwt;
             _files = files;
             _config = config;
+            _email = email;
+            _google = google;
 
             _jwtSettings = jwtOpts.Value;
         }
@@ -105,6 +111,18 @@ namespace SmartHire.Application.Services.Auth
                 });
             }
             await _uow.SaveChangesAsync();
+            // Send welcome email (fire and forget — don't fail registration if email fails)
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _email.SendWelcomeAsync(user.Email!, user.FullName);
+                }
+                catch
+                {
+                    // Log but don't throw — email failure should not break registration
+                }
+            });
             return await BuildAuthResponseAsync(user, "Candidate", profile.Id, null, null);
         }
         // nn Register Company / HR nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
@@ -159,6 +177,19 @@ namespace SmartHire.Application.Services.Auth
             };
             await _uow.HRProfiles.AddAsync(hr);
             await _uow.SaveChangesAsync();
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _email.SendWelcomeAsync(user.Email!, user.FullName);
+                }
+                catch
+                {
+                    // Email failure should not break registration
+                }
+            });
+
             return await BuildAuthResponseAsync(user, "HR", null, company.Id, hr.Id);
         }
         // nn Login nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
@@ -181,6 +212,119 @@ namespace SmartHire.Application.Services.Auth
 
             return await BuildAuthResponseAsync(user, role, candidateId, companyId, hrId);
         }
+
+
+        // nn Google Login n
+        public async Task<AuthResponseDto> GoogleLoginAsync(GoogleAuthDto dto)
+        {
+            // 1. Validate Google token
+            var userInfo = await _google.ValidateTokenAsync(dto.IdToken);
+
+            var email = userInfo.Email;
+            var fullName = userInfo.FullName;
+
+            if (string.IsNullOrWhiteSpace(email))
+                throw new AppValidationException(
+                    "Could not retrieve email from Google account.");
+
+            // 2. Check if user already exists
+            var existingUser = await _um.FindByEmailAsync(email);
+
+            if (existingUser is not null)
+            {
+                // ── LOGIN path — role comes from DB, not frontend ─────────────
+                if (!existingUser.IsActive)
+                    throw new AppValidationException("Account is disabled.");
+
+                var roles = await _um.GetRolesAsync(existingUser);
+                var role = roles.First();
+
+                var (candidateId, companyId, hrId) =
+                    await ResolveProfileClaimsAsync(existingUser, role);
+
+                return await BuildAuthResponseAsync(
+                    existingUser, role, candidateId, companyId, hrId);
+            }
+
+            // ── REGISTER path — role required from frontend ───────────────────
+            if (string.IsNullOrWhiteSpace(dto.Role))
+                throw new AppValidationException(
+                    "Role is required for new Google registrations. " +
+                    "Please register via the candidate or company registration page.");
+
+            if (dto.Role != "Candidate" && dto.Role != "HR")
+                throw new AppValidationException("Role must be Candidate or HR.");
+
+            // 3. Create new user
+            var user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                FullName = fullName,
+                EmailConfirmed = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var createResult = await _um.CreateAsync(user);
+            if (!createResult.Succeeded)
+                throw new AppValidationException(
+                    createResult.Errors.Select(e => e.Description));
+
+            await _um.AddToRoleAsync(user, dto.Role);
+
+            Guid? candidateProfileId = null;
+            Guid? newCompanyId = null;
+            Guid? newHrId = null;
+
+            if (dto.Role == "Candidate")
+            {
+                var nameParts = fullName.Split(' ', 2);
+                var profile = new CandidateProfile
+                {
+                    UserId = user.Id,
+                    FirstName = nameParts[0],
+                    LastName = nameParts.Length > 1 ? nameParts[1] : string.Empty
+                };
+                await _uow.Candidates.AddAsync(profile);
+                await _uow.SaveChangesAsync();
+                candidateProfileId = profile.Id;
+            }
+            else
+            {
+                var company = new Company
+                {
+                    Name = $"{fullName}'s Company",
+                    Industry = "Not specified",
+                    CompanySize = "Not specified",
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _uow.Companies.AddAsync(company);
+
+                var hr = new HRProfile
+                {
+                    UserId = user.Id,
+                    CompanyId = company.Id,
+                    FullName = fullName,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _uow.HRProfiles.AddAsync(hr);
+                await _uow.SaveChangesAsync();
+
+                newCompanyId = company.Id;
+                newHrId = hr.Id;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try { await _email.SendWelcomeAsync(email, fullName); }
+                catch { }
+            });
+
+            return await BuildAuthResponseAsync(
+                user, dto.Role, candidateProfileId, newCompanyId, newHrId);
+        }
+
         // nn Refresh nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
         public async Task<AuthResponseDto> RefreshTokenAsync(string rawRefreshToken)
         {
@@ -209,16 +353,30 @@ namespace SmartHire.Application.Services.Auth
                 user, role, candidateId, companyId, hrId, newRaw);
         }
         // nn Forgot / Reset Password nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
-        public async Task<string?> ForgotPasswordAsync(ForgotPasswordDto dto)
+        public async Task ForgotPasswordAsync(ForgotPasswordDto dto)
         {
             var user = await _um.FindByEmailAsync(dto.Email);
-            if (user is null) return null;
+
+            // Always return success — never reveal if email exists
+            if (user is null) return;
 
             var token = await _um.GeneratePasswordResetTokenAsync(user);
 
-            var returnToken = bool.TryParse(
-                _config["Auth:ReturnResetTokenInResponse"], out var v) && v;
-            return returnToken ? token : null;
+            // Send real email
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _email.SendPasswordResetAsync(
+                        user.Email!,
+                        user.FullName,
+                        token);
+                }
+                catch
+                {
+                    // Log but don't throw
+                }
+            });
         }
         public async Task ResetPasswordAsync(ResetPasswordDto dto)
         {

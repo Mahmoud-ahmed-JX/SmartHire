@@ -11,8 +11,13 @@ namespace SmartHire.Application.Services.Analytics;
 public class HRAnalyticsService : IHRAnalyticsService
 {
     private readonly IUnitOfWork _uow;
+    private readonly ICurrentUser _cu;
 
-    public HRAnalyticsService(IUnitOfWork uow) => _uow = uow;
+    public HRAnalyticsService(IUnitOfWork uow, ICurrentUser cu)
+    {
+        _uow = uow;
+        _cu = cu;
+    }
 
     // ── Overview ──────────────────────────────────────────────────────────────
     /// Provides a high-level summary of all campaigns for a company, including:
@@ -82,8 +87,10 @@ public class HRAnalyticsService : IHRAnalyticsService
     public async Task<CampaignAnalyticsDto> GetCampaignAsync(Guid campaignId)
     {
         var campaign = await _uow.Campaigns.Query()
-            .FirstOrDefaultAsync(c => c.Id == campaignId)
-            ?? throw new NotFoundException("Campaign", campaignId);
+        .FirstOrDefaultAsync(c =>
+        c.Id == campaignId &&
+        c.CompanyId == _cu.CompanyId)
+    ?? throw new NotFoundException("Campaign", campaignId);
 
         var appCount = await _uow.Applications.Query()
             .CountAsync(a => a.CampaignId == campaignId);

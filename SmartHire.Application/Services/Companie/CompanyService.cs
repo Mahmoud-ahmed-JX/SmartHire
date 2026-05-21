@@ -79,29 +79,42 @@ file, FileOwnerType.CompanyLogo, userId);
         }
         public async Task<DashboardDto> GetDashboardAsync(Guid companyId)
         {
-            //var campaignIds = await _uow.Campaigns.Query()
-            //.Where(c => c.CompanyId == companyId)
-            //.Select(c => c.Id).ToListAsync();
-            //var active = await _uow.Campaigns.Query()
-            //.CountAsync(c => c.CompanyId == companyId &&
-            //c.Status == CampaignStatus.Published);
-            //var total = await _uow.Applications.Query()
-            //.CountAsync(a => campaignIds.Contains(a.CampaignId));
-            //var pending = await _uow.Applications.Query()
-            //.CountAsync(a => campaignIds.Contains(a.CampaignId) &&
-            //a.Status == ApplicationStatus.AssessmentCompleted);
-            //var submitted = await _uow.Results.Query()
-            //.CountAsync(r => r.Attempt.CampaignId.HasValue &&
-            //campaignIds.Contains(r.Attempt.CampaignId!.Value));
-            //var passed = await _uow.Results.Query()
-            //.CountAsync(r => r.Attempt.CampaignId.HasValue &&
-            //campaignIds.Contains(r.Attempt.CampaignId!.Value) &&
-            //r.PassedThreshold);
-            //return new DashboardDto(
-            //campaignIds.Count, active, total, pending,
-            //submitted == 0 ? 0
-            //: Math.Round(100m * passed / submitted, 2));
-            return new DashboardDto(0, 0, 0, 0, 0);
+            var campaignIds = await _uow.Campaigns.Query()
+                .Where(c => c.CompanyId == companyId)
+                .Select(c => c.Id)
+                .ToListAsync();
+
+            var active = await _uow.Campaigns.Query()
+                .CountAsync(c =>
+                    c.CompanyId == companyId &&
+                    c.Status == CampaignStatus.Published);
+
+            var total = await _uow.Applications.Query()
+                .CountAsync(a => campaignIds.Contains(a.CampaignId));
+
+            var pending = await _uow.Applications.Query()
+                .CountAsync(a =>
+                    campaignIds.Contains(a.CampaignId) &&
+                    a.Status == ApplicationStatus.AssessmentCompleted);
+
+            var submitted = await _uow.Results.Query()
+                .CountAsync(r =>
+                    r.Attempt.CampaignId.HasValue &&
+                    campaignIds.Contains(r.Attempt.CampaignId!.Value));
+
+            var passed = await _uow.Results.Query()
+                .CountAsync(r =>
+                    r.Attempt.CampaignId.HasValue &&
+                    campaignIds.Contains(r.Attempt.CampaignId!.Value) &&
+                    r.PassedThreshold);
+
+            return new DashboardDto(
+                TotalCampaigns: campaignIds.Count,
+                ActiveCampaigns: active,
+                TotalApplicants: total,
+                PendingReview: pending,
+                OverallPassRate: submitted == 0 ? 0
+                                   : Math.Round(100m * passed / submitted, 2));
         }
     }
 }

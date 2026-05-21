@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common;
+using SmartHire.Application.Dtos.Analytics;
 using SmartHire.Application.Dtos.Campaigns;
 
 namespace SmartHire.API.Controllers.HR
@@ -48,10 +49,11 @@ namespace SmartHire.API.Controllers.HR
         Guid id, [FromQuery] int page = 1, [FromQuery] int size = 20)
         => Ok(ApiResponse<PagedResult<ApplicantDto>>.Ok(
         await _svc.GetApplicantsAsync(id, page, size)));
-        //[HttpGet("{id:guid}/analytics")]
-        //public async Task<ActionResult<ApiResponse<CampaignAnalyticsDto>>> Analytics(
-        //Guid id, [FromServices] IHRAnalyticsService analytics)
-        //=> Ok(ApiResponse<CampaignAnalyticsDto>.Ok(
-        //await analytics.GetCampaignAsync(id)));
+
+        [HttpGet("{id:guid}/analytics")]
+        public async Task<ActionResult<ApiResponse<CampaignAnalyticsDto>>> Analytics(
+        Guid id, [FromServices] IHRAnalyticsService analytics)
+        => Ok(ApiResponse<CampaignAnalyticsDto>.Ok(
+        await analytics.GetCampaignAsync(id)));
     }
 }

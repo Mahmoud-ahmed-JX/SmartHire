@@ -15,7 +15,7 @@ using SmartHire.Domain.Entities.Hiring;
 using SmartHire.Domain.Entities.Identity;
 using SmartHire.Domain.Entities.Notifications;
 
-namespace SmartHire.Infrastricture.Presistence;
+namespace SmartHire.Infrastructure.Presistence;
 
 public class SmartHireDbContext
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>

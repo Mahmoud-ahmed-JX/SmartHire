@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using SmartHire.Domain.Entities.Companies;
 using SmartHire.Domain.Entities.Identity;
-using SmartHire.Infrastricture.Presistence;
+using SmartHire.Infrastructure.Presistence;
 using System;
 using System.Collections.Generic;
 using System.Linq;

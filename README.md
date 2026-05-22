@@ -1,6 +1,6 @@
 # SmartHire — Intelligent Hiring & Assessment Platform
 
-SmartHire is a dual-platform employment and assessment system built as a graduation project. It combines job posting, candidate profiling, custom technical/soft-skills assessments, adaptive testing, behavioral analytics, anti-cheat protection, automatic candidate ranking, and AI-ready recommendation features — all in one cohesive backend.
+SmartHire is a dual-platform employment and assessment system built as a graduation project. It combines job posting, candidate profiling, custom technical/soft-skills assessments, difficulty-adaptive assessment sequencing, behavioral analytics, anti-cheat protection, automatic candidate ranking, and AI-ready recommendation features — all in one cohesive backend.
 
 ---
 
@@ -36,7 +36,7 @@ SmartHire serves two types of users:
 
 **Candidates / Job Seekers**
 - Browse and apply to published job campaigns
-- Take real assessments tied to applications
+- Take real assessments with difficulty-adaptive question sequencing
 - Practice with platform-provided practice assessments (no campaign required)
 - Receive readiness scores, skill gap analysis, and personalized recommendations
 - Track application status with in-app and email notifications
@@ -82,12 +82,11 @@ SmartHire follows **Onion Architecture** (Clean Architecture) with strict layer 
 | Authentication | ASP.NET Core Identity + JWT Bearer |
 | OAuth | Google OAuth 2.0 (via Google.Apis.Auth) |
 | Email | MailKit + MimeKit (SMTP / Gmail) |
-| PDF Extraction | PdfPig |
+| PDF Extraction | PdfPig 0.1.14 |
 | Validation | FluentValidation 11 |
 | Mapping | AutoMapper |
 | API Docs | Swashbuckle / Swagger |
 | Logging | Serilog (Console + File) |
-| PDF parsing | PdfPig 0.1.14 |
 
 ---
 
@@ -174,7 +173,7 @@ Open `SmartHire.API/appsettings.json` and fill in your values:
   },
   "Admin": {
     "Email": "admin@smarthire.com",
-    "Password": "Admin@SecurePass1!"
+    "Password": "your-admin-password"
   },
   "Platform": {
     "CompanyId": "00000000-0000-0000-0000-000000000001",
@@ -214,7 +213,7 @@ cd SmartHire.API
 dotnet ef database update
 ```
 
-This creates the `SmartHireDb` database and applies all 6 migrations.
+This creates the `SmartHireDb` database and applies all migrations.
 
 ### 4. Run the application
 
@@ -268,14 +267,6 @@ After first startup, the following account is ready to use:
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@smarthire.com` | Configured in `appsettings.json` → `Admin:Password` |
-
-Register your own HR and Candidate accounts via:
-- `POST /api/auth/register/company` — creates HR + Company
-- `POST /api/auth/register/candidate` — creates Candidate first startup, the following account is ready to use:
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@smarthire.com` | `Admin@SecurePass1!` |
 
 Register your own HR and Candidate accounts via:
 - `POST /api/auth/register/company` — creates HR + Company
@@ -423,12 +414,12 @@ SmartHire_Collection.json
 ### Authentication & Security
 - ASP.NET Core Identity with password hashing
 - JWT access tokens + refresh token rotation
-- Google OAuth 2.0 login and registration
+- Google OAuth 2.0 login and registration — existing users log in automatically, new users register by providing a role
 - Role-based authorization (Admin / HR / Candidate)
 - Rate limiting on login (5 req/min) and file upload (10 req/min)
 - Real email delivery via Gmail SMTP (MailKit)
   - Welcome email on registration
-  - Clickable password reset link
+  - Clickable password reset link (token encoded in URL for frontend pre-fill)
   - Application status change notifications
 
 ### HR Features
@@ -442,39 +433,60 @@ SmartHire_Collection.json
   ```
   FinalScore = Overall×0.50 + Technical×0.25 + SoftSkills×0.15 + SkillMatch×0.10 - BehavioralPenalty
   ```
-- Behavioral flag management with severity levels
-- HR analytics dashboard — pass rate, completion rate, average scores, section performance
+- Behavioral flag management with severity levels (Low / Medium / High)
+- HR analytics dashboard — pass rate, completion rate, average scores, section performance, behavioral flag rate
+- Per-campaign analytics endpoint for detailed campaign-level reporting
 
 ### Candidate Features
 - Job browsing with filters (location, work mode, employment type, keyword)
-- Skill-based job recommendations
-- Application tracking with status history
-- Real-time assessment taking with timer enforcement
+- Skill-based job recommendations (overlap between candidate skills and campaign required skills)
+- Application tracking with full status history
+- Real-time assessment taking with server-enforced timer
+- **Difficulty-adaptive assessment sequencing** — see dedicated section below
 - Behavior event reporting (tab switch, focus loss) during assessments
 - Practice assessments (platform-owned, no application required)
 - Readiness score calculated from recent attempt history:
   ```
   Readiness = TechnicalAvg×0.45 + SoftSkillsAvg×0.35 + Consistency×0.10 + Completion×0.10
   ```
-- Skill gap analysis with AI-ready recommendation text
+- Skill gap analysis — section scores compared against HR-configured or default targets
 - Prioritized recommendations with suggested practice assessment links
-- Progress history (last 20 attempts)
+- Progress history (last 20 attempts as snapshots)
 - In-app notification center with unread count
+
+### Adaptive Assessment Sequencing
+SmartHire implements server-side difficulty-adaptive question sequencing integrated into the full hiring pipeline:
+
+- Questions are tagged with difficulty levels: `Easy`, `Medium`, `Hard`
+- The server dynamically selects the next question based on candidate performance:
+  - **Correct answer** → next question escalates to `Hard`
+  - **Incorrect answer** → next question drops to `Easy`
+  - **Difficulty pool exhausted** → falls back to `Medium`, then any remaining question
+- Each question is served one at a time via a dedicated endpoint:
+  ```
+  GET /api/candidate/attempts/{attemptId}/next-question
+  ```
+- Returns `null` when all questions have been answered — signals the frontend to submit
+- Works alongside classic mode — `StartAsync` still returns all questions for frontends that display them all at once; adaptive mode is activated by the frontend calling `next-question` instead
+- `CurrentQuestionIndex` on the attempt is updated after each call, tracking the adaptive path
+- Adaptive results feed directly into the scoring pipeline, readiness score, skill gap analysis, and HR candidate ranking — adaptivity is not just an exam experience feature, it is connected to the entire assessment ecosystem
 
 ### Platform (Admin)
 - Admin account seeded automatically on startup
-- Admin manages practice assessment content via the full assessment builder
+- Admin manages practice assessment content via the full assessment builder (same endpoints as HR, scoped to Platform Company)
 - Practice assessments are owned by the Platform Company — isolated from HR companies
 - Candidates can practice without applying to any campaign
-- Practice results feed readiness score and skill gap analysis
+- Practice results feed readiness score, skill gap analysis, and recommendations
+- Admin frontend UI is intentionally deferred — admin operations are performed via Swagger or Postman
 
 ### Data Integrity
-- All HR queries filtered by CompanyId — companies cannot see each other's data
-- All candidate queries filtered by CandidateProfileId
+- All HR queries filtered by `CompanyId` — companies cannot see each other's data
+- All candidate queries filtered by `CandidateProfileId`
 - Attempt mode guards — real attempts cannot be submitted via practice endpoint and vice versa
+- Platform guard — candidates cannot start HR company assessments via the practice endpoint
 - Soft delete on campaigns, assessments, questions, and documents
-- Audit fields (CreatedAt, UpdatedAt, CreatedBy, UpdatedBy) on all entities
-- Transactions in scoring pipeline — score + threshold + ranking + notification in one transaction
+- Audit fields (`CreatedAt`, `UpdatedAt`, `CreatedBy`, `UpdatedBy`) on all entities
+- Transactions in scoring pipeline — score + threshold + ranking + notification in one atomic transaction
 
 ---
 
@@ -514,23 +526,55 @@ Notifications:    Notification
 - Section weights must sum to 100%
 - Attempts allowed per candidate per campaign is configurable
 
+### Adaptive Testing
+- Session is created via the standard `StartAsync` endpoint — no change to existing flow
+- Frontend activates adaptive mode by calling `GET /next-question` after each answer instead of using the pre-loaded question list
+- Server tracks all answered question IDs per attempt to avoid repetition
+- Difficulty routing: correct → Hard, incorrect → Easy, fallback → Medium → any remaining
+- `CurrentQuestionIndex` is updated on every `next-question` call to track progress
+- Returns `null` when no unanswered questions remain — frontend should trigger submit
+- Classic and adaptive modes share the same attempt, scoring, and submission flow
+- Auto-submit is enforced server-side if `ExpiresAt` is exceeded regardless of mode
+
 ### Scoring Pipeline (single transaction)
 1. Load sections and answers
-2. Score each answer (MCQ exact match, open-ended = 0 pending review)
+2. Score each answer (MCQ exact match, open-ended = 0 pending manual review)
 3. Calculate section scores
 4. Calculate weighted overall, technical, and soft skills scores
-5. Persist AssessmentResult
+5. Persist `AssessmentResult`
 6. Apply threshold rules (real attempts only)
-7. Update JobApplication status (Qualified / Rejected / AssessmentCompleted)
+7. Update `JobApplication` status (Qualified / Rejected / AssessmentCompleted)
 8. Generate candidate ranking
 9. Recalculate readiness score and skill gaps
-10. Send in-app notification and email
+10. Send in-app notification and email to candidate
 
 ### Practice Mode
 - Practice assessments are owned by the SmartHire Platform (Admin-managed)
-- No campaign, no application, no threshold rules applied
+- No campaign, no application, no threshold rules applied to practice attempts
 - Practice results contribute to readiness score and skill gap analysis
-- Candidates cannot take HR company assessments via the practice endpoint
+- Candidates cannot take HR company assessments via the practice endpoint (403 Forbidden)
+- Real attempts cannot be submitted via the practice submit endpoint (403 Forbidden)
+
+### Threshold Filtering
+- If overall score < minimum → fail
+- If technical score < minimum → fail
+- If soft skills score < minimum → fail
+- If tab switches > max allowed → behavioral warning or fail
+- If focus losses > max allowed → behavioral warning or fail
+- `AutoQualify = true` + passed → `JobApplication.Status = Qualified`
+- `AutoReject = true` + failed → `JobApplication.Status = Rejected`
+- Otherwise → `AssessmentCompleted` (manual HR review)
+
+### Ranking Formula
+```
+FinalScore =
+  OverallScore    × 0.50
+  + TechnicalScore  × 0.25
+  + SoftSkillsScore × 0.15
+  + SkillMatchScore × 0.10
+  - BehavioralPenalty
+```
+Candidates ranked descending by FinalScore within each campaign.
 
 ---
 
@@ -539,4 +583,5 @@ Notifications:    Notification
 - File uploads are stored in `SmartHire.API/wwwroot/uploads/`
 - Uploaded file types: PDF, DOC, DOCX for CVs; PNG, JPG, WEBP for company logos
 - Maximum file sizes: CVs 10 MB, logos 2 MB
-- The `SmartHire.Infrastricture` namespace has a typo (missing 'a') — this is intentional to match the existing project structure and does not affect functionality
+- Enum values are serialized as strings globally (`"Draft"` not `0`) — frontend should send and receive string enum values
+- The `SmartHire.Infrastricture` namespace has a typo (missing 'a') — this matches the existing project folder structure and does not affect functionality

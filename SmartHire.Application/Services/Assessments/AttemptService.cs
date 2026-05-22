@@ -175,6 +175,124 @@ public class AttemptService : IAttemptService
 
         return BuildStateDto(attempt, questions, config);
     }
+    // -------------------------------------------------------------------------
+    // Adaptive Testing — GetNextQuestionAsync
+    // -------------------------------------------------------------------------
+    // Logic:
+    // 1. Load last answered question and whether it was correct
+    // 2. Decide next difficulty:
+    //    - First question always → Medium
+    //    - Last answer correct  → go Hard
+    //    - Last answer wrong    → go Easy
+    //    - Fallback             → Medium
+    // 3. Find next unanswered question at that difficulty
+    // 4. Fallback to any unanswered question if preferred difficulty exhausted
+    // 5. Update CurrentQuestionIndex on the attempt
+    // 6. Return null if no more questions (attempt complete)
+    // -------------------------------------------------------------------------
+    public async Task<QuestionForAttemptDto?> GetNextQuestionAsync(Guid attemptId)
+    {
+        var attempt = await _uow.Attempts.Query(track: true)
+            .FirstOrDefaultAsync(a =>
+                a.Id == attemptId &&
+                a.CandidateProfileId == _cu.CandidateProfileId)
+            ?? throw new NotFoundException("Attempt", attemptId);
+
+        if (attempt.Status != AttemptStatus.InProgress)
+            throw new ConflictException("Attempt is no longer active.");
+
+        if (DateTime.UtcNow > attempt.ExpiresAt)
+        {
+            await AutoSubmitAsync(attemptId);
+            throw new ConflictException("Attempt has expired and was auto-submitted.");
+        }
+
+        // 1. Get all question IDs in this assessment (ordered)
+        var allQuestions = await _uow.AssessmentQuestions.Query()
+            .Where(aq => aq.Section.AssessmentId == attempt.AssessmentId)
+            .Include(aq => aq.Question)
+            .OrderBy(aq => aq.Section.OrderIndex)
+            .ThenBy(aq => aq.OrderIndex)
+            .Select(aq => aq.Question)
+            .ToListAsync();
+
+        // 2. Get already answered question IDs
+        var answeredIds = await _uow.Answers.Query()
+            .Where(a => a.AttemptId == attemptId)
+            .Select(a => a.QuestionId)
+            .ToListAsync();
+
+        // 3. Get unanswered questions
+        var unanswered = allQuestions
+            .Where(q => !answeredIds.Contains(q.Id))
+            .ToList();
+
+        // No more questions — candidate answered everything
+        if (!unanswered.Any()) return null;
+
+        // 4. Determine next difficulty based on last answer
+        AssessmentDifficulty targetDifficulty;
+
+        if (!answeredIds.Any())
+        {
+            // First question — always start at Medium
+            targetDifficulty = AssessmentDifficulty.Medium;
+        }
+        else
+        {
+            // Check if last answer was correct
+            var lastAnswer = await _uow.Answers.Query()
+                .OrderByDescending(a => a.AnsweredAt)
+                .FirstOrDefaultAsync(a => a.AttemptId == attemptId);
+
+            targetDifficulty = lastAnswer?.IsCorrect == true
+                ? AssessmentDifficulty.Hard    // correct → harder
+                : AssessmentDifficulty.Easy;   // wrong   → easier
+        }
+
+        // 5. Find next question at preferred difficulty
+        var nextQuestion =
+            unanswered.FirstOrDefault(q => q.Difficulty == targetDifficulty)
+            // Fallback 1: try Medium if preferred difficulty exhausted
+            ?? unanswered.FirstOrDefault(q => q.Difficulty == AssessmentDifficulty.Medium)
+            // Fallback 2: any remaining question
+            ?? unanswered.First();
+
+        // 6. Update current question index
+        attempt.CurrentQuestionIndex = allQuestions.IndexOf(nextQuestion) + 1;
+        await _uow.SaveChangesAsync();
+
+        // 7. Load anti-cheat config for answer randomization
+        AntiCheatConfig? config = null;
+        if (attempt.CampaignId.HasValue)
+            config = await _uow.AntiCheatConfigs.Query()
+                .FirstOrDefaultAsync(c =>
+                    c.CampaignId == attempt.CampaignId ||
+                    c.AssessmentId == attempt.AssessmentId);
+
+        // 8. Build and return the DTO (IsCorrect hidden from candidate)
+        return new QuestionForAttemptDto
+        {
+            QuestionId = nextQuestion.Id,
+            Text = nextQuestion.Text,
+            Type = nextQuestion.Type,
+            CodeSnippet = nextQuestion.CodeSnippet,
+            ImageUrl = nextQuestion.ImageUrl,
+            OrderIndex = attempt.CurrentQuestionIndex,
+            ScorePoints = nextQuestion.ScorePoints,
+            Options = (config?.RandomizeAnswers == true
+                            ? nextQuestion.Options.OrderBy(_ => Guid.NewGuid())
+                            : nextQuestion.Options.OrderBy(o => o.OrderIndex))
+                .Select(o => new OptionForAttemptDto
+                {
+                    Id = o.Id,
+                    Text = o.Text,
+                    OrderIndex = o.OrderIndex
+                    // IsCorrect intentionally excluded
+                })
+                .ToList()
+        };
+    }
 
     // -------------------------------------------------------------------------
     // 3. GetStateAsync

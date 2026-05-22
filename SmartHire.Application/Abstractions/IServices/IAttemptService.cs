@@ -15,6 +15,7 @@ namespace SmartHire.Application.Abstractions.IServices
         Task<List<AssessmentDto>> GetAvailableAsync(Guid candidateId);
         Task<List<AssessmentDto>> GetPracticeListAsync();
         Task<AttemptStateDto> StartAsync(Guid assessmentId, Guid? campaignId);
+        Task<QuestionForAttemptDto?> GetNextQuestionAsync(Guid attemptId);
         Task<AttemptStateDto> GetStateAsync(Guid attemptId);
         Task SaveAnswerAsync(Guid attemptId, SaveAnswerDto dto);
         Task<AssessmentResultDto> SubmitAsync(Guid attemptId, AttemptMode? expectedMode = null);

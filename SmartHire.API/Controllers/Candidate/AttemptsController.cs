@@ -44,6 +44,20 @@ public class AttemptsController : ControllerBase
         var result = await _svc.StartAsync(assessmentId, campaignId);
         return StatusCode(201, ApiResponse<AttemptStateDto>.Ok(result));
     }
+    // GET /api/candidate/attempts/{attemptId}/next-question
+    // Adaptive testing — server selects next question based on last answer
+    [HttpGet("attempts/{attemptId:guid}/next-question")]
+    public async Task<ActionResult<ApiResponse<QuestionForAttemptDto?>>> NextQuestion(
+        Guid attemptId)
+    {
+        var question = await _svc.GetNextQuestionAsync(attemptId);
+
+        if (question is null)
+            return Ok(ApiResponse<QuestionForAttemptDto?>.Ok(
+                null, "No more questions. Submit your attempt."));
+
+        return Ok(ApiResponse<QuestionForAttemptDto?>.Ok(question));
+    }
 
     // GET /api/candidate/attempts/{attemptId}
     [HttpGet("attempts/{attemptId:guid}")]

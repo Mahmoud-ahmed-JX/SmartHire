@@ -267,6 +267,14 @@ After first startup, the following account is ready to use:
 
 | Role | Email | Password |
 |---|---|---|
+| Admin | `admin@smarthire.com` | Configured in `appsettings.json` → `Admin:Password` |
+
+Register your own HR and Candidate accounts via:
+- `POST /api/auth/register/company` — creates HR + Company
+- `POST /api/auth/register/candidate` — creates Candidate first startup, the following account is ready to use:
+
+| Role | Email | Password |
+|---|---|---|
 | Admin | `admin@smarthire.com` | `Admin@SecurePass1!` |
 
 Register your own HR and Candidate accounts via:

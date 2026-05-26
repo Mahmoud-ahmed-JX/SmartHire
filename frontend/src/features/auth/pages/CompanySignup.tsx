@@ -4,6 +4,7 @@ import { MailIcon, LockIcon, UserIcon, EyeIcon, EyeOffIcon, GlobeIcon, FileTextI
 import { useAuth } from "../../../context/AuthContext";
 import { registerCompany } from "../api/authApi";
 import { api } from "../../../services/api";
+import { ServerErrors } from "../../../components/ApiStates";
 import { ENDPOINTS } from "../../../services/endpoints";
 import styles from "./CompanySignup.module.css";
 
@@ -27,7 +28,7 @@ export default function CompanySignup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [serverError, setServerError] = useState("");
+  const [serverError, setServerError] = useState<unknown>(null);
 
   const [form, setForm] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"", companyName:"", industry:"", companySize:"", website:"", description:"", logo:null as File|null });
   const [errors, setErrors] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"", companyName:"", industry:"", companySize:"" });
@@ -62,7 +63,7 @@ export default function CompanySignup() {
     if (!form.companySize) step2Errors.companySize = "Please select company size";
     if (Object.values(step2Errors).some(Boolean)) { setErrors(p => ({...p, ...step2Errors})); return; }
     setIsLoading(true);
-    setServerError("");
+    setServerError(null);
     try {
       const res = await registerCompany({ fullName: form.fullName, email: form.workEmail, password: form.password, confirmPassword: form.confirmPassword, companyName: form.companyName, industry: form.industry, companySize: form.companySize, website: form.website || undefined, description: form.description || undefined }, form.logo || null);
       setAuth(res);
@@ -72,7 +73,7 @@ export default function CompanySignup() {
       }
       navigate("/hr", { replace: true });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Registration failed");
+      setServerError(err);
       setStep(1);
     } finally { setIsLoading(false); }
   }
@@ -98,7 +99,7 @@ export default function CompanySignup() {
           {step === 1 && (
             <div className={styles.form}>
               <div><h2 className={styles.stepTitle}>Account Information</h2><p className={styles.stepSub}>Create your HR account</p></div>
-              {serverError && <div className={styles.serverError}>{serverError}</div>}
+              <ServerErrors error={serverError} />
 
               <div className={styles.field}>
                 <label className={styles.label}>Full Name *</label>

@@ -17,6 +17,15 @@ import { ENDPOINTS } from "./endpoints";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
 
+export class ApiValidationError extends Error {
+  readonly errors: string[];
+  constructor(errors: string[]) {
+    super(errors.join(", "));
+    this.errors = errors;
+    this.name = "ApiValidationError";
+  }
+}
+
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
@@ -119,6 +128,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
 async function extractError(response: Response): Promise<Error> {
   try {
     const json = await response.json() as { message?: string; title?: string; errors?: string[] };
+    if (json.errors && json.errors.length > 0) return new ApiValidationError(json.errors);
     return new Error(json.message ?? json.title ?? `Request failed (${response.status})`);
   } catch {
     return new Error(`Request failed (${response.status})`);

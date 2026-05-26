@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, UploadIcon, CheckCircle2Icon } from "../../../components/Icons";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
+import { ServerErrors } from "../../../components/ApiStates";
 import { useApiData } from "../../../hooks/useApiData";
 import type { Job, CandidateDocument } from "../../../types";
 import styles from "./ApplicationFlow.module.css";
@@ -22,7 +23,7 @@ export default function ApplicationFlow() {
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
 
   const { data: job } = useApiData<Job>(ENDPOINTS.JOBS.DETAIL(id ?? ""), { enabled: !!id });
   const { data: documents = [], refetch: refetchDocs } = useApiData<CandidateDocument[]>(ENDPOINTS.CANDIDATE.DOCUMENTS);
@@ -41,21 +42,21 @@ export default function ApplicationFlow() {
     try {
       await api.upload(ENDPOINTS.CANDIDATE.UPLOAD_CV, fd);
       await refetchDocs();
-    } catch (e: any) { setError(e.message); }
+    } catch (e) { setError(e); }
     finally { setUploading(false); }
   }
 
   function validateStep2(): boolean {
-    if (!selectedCV && documents.length > 0) { setError("Please select a CV to include with your application"); return false; }
-    if (job?.requireCoverLetter && !coverLetter.trim()) { setError("A cover letter is required for this position"); return false; }
-    setError("");
+    if (!selectedCV && documents.length > 0) { setError(new Error("Please select a CV to include with your application")); return false; }
+    if (job?.requireCoverLetter && !coverLetter.trim()) { setError(new Error("A cover letter is required for this position")); return false; }
+    setError(null);
     return true;
   }
 
   async function handleSubmit() {
     if (!validateStep2()) return;
     setSubmitting(true);
-    setError("");
+    setError(null);
     try {
       await api.post(ENDPOINTS.JOBS.APPLY(id ?? ""), {
         cvDocumentId: selectedCV || null,
@@ -63,7 +64,7 @@ export default function ApplicationFlow() {
       });
       navigate("/candidate/applications");
     } catch (e: any) {
-      setError(e.message ?? "Failed to submit application");
+      setError(e);
     } finally {
       setSubmitting(false);
     }
@@ -162,7 +163,7 @@ export default function ApplicationFlow() {
                   ⚠️ This role requires completing an assessment after submission.
                 </div>
               )}
-              {error && <div className={styles.error}>{error}</div>}
+              <ServerErrors error={error} />
               <div className={styles.navRow}>
                 <button onClick={() => setStep(2)} className={styles.backBtn}>← Back</button>
                 <button onClick={handleSubmit} disabled={submitting} className={styles.submitBtn}>

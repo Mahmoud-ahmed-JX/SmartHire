@@ -1,3 +1,4 @@
+import { ApiValidationError } from "../services/api";
 import styles from "./ApiStates.module.css";
 
 interface ApiErrorProps { message: string; onRetry?: () => void; }
@@ -9,6 +10,18 @@ export function ApiError({ message, onRetry }: ApiErrorProps) {
       {onRetry && <button onClick={onRetry} className={styles.retryBtn}>Try again</button>}
     </div>
   );
+}
+
+export function ServerErrors({ error }: { error: unknown }) {
+  if (!error) return null;
+  if (error instanceof ApiValidationError) {
+    return (
+      <div className={styles.serverErrors}>
+        {error.errors.map((e, i) => <p key={i} className={styles.serverError}>• {e}</p>)}
+      </div>
+    );
+  }
+  return <div className={styles.serverErrors}><p className={styles.serverError}>{error instanceof Error ? error.message : String(error)}</p></div>;
 }
 
 interface ApiEmptyProps { title?: string; description?: string; }

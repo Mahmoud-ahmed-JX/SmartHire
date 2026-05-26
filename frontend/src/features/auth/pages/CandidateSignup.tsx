@@ -4,6 +4,7 @@ import { MailIcon, LockIcon, UserIcon, EyeIcon, EyeOffIcon, CheckCircle2Icon, Ar
 import { useAuth } from "../../../context/AuthContext";
 import { registerCandidate } from "../api/authApi";
 import { api } from "../../../services/api";
+import { ServerErrors } from "../../../components/ApiStates";
 import { ENDPOINTS } from "../../../services/endpoints";
 import styles from "./CandidateSignup.module.css";
 
@@ -30,7 +31,7 @@ export default function CandidateSignup() {
 
   const [form, setForm] = useState({ fullName:"", email:"", password:"", confirmPassword:"", interests:[] as string[], skillLevel:"Intermediate", cv:null as File|null, skills:"", github:"", portfolio:"" });
   const [errors, setErrors] = useState({ fullName:"", email:"", password:"", confirmPassword:"" });
-  const [serverError, setServerError] = useState("");
+  const [serverError, setServerError] = useState<unknown>(null);
 
   const upd = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
 
@@ -62,7 +63,7 @@ export default function CandidateSignup() {
 
   async function handleFinish() {
     setIsLoading(true);
-    setServerError("");
+    setServerError(null);
     try {
       const skillsArray = form.skills ? form.skills.split(",").map((s: string) => s.trim()).filter(Boolean) : undefined;
       const res = await registerCandidate({
@@ -82,7 +83,7 @@ export default function CandidateSignup() {
       }
       navigate("/candidate", { replace: true });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Registration failed");
+      setServerError(err);
       setStep(1);
     } finally { setIsLoading(false); }
   }
@@ -107,7 +108,7 @@ export default function CandidateSignup() {
           {/* ─── Step 1 ─── */}
           {step === 1 && (
             <div className={styles.form}>
-              {serverError && <div className={styles.serverError}>{serverError}</div>}
+              <ServerErrors error={serverError} />
               <div className={styles.field}>
                 <label className={styles.label}>Full Name *</label>
                 <div className={styles.inputWrap}>

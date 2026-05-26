@@ -3,6 +3,8 @@
 .errorMsg{font-size:var(--text-sm);color:var(--red-600);max-width:400px;}
 .retryBtn{padding:8px 20px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;}
 .retryBtn:hover{background:var(--blue-700);}
+.serverErrors{background:var(--red-50);border:1px solid var(--red-200);border-radius:var(--radius);padding:12px 16px;display:flex;flex-direction:column;gap:4px;}
+.serverError{font-size:var(--text-sm);color:var(--red-700);}
 .emptyWrap{padding:64px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;}
 .emptyIcon{font-size:40px;}
 .emptyTitle{font-size:var(--text-base);color:var(--zinc-700);}

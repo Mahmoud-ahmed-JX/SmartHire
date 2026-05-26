@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CheckCircle2Icon, AlertCircleIcon } from "../../../components/Icons";
 import { api } from "../../../services/api";
+import { ServerErrors } from "../../../components/ApiStates";
 import { ENDPOINTS } from "../../../services/endpoints";
 import { useApiData } from "../../../hooks/useApiData";
 import type { HiringCampaign } from "../../../types";
@@ -56,7 +57,7 @@ export default function CreateCampaign() {
   const [form, setForm]     = useState<FormData>(INITIAL);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
   const [saving, setSaving] = useState(false);
-  const [saveErr, setSaveErr] = useState("");
+  const [saveErr, setSaveErr] = useState<unknown>(null);
 
   useEffect(() => {
     if (existing) {
@@ -115,7 +116,7 @@ export default function CreateCampaign() {
 
   async function handleSave(publish = false) {
     if (!validate()) return;
-    setSaving(true); setSaveErr("");
+    setSaving(true); setSaveErr(null);
     const payload = {
       title: form.title,
       department: form.department,
@@ -149,7 +150,7 @@ export default function CreateCampaign() {
       if (publish && campaignId) await api.post(ENDPOINTS.HR.PUBLISH(campaignId));
       navigate("/hr/campaigns");
     } catch (e: any) {
-      setSaveErr(e.message ?? "Failed to save campaign");
+      setSaveErr(e);
     } finally {
       setSaving(false);
     }
@@ -302,7 +303,7 @@ export default function CreateCampaign() {
 
       <div className={styles.formCard}>
         {renderStep()}
-        {saveErr && <div className={styles.errorMsg}>{saveErr}</div>}
+        <ServerErrors error={saveErr} />
         <div className={styles.navRow}>
           {step > 1
             ? <button onClick={() => setStep(s => s - 1)} className={styles.backBtn}>← Back</button>

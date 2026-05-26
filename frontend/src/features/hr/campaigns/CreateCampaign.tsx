@@ -90,17 +90,27 @@ export default function CreateCampaign() {
     setErrors(p => ({ ...p, [key]: undefined }));
   }
 
-  function validate(): boolean {
+  function validateStep(s: number): boolean {
     const e: Partial<Record<keyof FormData, string>> = {};
-    if (!form.title.trim())              e.title = "Job title is required";
-    if (!form.location.trim())           e.location = "Location is required";
-    if (!form.description.trim())        e.description = "Job description is required";
-    if (!form.applicationDeadline)       e.applicationDeadline = "Application deadline is required";
-    else if (new Date(form.applicationDeadline) <= new Date()) e.applicationDeadline = "Deadline must be a future date";
-    if (!form.numberOfPositions || +form.numberOfPositions < 1) e.numberOfPositions = "At least 1 position required";
-    if (form.salaryMin && form.salaryMax && +form.salaryMin > +form.salaryMax) e.salaryMax = "Max salary must be ≥ min salary";
+    if (s === 1) {
+      if (!form.title.trim()) e.title = "Job title is required";
+      if (!form.location.trim()) e.location = "Location is required";
+      if (form.salaryMin && form.salaryMax && +form.salaryMin > +form.salaryMax) e.salaryMax = "Max salary must be ≥ min salary";
+    }
+    if (s === 2) {
+      if (!form.description.trim()) e.description = "Job description is required";
+    }
+    if (s === 4) {
+      if (!form.applicationDeadline) e.applicationDeadline = "Application deadline is required";
+      else if (new Date(form.applicationDeadline) <= new Date()) e.applicationDeadline = "Deadline must be a future date";
+      if (!form.numberOfPositions || +form.numberOfPositions < 1) e.numberOfPositions = "At least 1 position required";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
+  }
+
+  function validate(): boolean {
+    return validateStep(1) && validateStep(2) && validateStep(4);
   }
 
   async function handleSave(publish = false) {
@@ -298,7 +308,7 @@ export default function CreateCampaign() {
             ? <button onClick={() => setStep(s => s - 1)} className={styles.backBtn}>← Back</button>
             : <span />}
           {step < 4
-            ? <button onClick={() => setStep(s => s + 1)} className={styles.nextBtn}>Continue →</button>
+            ? <button onClick={() => { if (validateStep(step)) setStep(s => s + 1); }} className={styles.nextBtn}>Continue →</button>
             : (
               <div className={styles.finalBtns}>
                 <button onClick={() => handleSave(false)} disabled={saving} className={styles.draftBtn}>{saving ? "Saving…" : "Save as Draft"}</button>

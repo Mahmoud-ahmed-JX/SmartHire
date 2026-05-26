@@ -300,26 +300,27 @@ export default function TakeAssessment() {
               })}
             </div>
           </div>
-          <div className={styles.panel}><h3 className={styles.panelTitle}>Camera Monitor</h3>
-            <FaceMonitor
-              onStatus={(s) => {
-                if (s === "camera-denied") {
-                  setCameraBlocked(true);
-                  // Optionally block the assessment:
-                  setError("Camera access is required for this assessment.");
-                }
-                if (s === "no-face" || s === "multiple") {
-                  triggerWarning(
-                    s === "no-face"
-                      ? "⚠ No face detected — ensure you are visible to the camera"
-                      : "⚠ Multiple faces detected in camera view",
-                    "warning"
-                  );
-                  // Send to backend for HR review
-                  sendEvent("SuspiciousActivity");
-                }
-              }}
-            /></div>
+          {!isPractice && (
+            <div className={styles.panel}><h3 className={styles.panelTitle}>Camera Monitor</h3>
+              <FaceMonitor
+                onStatus={(s) => {
+                  if (s === "camera-denied") {
+                    setCameraBlocked(true);
+                    setError("Camera access is required for this assessment.");
+                  }
+                  if (s === "no-face" || s === "multiple") {
+                    triggerWarning(
+                      s === "no-face"
+                        ? "⚠ No face detected — ensure you are visible to the camera"
+                        : "⚠ Multiple faces detected in camera view",
+                      "warning"
+                    );
+                    sendEvent("SuspiciousActivity");
+                  }
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
 

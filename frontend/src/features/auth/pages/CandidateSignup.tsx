@@ -12,9 +12,11 @@ const SKILL_LEVELS = ["Beginner","Intermediate","Advanced"];
 
 function getPasswordStrength(p: string) {
   if (!p) return { strength: 0, label: "", color: "" };
-  if (p.length < 6) return { strength: 1, label: "Weak", color: styles.strengthWeak };
-  if (p.length < 10) return { strength: 2, label: "Medium", color: styles.strengthMedium };
-  if (p.length >= 10 && /[A-Z]/.test(p) && /[0-9]/.test(p)) return { strength: 3, label: "Strong", color: styles.strengthStrong };
+  if (p.length < 8) return { strength: 1, label: "Weak", color: styles.strengthWeak };
+  const hasUpper = /[A-Z]/.test(p);
+  const hasDigit = /[0-9]/.test(p);
+  const hasSpecial = /[^A-Za-z0-9]/.test(p);
+  if (hasUpper && hasDigit && hasSpecial) return { strength: 3, label: "Strong", color: styles.strengthStrong };
   return { strength: 2, label: "Medium", color: styles.strengthMedium };
 }
 
@@ -38,7 +40,10 @@ export default function CandidateSignup() {
     if (!form.email.trim()) e.email = "Email is required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Invalid email address";
     if (!form.password) e.password = "Password is required";
-    else if (form.password.length < 6) e.password = "Password must be at least 6 characters";
+    else if (form.password.length < 8) e.password = "Password must be at least 8 characters";
+    else if (!/[A-Z]/.test(form.password)) e.password = "Password must contain at least one uppercase letter";
+    else if (!/[0-9]/.test(form.password)) e.password = "Password must contain at least one number";
+    else if (!/[^A-Za-z0-9]/.test(form.password)) e.password = "Password must contain at least one special character";
     if (form.password !== form.confirmPassword) e.confirmPassword = "Passwords do not match";
     setErrors(e);
     return !Object.values(e).some(Boolean);

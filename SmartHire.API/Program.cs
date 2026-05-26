@@ -164,6 +164,10 @@ using (var scope = app.Services.CreateScope())
         app.Configuration["Platform:CompanySize"]!,
         app.Configuration["Platform:Description"]!,
         app.Configuration["Admin:Email"]!);
+
+    // Seed demo companies, HR users, candidates, campaigns, and applications
+    if (app.Environment.IsDevelopment())
+        await DataSeeder.SeedAsync(db, um);
 }
 
 // ■■ Middleware pipeline — ORDER MATTERS ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■

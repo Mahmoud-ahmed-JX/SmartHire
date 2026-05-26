@@ -12,9 +12,11 @@ const COMPANY_SIZES = ["1-10 employees","11-50 employees","51-200 employees","20
 
 function getPasswordStrength(p: string) {
   if (!p) return { strength: 0, label: "", color: "" };
-  if (p.length < 6) return { strength: 1, label: "Weak", color: styles.strengthWeak };
-  if (p.length < 10) return { strength: 2, label: "Medium", color: styles.strengthMedium };
-  if (p.length >= 10 && /[A-Z]/.test(p) && /[0-9]/.test(p)) return { strength: 3, label: "Strong", color: styles.strengthStrong };
+  if (p.length < 8) return { strength: 1, label: "Weak", color: styles.strengthWeak };
+  const hasUpper = /[A-Z]/.test(p);
+  const hasDigit = /[0-9]/.test(p);
+  const hasSpecial = /[^A-Za-z0-9]/.test(p);
+  if (hasUpper && hasDigit && hasSpecial) return { strength: 3, label: "Strong", color: styles.strengthStrong };
   return { strength: 2, label: "Medium", color: styles.strengthMedium };
 }
 
@@ -28,7 +30,7 @@ export default function CompanySignup() {
   const [serverError, setServerError] = useState("");
 
   const [form, setForm] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"", companyName:"", industry:"", companySize:"", website:"", description:"", logo:null as File|null });
-  const [errors, setErrors] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"" });
+  const [errors, setErrors] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"", companyName:"", industry:"", companySize:"" });
 
   const upd = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
 
@@ -38,7 +40,10 @@ export default function CompanySignup() {
     if (!form.workEmail.trim()) e.workEmail = "Work email is required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.workEmail)) e.workEmail = "Invalid email address";
     if (!form.password) e.password = "Password is required";
-    else if (form.password.length < 6) e.password = "Password must be at least 6 characters";
+    else if (form.password.length < 8) e.password = "Password must be at least 8 characters";
+    else if (!/[A-Z]/.test(form.password)) e.password = "Password must contain at least one uppercase letter";
+    else if (!/[0-9]/.test(form.password)) e.password = "Password must contain at least one number";
+    else if (!/[^A-Za-z0-9]/.test(form.password)) e.password = "Password must contain at least one special character";
     if (form.password !== form.confirmPassword) e.confirmPassword = "Passwords do not match";
     setErrors(e);
     return !Object.values(e).some(Boolean);
@@ -51,7 +56,11 @@ export default function CompanySignup() {
   }
 
   async function handleFinish() {
-    if (!form.companyName || !form.industry || !form.companySize) { alert("Please fill in all required company fields"); return; }
+    const step2Errors = { companyName:"", industry:"", companySize:"" };
+    if (!form.companyName.trim()) step2Errors.companyName = "Company name is required";
+    if (!form.industry) step2Errors.industry = "Please select an industry";
+    if (!form.companySize) step2Errors.companySize = "Please select company size";
+    if (Object.values(step2Errors).some(Boolean)) { setErrors(p => ({...p, ...step2Errors})); return; }
     setIsLoading(true);
     setServerError("");
     try {
@@ -131,22 +140,25 @@ export default function CompanySignup() {
             <div className={styles.form}>
               <div className={styles.field}>
                 <label className={styles.label}>Company Name <span className={styles.required}>*</span></label>
-                <input type="text" value={form.companyName} onChange={e => upd("companyName", e.target.value)} placeholder="Acme Corp" className={styles.inputPlain} />
+                <input type="text" value={form.companyName} onChange={e => { upd("companyName", e.target.value); setErrors(p => ({...p, companyName:""})); }} placeholder="Acme Corp" className={`${styles.inputPlain} ${errors.companyName ? styles.inputErr : ""}`} />
+                {errors.companyName && <p className={styles.errMsg}>{errors.companyName}</p>}
               </div>
               <div className={styles.twoCol}>
                 <div className={styles.field}>
                   <label className={styles.label}>Industry <span className={styles.required}>*</span></label>
-                  <select value={form.industry} onChange={e => upd("industry", e.target.value)} className={styles.select}>
+                  <select value={form.industry} onChange={e => { upd("industry", e.target.value); setErrors(p => ({...p, industry:""})); }} className={`${styles.select} ${errors.industry ? styles.inputErr : ""}`}>
                     <option value="">Select industry</option>
                     {INDUSTRIES.map(i => <option key={i} value={i}>{i}</option>)}
                   </select>
+                  {errors.industry && <p className={styles.errMsg}>{errors.industry}</p>}
                 </div>
                 <div className={styles.field}>
                   <label className={styles.label}>Company Size <span className={styles.required}>*</span></label>
-                  <select value={form.companySize} onChange={e => upd("companySize", e.target.value)} className={styles.select}>
+                  <select value={form.companySize} onChange={e => { upd("companySize", e.target.value); setErrors(p => ({...p, companySize:""})); }} className={`${styles.select} ${errors.companySize ? styles.inputErr : ""}`}>
                     <option value="">Select size</option>
                     {COMPANY_SIZES.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
+                  {errors.companySize && <p className={styles.errMsg}>{errors.companySize}</p>}
                 </div>
               </div>
               <div className={styles.field}>

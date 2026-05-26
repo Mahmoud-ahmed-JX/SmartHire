@@ -45,7 +45,15 @@ export default function ApplicationFlow() {
     finally { setUploading(false); }
   }
 
+  function validateStep2(): boolean {
+    if (!selectedCV && documents.length > 0) { setError("Please select a CV to include with your application"); return false; }
+    if (job?.requireCoverLetter && !coverLetter.trim()) { setError("A cover letter is required for this position"); return false; }
+    setError("");
+    return true;
+  }
+
   async function handleSubmit() {
+    if (!validateStep2()) return;
     setSubmitting(true);
     setError("");
     try {
@@ -140,7 +148,7 @@ export default function ApplicationFlow() {
               )}
               <div className={styles.navRow}>
                 <button onClick={() => setStep(1)} className={styles.backBtn}>← Back</button>
-                <button onClick={() => setStep(3)} className={styles.nextBtn}>Continue →</button>
+                <button onClick={() => { if (validateStep2()) setStep(3); }} className={styles.nextBtn}>Continue →</button>
               </div>
             </div>
           )}

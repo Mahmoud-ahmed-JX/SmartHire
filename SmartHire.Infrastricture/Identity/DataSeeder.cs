@@ -536,8 +536,22 @@ public static class DataSeeder
         if (results.Any())        { await db.AssessmentResults.AddRangeAsync(results);               await db.SaveChangesAsync(); }
         if (behaviorEvents.Any()) { await db.BehaviorEvents.AddRangeAsync(behaviorEvents);           await db.SaveChangesAsync(); }
         if (flags.Any())          { await db.BehavioralFlags.AddRangeAsync(flags);                   await db.SaveChangesAsync(); }
-        if (rankings.Any())       { await db.CandidateRankingResults.AddRangeAsync(rankings);        await db.SaveChangesAsync(); }
-        if (readiness.Any())      { await db.CandidateReadinessScores.AddRangeAsync(readiness);      await db.SaveChangesAsync(); }
+        if (rankings.Any())
+        {
+            var existingRankingAppIds = await db.CandidateRankingResults
+                .Select(r => r.JobApplicationId)
+                .ToHashSetAsync();
+            var newRankings = rankings.Where(r => !existingRankingAppIds.Contains(r.JobApplicationId)).ToList();
+            if (newRankings.Any()) { await db.CandidateRankingResults.AddRangeAsync(newRankings); await db.SaveChangesAsync(); }
+        }
+        if (readiness.Any())
+        {
+            var existingReadinessCandIds = await db.CandidateReadinessScores
+                .Select(r => r.CandidateProfileId)
+                .ToHashSetAsync();
+            var newReadiness = readiness.Where(r => !existingReadinessCandIds.Contains(r.CandidateProfileId)).ToList();
+            if (newReadiness.Any()) { await db.CandidateReadinessScores.AddRangeAsync(newReadiness); await db.SaveChangesAsync(); }
+        }
 
         Console.WriteLine($"[DataSeeder] Exam data done — {attempts.Count} attempts, {results.Count} results, {flags.Count} behavioral flags, {rankings.Count} rankings.");
     }

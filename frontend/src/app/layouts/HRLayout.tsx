@@ -32,7 +32,9 @@ export default function HRLayout() {
 
   // Fetch notifications and poll every 60s
   useEffect(() => {
-    const fetchNotifs = () => api.get<Notification[]>(ENDPOINTS.NOTIFICATIONS.LIST).then(setNotifications).catch(() => {});
+    const fetchNotifs = () => api.get<{ items: Notification[] }>(ENDPOINTS.NOTIFICATIONS.LIST)
+      .then(r => setNotifications(r.items ?? []))
+      .catch(() => {});
     fetchNotifs();
     const id = setInterval(fetchNotifs, 60_000);
     return () => clearInterval(id);

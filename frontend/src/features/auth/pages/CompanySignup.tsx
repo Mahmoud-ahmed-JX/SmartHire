@@ -1,0 +1,179 @@
+import { useState, type ChangeEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { MailIcon, LockIcon, UserIcon, EyeIcon, EyeOffIcon, GlobeIcon, FileTextIcon, UploadIcon, ArrowLeftIcon } from "../../../components/Icons";
+import { useAuth } from "../../../context/AuthContext";
+import { registerCompany } from "../api/authApi";
+import { api } from "../../../services/api";
+import { ENDPOINTS } from "../../../services/endpoints";
+import styles from "./CompanySignup.module.css";
+
+const INDUSTRIES = ["Technology","Finance","Healthcare","Education","Retail","Manufacturing","Consulting","Media & Entertainment","Real Estate","Other"];
+const COMPANY_SIZES = ["1-10 employees","11-50 employees","51-200 employees","201-500 employees","501-1000 employees","1000+ employees"];
+
+function getPasswordStrength(p: string) {
+  if (!p) return { strength: 0, label: "", color: "" };
+  if (p.length < 6) return { strength: 1, label: "Weak", color: styles.strengthWeak };
+  if (p.length < 10) return { strength: 2, label: "Medium", color: styles.strengthMedium };
+  if (p.length >= 10 && /[A-Z]/.test(p) && /[0-9]/.test(p)) return { strength: 3, label: "Strong", color: styles.strengthStrong };
+  return { strength: 2, label: "Medium", color: styles.strengthMedium };
+}
+
+export default function CompanySignup() {
+  const { login: setAuth } = useAuth();
+  const navigate = useNavigate();
+  const [step, setStep] = useState(1);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [serverError, setServerError] = useState("");
+
+  const [form, setForm] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"", companyName:"", industry:"", companySize:"", website:"", description:"", logo:null as File|null });
+  const [errors, setErrors] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"" });
+
+  const upd = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
+
+  function validateStep1() {
+    const e = { fullName:"", workEmail:"", password:"", confirmPassword:"" };
+    if (!form.fullName.trim()) e.fullName = "Full name is required";
+    if (!form.workEmail.trim()) e.workEmail = "Work email is required";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.workEmail)) e.workEmail = "Invalid email address";
+    if (!form.password) e.password = "Password is required";
+    else if (form.password.length < 6) e.password = "Password must be at least 6 characters";
+    if (form.password !== form.confirmPassword) e.confirmPassword = "Passwords do not match";
+    setErrors(e);
+    return !Object.values(e).some(Boolean);
+  }
+
+  function handleContinueStep1() {
+    if (!validateStep1()) return;
+    setIsLoading(true);
+    setTimeout(() => { setIsLoading(false); setStep(2); }, 400);
+  }
+
+  async function handleFinish() {
+    if (!form.companyName || !form.industry || !form.companySize) { alert("Please fill in all required company fields"); return; }
+    setIsLoading(true);
+    setServerError("");
+    try {
+      const res = await registerCompany({ fullName: form.fullName, email: form.workEmail, password: form.password, confirmPassword: form.confirmPassword, companyName: form.companyName, industry: form.industry, companySize: form.companySize, website: form.website || undefined, description: form.description || undefined }, form.logo || null);
+      setAuth(res);
+      if (form.logo) {
+        const fd = new FormData(); fd.append("file", form.logo);
+        try { await api.upload(ENDPOINTS.HR.UPLOAD_LOGO, fd); } catch {}
+      }
+      navigate("/hr", { replace: true });
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Registration failed");
+      setStep(1);
+    } finally { setIsLoading(false); }
+  }
+
+  const ps = getPasswordStrength(form.password);
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.container}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Create Company Account</h1>
+          <p className={styles.subtitle}>Step {step} of 2</p>
+        </div>
+
+        {/* Progress bar */}
+        <div className={styles.progressBar}>
+          <div className={`${styles.progressSeg} ${step >= 1 ? styles.progressActive : ""}`} />
+          <div className={`${styles.progressSeg} ${step >= 2 ? styles.progressActive : ""}`} />
+        </div>
+
+        <div className={styles.card}>
+          {/* ─── Step 1 ─── */}
+          {step === 1 && (
+            <div className={styles.form}>
+              <div><h2 className={styles.stepTitle}>Account Information</h2><p className={styles.stepSub}>Create your HR account</p></div>
+              {serverError && <div className={styles.serverError}>{serverError}</div>}
+
+              <div className={styles.field}>
+                <label className={styles.label}>Full Name *</label>
+                <div className={styles.inputWrap}><UserIcon size={20} className={styles.inputIcon} /><input type="text" value={form.fullName} onChange={e => { upd("fullName", e.target.value); setErrors(p => ({...p, fullName:""})); }} placeholder="Jane Smith" className={`${styles.input} ${errors.fullName ? styles.inputErr : ""}`} autoFocus /></div>
+                {errors.fullName && <p className={styles.errMsg}>{errors.fullName}</p>}
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>Work Email *</label>
+                <div className={styles.inputWrap}><MailIcon size={20} className={styles.inputIcon} /><input type="email" value={form.workEmail} onChange={e => { upd("workEmail", e.target.value); setErrors(p => ({...p, workEmail:""})); }} placeholder="you@company.com" className={`${styles.input} ${errors.workEmail ? styles.inputErr : ""}`} /></div>
+                {errors.workEmail && <p className={styles.errMsg}>{errors.workEmail}</p>}
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>Password *</label>
+                <div className={styles.inputWrap}><LockIcon size={20} className={styles.inputIcon} /><input type={showPassword ? "text" : "password"} value={form.password} onChange={e => { upd("password", e.target.value); setErrors(p => ({...p, password:""})); }} placeholder="Create password" className={`${styles.input} ${styles.inputPr} ${errors.password ? styles.inputErr : ""}`} />
+                  <button type="button" className={styles.eyeBtn} onClick={() => setShowPassword(p => !p)}>{showPassword ? <EyeOffIcon size={20}/> : <EyeIcon size={20}/>}</button>
+                </div>
+                {errors.password && <p className={styles.errMsg}>{errors.password}</p>}
+                {form.password && ps.strength > 0 && (
+                  <div className={styles.strengthRow}>
+                    <div className={styles.strengthBar}><div className={`${styles.strengthFill} ${ps.color}`} style={{ width: ps.strength === 1 ? "33%" : ps.strength === 2 ? "66%" : "100%" }} /></div>
+                    <span className={styles.strengthLabel}>{ps.label}</span>
+                  </div>
+                )}
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>Confirm Password *</label>
+                <div className={styles.inputWrap}><LockIcon size={20} className={styles.inputIcon} /><input type={showConfirmPassword ? "text" : "password"} value={form.confirmPassword} onChange={e => { upd("confirmPassword", e.target.value); setErrors(p => ({...p, confirmPassword:""})); }} placeholder="Confirm password" className={`${styles.input} ${styles.inputPr} ${errors.confirmPassword ? styles.inputErr : ""}`} />
+                  <button type="button" className={styles.eyeBtn} onClick={() => setShowConfirmPassword(p => !p)}>{showConfirmPassword ? <EyeOffIcon size={20}/> : <EyeIcon size={20}/>}</button>
+                </div>
+                {errors.confirmPassword && <p className={styles.errMsg}>{errors.confirmPassword}</p>}
+              </div>
+              <button onClick={handleContinueStep1} disabled={isLoading} className={styles.primaryBtn}>{isLoading ? "Processing..." : "Continue"}</button>
+              <div className={styles.signinRow}><span>Already have an account? </span><Link to="/login">Sign in</Link></div>
+            </div>
+          )}
+
+          {/* ─── Step 2 ─── */}
+          {step === 2 && (
+            <div className={styles.form}>
+              <div className={styles.field}>
+                <label className={styles.label}>Company Name <span className={styles.required}>*</span></label>
+                <input type="text" value={form.companyName} onChange={e => upd("companyName", e.target.value)} placeholder="Acme Corp" className={styles.inputPlain} />
+              </div>
+              <div className={styles.twoCol}>
+                <div className={styles.field}>
+                  <label className={styles.label}>Industry <span className={styles.required}>*</span></label>
+                  <select value={form.industry} onChange={e => upd("industry", e.target.value)} className={styles.select}>
+                    <option value="">Select industry</option>
+                    {INDUSTRIES.map(i => <option key={i} value={i}>{i}</option>)}
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label}>Company Size <span className={styles.required}>*</span></label>
+                  <select value={form.companySize} onChange={e => upd("companySize", e.target.value)} className={styles.select}>
+                    <option value="">Select size</option>
+                    {COMPANY_SIZES.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>Website (Optional)</label>
+                <div className={styles.inputWrap}><GlobeIcon size={20} className={styles.inputIcon} /><input type="url" value={form.website} onChange={e => upd("website", e.target.value)} placeholder="https://yourcompany.com" className={styles.input} /></div>
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>Company Description (Optional)</label>
+                <div className={styles.textareaWrap}><FileTextIcon size={20} className={styles.textareaIcon} /><textarea value={form.description} onChange={e => upd("description", e.target.value)} placeholder="Briefly describe your company..." rows={4} className={styles.textarea} /></div>
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>Company Logo (Optional)</label>
+                <label className={styles.uploadArea}>
+                  <UploadIcon size={32} className={styles.uploadIcon} />
+                  <p className={styles.uploadText}>Upload your company logo</p>
+                  <input type="file" accept="image/*" onChange={(e: ChangeEvent<HTMLInputElement>) => upd("logo", e.target.files?.[0] ?? null)} className={styles.fileInput} />
+                  {form.logo && <p className={styles.fileName}>{form.logo.name}</p>}
+                </label>
+              </div>
+              <div className={styles.btnRow}>
+                <button onClick={() => setStep(1)} className={styles.secondaryBtn}><ArrowLeftIcon size={16}/> Back</button>
+                <button onClick={handleFinish} disabled={isLoading} className={styles.primaryBtnFlex}>{isLoading ? "Creating Account..." : "Complete Setup"}</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -35,7 +35,9 @@ export default function CandidateLayout() {
   const unread = notifications.filter(n => !n.isRead).length;
 
   useEffect(() => {
-    const fetchNotifs = () => api.get<Notification[]>(ENDPOINTS.NOTIFICATIONS.LIST).then(setNotifications).catch(() => {});
+    const fetchNotifs = () => api.get<{ items: Notification[] }>(ENDPOINTS.NOTIFICATIONS.LIST)
+      .then(r => setNotifications(r.items ?? []))
+      .catch(() => {});
     fetchNotifs();
     const id = setInterval(fetchNotifs, 60_000);
     return () => clearInterval(id);

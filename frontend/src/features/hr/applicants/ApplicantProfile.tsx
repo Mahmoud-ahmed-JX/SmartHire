@@ -79,7 +79,7 @@ function ScoreBar({ value, label, color = "var(--blue-500)" }: { value: number; 
 }
 
 export default function ApplicantProfile() {
-  const { id: campaignId, applicantId } = useParams<{ id: string; applicantId: string }>();
+  const { id: campaignId, aId: applicantId } = useParams<{ id: string; aId: string }>();
 
   // Source 1: applicants list (basic info + status)
   const { data: listData, loading: l1, error: e1, refetch } = useApiData<{ items: ApplicantDto[] }>(

@@ -166,8 +166,8 @@ using (var scope = app.Services.CreateScope())
         app.Configuration["Admin:Email"]!);
 
     // Seed demo companies, HR users, candidates, campaigns, and applications
-    if (app.Environment.IsDevelopment())
-        await DataSeeder.SeedAsync(db, um);
+    try { await DataSeeder.SeedAsync(db, um); }
+    catch (Exception ex) { Console.WriteLine($"[DataSeeder] Failed: {ex.Message}\n{ex.StackTrace}"); }
 }
 
 // ■■ Middleware pipeline — ORDER MATTERS ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■

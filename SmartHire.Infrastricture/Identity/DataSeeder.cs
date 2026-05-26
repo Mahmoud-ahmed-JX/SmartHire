@@ -22,7 +22,11 @@ public static class DataSeeder
     {
         // Already seeded — skip
         if (await db.Companies.CountAsync(c => c.Name != "SmartHire Platform") >= 3)
+        {
+            Console.WriteLine("[DataSeeder] Data already seeded — skipping.");
             return;
+        }
+        Console.WriteLine("[DataSeeder] Seeding demo data...");
 
         var now = DateTime.UtcNow;
 
@@ -203,6 +207,8 @@ public static class DataSeeder
             await db.JobApplications.AddRangeAsync(applications);
             await db.SaveChangesAsync();
         }
+
+        Console.WriteLine("[DataSeeder] Done — 4 companies, 4 HR users, 8 candidates, 10 campaigns, 14 applications.");
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

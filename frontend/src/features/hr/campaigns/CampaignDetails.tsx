@@ -1,23 +1,93 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeftIcon, EditIcon, UsersIcon, ClockIcon, TrendingUpIcon, FileTextIcon } from "../../../components/Icons";
+import { useState } from "react";
+import { ArrowLeftIcon, UsersIcon, ClockIcon, TrendingUpIcon, FileTextIcon, TrashIcon, BellIcon, FileCheckIcon } from "../../../components/Icons";
 import { useApiData } from "../../../hooks/useApiData";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
 import { ApiError } from "../../../components/ApiStates";
 import { DashboardSkeleton } from "../../../components/LoadingSkeleton";
-import type { HiringCampaign } from "../../../types";
+import type { HiringCampaign, Assessment } from "../../../types";
 import styles from "./CampaignDetails.module.css";
+
+interface LinkForm {
+  assessmentId: string;
+  startDateTime: string;
+  endDateTime: string;
+  attemptsAllowed: string;
+}
+
+const LINK_INITIAL: LinkForm = { assessmentId: "", startDateTime: "", endDateTime: "", attemptsAllowed: "1" };
 
 export default function CampaignDetails() {
   const { id } = useParams<{ id: string }>();
   const { data: c, loading, error, refetch } = useApiData<HiringCampaign>(
     ENDPOINTS.HR.CAMPAIGN(id ?? ""), { enabled: !!id }
   );
-  // Fetch campaign analytics for real applicant count
   const { data: analytics } = useApiData<{
     totalApplicants: number; totalAttempts: number;
     completionRate: number; passRate: number; averageScore: number;
   }>(id ? `/hr/campaigns/${id}/analytics` : "", { enabled: !!id });
+
+  const { data: assessmentsData } = useApiData<Assessment[] | { items: Assessment[] }>(
+    ENDPOINTS.HR.ASSESSMENTS, { enabled: !!id }
+  );
+  const assessments: Assessment[] = Array.isArray(assessmentsData)
+    ? assessmentsData
+    : (assessmentsData as any)?.items ?? [];
+
+  const [linkForm, setLinkForm]   = useState<LinkForm>(LINK_INITIAL);
+  const [linked, setLinked]       = useState(false);
+  const [linkErr, setLinkErr]     = useState("");
+  const [linkMsg, setLinkMsg]     = useState("");
+  const [linking, setLinking]     = useState(false);
+  const [notifying, setNotifying] = useState(false);
+
+  async function handleLink() {
+    if (!linkForm.assessmentId || !linkForm.startDateTime || !linkForm.endDateTime) {
+      setLinkErr("All fields are required"); return;
+    }
+    setLinking(true); setLinkErr(""); setLinkMsg("");
+    try {
+      await api.post(ENDPOINTS.HR.LINK_ASSESSMENT(id!), {
+        assessmentId: linkForm.assessmentId,
+        startDateTime: new Date(linkForm.startDateTime).toISOString(),
+        endDateTime: new Date(linkForm.endDateTime).toISOString(),
+        attemptsAllowed: +linkForm.attemptsAllowed,
+      });
+      setLinked(true);
+      setLinkMsg("Assessment linked successfully.");
+    } catch (e: any) {
+      setLinkErr(e.message ?? "Failed to link assessment");
+    } finally {
+      setLinking(false);
+    }
+  }
+
+  async function handleUnlink() {
+    setLinking(true); setLinkErr(""); setLinkMsg("");
+    try {
+      await api.delete(ENDPOINTS.HR.UNLINK_ASSESSMENT(id!));
+      setLinked(false);
+      setLinkForm(LINK_INITIAL);
+      setLinkMsg("Assessment unlinked.");
+    } catch (e: any) {
+      setLinkErr(e.message ?? "Failed to unlink assessment");
+    } finally {
+      setLinking(false);
+    }
+  }
+
+  async function handleNotify() {
+    setNotifying(true); setLinkErr(""); setLinkMsg("");
+    try {
+      await api.post(ENDPOINTS.HR.NOTIFY_APPLICANTS(id!));
+      setLinkMsg("Applicants notified successfully.");
+    } catch (e: any) {
+      setLinkErr(e.message ?? "Failed to notify applicants");
+    } finally {
+      setNotifying(false);
+    }
+  }
 
   if (loading) return <DashboardSkeleton />;
   if (error)   return <ApiError message={error} onRetry={refetch} />;
@@ -88,6 +158,63 @@ export default function CampaignDetails() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Assessment Link */}
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}><FileCheckIcon size={18} /> Assessment Link</h2>
+        {!linked ? (
+          <div className={styles.linkForm}>
+            <div className={styles.linkFields}>
+              <div className={styles.linkField}>
+                <label className={styles.linkLabel}>Assessment</label>
+                <select className={styles.linkSelect} value={linkForm.assessmentId}
+                  onChange={e => setLinkForm(p => ({ ...p, assessmentId: e.target.value }))}>
+                  <option value="">Select assessment…</option>
+                  {assessments.filter(a => a.status === "Published").map(a => (
+                    <option key={a.id} value={a.id}>{a.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.linkField}>
+                <label className={styles.linkLabel}>Start Date/Time</label>
+                <input type="datetime-local" className={styles.linkInput}
+                  value={linkForm.startDateTime}
+                  onChange={e => setLinkForm(p => ({ ...p, startDateTime: e.target.value }))} />
+              </div>
+              <div className={styles.linkField}>
+                <label className={styles.linkLabel}>End Date/Time</label>
+                <input type="datetime-local" className={styles.linkInput}
+                  value={linkForm.endDateTime}
+                  onChange={e => setLinkForm(p => ({ ...p, endDateTime: e.target.value }))} />
+              </div>
+              <div className={styles.linkField}>
+                <label className={styles.linkLabel}>Attempts Allowed</label>
+                <input type="number" min={1} className={styles.linkInput}
+                  value={linkForm.attemptsAllowed}
+                  onChange={e => setLinkForm(p => ({ ...p, attemptsAllowed: e.target.value }))} />
+              </div>
+            </div>
+            {linkErr && <div className={styles.linkErr}>{linkErr}</div>}
+            {linkMsg && <div className={styles.linkOk}>{linkMsg}</div>}
+            <button onClick={handleLink} disabled={linking} className={styles.linkBtn}>
+              <FileCheckIcon size={14} /> {linking ? "Linking…" : "Link Assessment"}
+            </button>
+          </div>
+        ) : (
+          <div className={styles.linkedState}>
+            {linkMsg && <div className={styles.linkOk}>{linkMsg}</div>}
+            {linkErr && <div className={styles.linkErr}>{linkErr}</div>}
+            <div className={styles.linkedActions}>
+              <button onClick={handleNotify} disabled={notifying} className={styles.notifyBtn}>
+                <BellIcon size={14} /> {notifying ? "Notifying…" : "Notify Applicants"}
+              </button>
+              <button onClick={handleUnlink} disabled={linking} className={styles.unlinkBtn}>
+                <TrashIcon size={14} /> {linking ? "Unlinking…" : "Unlink Assessment"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

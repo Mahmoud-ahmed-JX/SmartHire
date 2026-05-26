@@ -77,6 +77,7 @@ const HRAnalytics        = () => Page(() => import("../features/hr/analytics/HRA
 const BehavioralFlags    = () => Page(() => import("../features/hr/behavioral-flags/BehavioralFlags"));
 const AntiCheatConfig    = () => Page(() => import("../features/hr/anti-cheat/AntiCheatConfig"));
 const NotificationCenter = () => Page(() => import("../features/hr/notifications/NotificationCenter"));
+const HRSettings         = () => Page(() => import("../features/hr/settings/HRSettings"));
 
 // ─── 404 ──────────────────────────────────────────────────────
 
@@ -171,17 +172,18 @@ export const router = createBrowserRouter([
           { path: "campaigns/:id",                    element: <CampaignDetails /> },
           { path: "campaigns/:id/applicants",         element: <ApplicantsPipeline /> },
           { path: "campaigns/:id/applicants/:aId",    element: <ApplicantProfile /> },
-          { path: "campaigns/:id/thresholds",         element: <ThresholdRules /> },
-          { path: "campaigns/:id/shortlist",          element: <RankedShortlist /> },
+          { path: "campaigns/:id/threshold-rules",    element: <ThresholdRules /> },
+          { path: "campaigns/:id/ranked-shortlist",   element: <RankedShortlist /> },
           { path: "campaigns/:id/compare",            element: <CandidateComparison /> },
+          { path: "campaigns/:id/behavioral-flags",   element: <BehavioralFlags /> },
           { path: "assessments",                      element: <AssessmentsList /> },
           { path: "assessments/create",               element: <AssessmentBuilder /> },
           { path: "assessments/:id/edit",             element: <AssessmentBuilder /> },
           { path: "assessments/:id/preview",          element: <AssessmentPreview /> },
           { path: "analytics",                        element: <HRAnalytics /> },
-          { path: "behavioral-flags",                 element: <BehavioralFlags /> },
           { path: "anti-cheat",                       element: <AntiCheatConfig /> },
           { path: "notifications",                    element: <NotificationCenter /> },
+          { path: "settings",                         element: <HRSettings /> },
         ],
       },
     ],

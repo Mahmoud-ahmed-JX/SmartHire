@@ -102,10 +102,10 @@ export default function ApplicantsPipeline() {
                       </div>
                     </td>
                     <td className={styles.td}><span className={`${styles.statusBadge} ${STATUS_STYLE[a.status] ?? ""}`}>{STATUS_LABEL[a.status] ?? a.status}</span></td>
-                    <td className={styles.td}>{a.overallScore > 0 ? `${a.overallScore.toFixed(1)}%` : "—"}</td>
-                    <td className={styles.td}>{a.overallScore > 0 ? `${a.overallScore.toFixed(1)}%` : "—"}</td>
-                    <td className={styles.td}>{a.overallScore > 0 ? `${a.overallScore.toFixed(1)}%` : "—"}</td>
-                    <td className={styles.td}><span className={`${styles.integrityBadge} ${"—" === "Clean" ? styles.intClean : "—" === "Warning" ? styles.intWarning : styles.intFlagged}`}>{"—"}</span></td>
+                    <td className={styles.td}>{a.overallScore != null && a.overallScore > 0 ? `${a.overallScore.toFixed(1)}%` : "—"}</td>
+                    <td className={styles.td}>—</td>
+                    <td className={styles.td}>—</td>
+                    <td className={styles.td}><span className={styles.integrityBadge}>—</span></td>
                     <td className={styles.td}>{new Date(a.submittedAt).toLocaleDateString()}</td>
                     <td className={styles.td}><Link to={`/hr/campaigns/${id}/applicants/${a.applicationId}`} className={styles.viewBtn}>View →</Link></td>
                   </tr>

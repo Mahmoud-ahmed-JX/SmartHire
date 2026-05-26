@@ -12,6 +12,9 @@ interface RankedCandidate {
   finalRank: number;
   candidateFullName: string;
   candidateEmail: string;
+  candidateProfileId: string;
+  jobApplicationId: string;
+  applicationStatus: string;
   finalScore: number;
   overallScore: number;
   technicalScore: number;
@@ -20,6 +23,7 @@ interface RankedCandidate {
   behavioralRiskScore: number;
   recommendationStatus: string;
   integrityStatus: string;
+  generatedAt: string;
 }
 
 const STATUS_CLR: Record<string, string> = {
@@ -109,7 +113,7 @@ export default function RankedShortlist() {
 
       {shortlist.length > 0 && (
         <div className={styles.footer}>
-          <Link to={`/hr/campaigns/${id}/compare?candidateIds=${shortlist.slice(0,3).map(c => c.candidateEmail).join(",")}`} className={styles.compareBtn}>
+          <Link to={`/hr/campaigns/${id}/compare?candidateIds=${shortlist.slice(0,3).map(c => c.candidateProfileId).join(",")}`} className={styles.compareBtn}>
             <UsersIcon size={16} /> Compare Top 3
           </Link>
         </div>

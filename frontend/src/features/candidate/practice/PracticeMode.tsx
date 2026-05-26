@@ -32,15 +32,16 @@ const DIFF_STYLE = {
 
 export default function PracticeMode() {
   const navigate = useNavigate();
-  const history: PracticeHistory[] = (historyData as any)?.items ?? historyData ?? [];
   const { data: assessments = [], loading, error, refetch } = useApiData<PracticeAssessment[]>(ENDPOINTS.CANDIDATE.PRACTICE_LIST);
   const { data: historyData }  = useApiData<{ items: PracticeHistory[]; totalCount: number }>(ENDPOINTS.CANDIDATE.PRACTICE_HISTORY);
+  const history: PracticeHistory[] = historyData?.items ?? [];
 
   if (loading) return <ListSkeleton />;
   if (error)   return <ApiError message={error} onRetry={refetch} />;
 
   const taken = assessments.filter(a => history.some(h => h.assessmentName === a.name));
-  const avgScore = history.length ? Math.round(history.filter(h => h.status === "Submitted").reduce((s, h) => s + h.percentage, 0) / history.filter(h => h.status === "Submitted").length) || 0 : 0;
+  const submitted = history.filter(h => h.status === "Submitted" || h.status === "AutoSubmitted");
+  const avgScore = submitted.length ? Math.round(submitted.reduce((s, h) => s + (h.percentage ?? 0), 0) / submitted.length) : 0;
 
   return (
     <div className={styles.page}>

@@ -84,6 +84,30 @@ const TEMPLATE_PRESETS: Record<string, { name: string; description: string; dura
     sections: [{ id: "tp-sg", name: "Communication",     type: "SoftSkills", weight: 40, questions: [] }, { id: "tp-sh", name: "Teamwork",          type: "SoftSkills", weight: 30, questions: [] }, { id: "tp-si", name: "Problem Handling", type: "SoftSkills", weight: 30, questions: [] }] },
 };
 
+// ─── Helpers ──────────────────────────────────────────────────
+
+const isUUID = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+function mapQTypeToBackend(t: string): string {
+  const m: Record<string, string> = { MCQ: "SingleChoice", Scenario: "Scenario", "Open Ended": "OpenEnded", Coding: "Coding" };
+  return m[t] ?? "SingleChoice";
+}
+
+function mapQTypeFromBackend(t: string): string {
+  const m: Record<string, string> = { SingleChoice: "MCQ", MultipleChoice: "MCQ", OpenEnded: "Open Ended", Scenario: "Scenario", Coding: "Coding" };
+  return m[t] ?? "MCQ";
+}
+
+function tryParseOptions(json: string): string[] {
+  try {
+    const parsed = JSON.parse(json);
+    if (Array.isArray(parsed)) return parsed.map((o: unknown) => typeof o === "string" ? o : (o as { text?: string }).text ?? "");
+  } catch { /* ignore */ }
+  return [];
+}
+
+interface ExtractedDraftDto { id: string; questionText: string; questionType: string; difficulty: string; category: string; suggestedOptionsJson?: string; }
+
 // ─── Component ────────────────────────────────────────────────
 
 export default function AssessmentBuilder() {
@@ -120,6 +144,9 @@ export default function AssessmentBuilder() {
   const [fullExamLoading, setFullExamLoading] = useState(false);
   const [extractedExam, setExtractedExam]     = useState<{ name: string; sections: Section[] } | null>(null);
 
+  // PDF extraction job tracking
+  const [pdfJobId, setPdfJobId]               = useState<string | null>(null);
+
   // New question modal
   const [showNewQ, setShowNewQ]               = useState(false);
   const [newQText, setNewQText]               = useState("");
@@ -147,6 +174,9 @@ export default function AssessmentBuilder() {
 
   // Published
   const [published, setPublished]             = useState(false);
+
+  // Feedback message
+  const [savedMsg, setSavedMsg]               = useState("");
 
   // Draft validation errors
   const [draftErrors, setDraftErrors]         = useState<{ name?: string; description?: string; duration?: string }>({});
@@ -192,27 +222,69 @@ export default function AssessmentBuilder() {
   }, [id, templateKey, isEditMode, isTemplateMode]);
 
   // ── Publish / Save handlers ────────────────────────────────
-  async function handlePublish() {
-    const endpoint   = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_ASSESSMENTS : ENDPOINTS.HR.ASSESSMENTS;
-    const body = {
-      name: assessmentName, description, durationMinutes: duration,
-      difficulty, status: "Published",
-      sections: sections.map((s, i) => ({
-        name: s.name, sectionType: s.type, weightPercentage: s.weight, order: i + 1, durationMinutes: 0,
-        questions: s.questions.map((q, qi) => ({
-          text: q.text, questionType: q.type, difficulty: q.difficulty, scorePoints: q.score, order: qi + 1,
-          options: [],
-        })),
-      })),
-    };
-    try {
-      if (isEditMode && id) {
-        const putUrl = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_ASSESSMENT(id) : ENDPOINTS.HR.ASSESSMENT(id);
-        await api.put(putUrl, body);
-        await api.post(isAdmin ? ENDPOINTS.ADMIN.PUBLISH_PRACTICE(id) : ENDPOINTS.HR.PUBLISH_ASSESSMENT(id));
+
+  async function persistAssessment(publish: boolean) {
+    const assessmentBody = { name: assessmentName, description, durationMinutes: duration, difficulty };
+    let assessmentId: string;
+
+    if (isEditMode && id) {
+      const putUrl = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_ASSESSMENT(id) : ENDPOINTS.HR.ASSESSMENT(id);
+      await api.put(putUrl, assessmentBody);
+      assessmentId = id;
+    } else {
+      const endpoint = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_ASSESSMENTS : ENDPOINTS.HR.ASSESSMENTS;
+      const created = await api.post<{ id: string }>(endpoint, assessmentBody);
+      assessmentId = created.id;
+    }
+
+    // Create / update sections and their questions
+    for (let si = 0; si < sections.length; si++) {
+      const s = sections[si];
+      const sectionBody = { name: s.name, type: s.type, weightPercentage: s.weight, timeLimitMinutes: null, difficulty, orderIndex: si + 1 };
+      let sectionId: string;
+
+      if (isUUID(s.id)) {
+        // Existing section in edit mode — update metadata
+        const sectionUrl = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_SECTION(s.id) : ENDPOINTS.HR.SECTION(s.id);
+        await api.put(sectionUrl, sectionBody);
+        sectionId = s.id;
       } else {
-        await api.post(endpoint, body);
+        // New section — create it
+        const sectionsUrl = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_SECTIONS(assessmentId) : ENDPOINTS.HR.SECTIONS(assessmentId);
+        const created = await api.post<{ id: string }>(sectionsUrl, sectionBody);
+        sectionId = created.id;
       }
+
+      // Create new questions (existing questions already have UUID ids — skip them)
+      for (let qi = 0; qi < s.questions.length; qi++) {
+        const q = s.questions[qi];
+        if (isUUID(q.id)) continue;
+        const questionBody = {
+          text: q.text,
+          type: mapQTypeToBackend(q.type),
+          category: "General",
+          difficulty: q.difficulty,
+          scorePoints: q.score,
+          orderIndex: qi + 1,
+          options: q.type === "MCQ" && q.options
+            ? q.options.filter(o => o.trim()).map((o, i) => ({ text: o, isCorrect: i === q.correctAnswer, orderIndex: i + 1 }))
+            : [],
+        };
+        const questionsUrl = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_QUESTIONS(sectionId) : ENDPOINTS.HR.QUESTIONS(sectionId);
+        await api.post(questionsUrl, questionBody);
+      }
+    }
+
+    if (publish) {
+      const publishUrl = isAdmin ? ENDPOINTS.ADMIN.PUBLISH_PRACTICE(assessmentId) : ENDPOINTS.HR.PUBLISH_ASSESSMENT(assessmentId);
+      await api.post(publishUrl);
+    }
+    return assessmentId;
+  }
+
+  async function handlePublish() {
+    try {
+      await persistAssessment(true);
       setPublished(true);
     } catch (e: any) { setSavedMsg(`Error: ${e.message}`); }
   }
@@ -229,19 +301,8 @@ export default function AssessmentBuilder() {
       return;
     }
     setDraftErrors({});
-
-    const body = {
-      name: assessmentName, description, durationMinutes: duration, difficulty, status: "Draft",
-      sections: sections.map((s, i) => ({ name: s.name, sectionType: s.type, weightPercentage: s.weight, order: i + 1, durationMinutes: 0, questions: [] })),
-    };
     try {
-      const endpoint = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_ASSESSMENTS : ENDPOINTS.HR.ASSESSMENTS;
-      if (isEditMode && id) {
-        const putUrl = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_ASSESSMENT(id) : ENDPOINTS.HR.ASSESSMENT(id);
-        await api.put(putUrl, body);
-      } else {
-        await api.post(endpoint, body);
-      }
+      await persistAssessment(false);
       setSavedMsg("Saved as draft");
       setTimeout(() => navigate(backHref), 1000);
     } catch (e: any) { setSavedMsg(`Error: ${e.message}`); }
@@ -288,17 +349,38 @@ export default function AssessmentBuilder() {
     setShowNewQ(true);
   };
 
-  const handlePDFUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handlePDFUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0]) return;
+    const fd = new FormData();
+    fd.append("file", e.target.files[0]);
     setPdfLoading(true);
-    setTimeout(() => {
-      setExtractedQs([
-        { id: `eq-${Date.now()}-1`, text: "What is the difference between let, const, and var in JavaScript?", type: "MCQ",      score: 10, difficulty: "Easy"   },
-        { id: `eq-${Date.now()}-2`, text: "Explain the concept of closures in JavaScript.",                      type: "Scenario", score: 15, difficulty: "Medium" },
-        { id: `eq-${Date.now()}-3`, text: "How do React Hooks improve functional components?",                   type: "Scenario", score: 15, difficulty: "Medium" },
-      ]);
+    try {
+      const job = await api.upload<{ id: string; status: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      let jobStatus = job.status;
+      let attempts = 0;
+      while (jobStatus !== "Completed" && jobStatus !== "Failed" && attempts < 30) {
+        await new Promise(r => setTimeout(r, 2000));
+        const updated = await api.get<{ id: string; status: string }>(ENDPOINTS.HR.PDF_STATUS(job.id));
+        jobStatus = updated.status;
+        attempts++;
+      }
+      if (jobStatus === "Failed") throw new Error("PDF extraction failed");
+      const drafts = await api.get<ExtractedDraftDto[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
+      setPdfJobId(job.id);
+      setExtractedQs(drafts.map(d => ({
+        id: `eq-${d.id}`,
+        text: d.questionText,
+        type: mapQTypeFromBackend(d.questionType),
+        score: 10,
+        difficulty: d.difficulty,
+        options: d.suggestedOptionsJson ? tryParseOptions(d.suggestedOptionsJson) : undefined,
+      })));
+    } catch (err: any) {
+      setSavedMsg(`PDF error: ${err.message}`);
+      setShowPDFImport(false);
+    } finally {
       setPdfLoading(false);
-    }, 2000);
+    }
   };
 
   const importExtractedQs = () => {
@@ -306,31 +388,48 @@ export default function AssessmentBuilder() {
     const toAdd = extractedQs.filter(q => selectedExtracted.includes(q.id));
     setSections(prev => prev.map(s => s.id === currentSectionId ? { ...s, questions: [...s.questions, ...toAdd] } : s));
     setShowPDFImport(false);
-    setExtractedQs([]); setSelectedExtracted([]); setCurrentSectionId(null);
+    setExtractedQs([]); setSelectedExtracted([]); setCurrentSectionId(null); setPdfJobId(null);
   };
 
-  const handleFullExamUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFullExamUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0]) return;
+    const fd = new FormData();
+    fd.append("file", e.target.files[0]);
     setFullExamLoading(true);
-    setTimeout(() => {
-      setExtractedExam({
-        name: "Frontend Developer Assessment",
-        sections: [
-          { id: `s-${Date.now()}-1`, name: "Technical Skills", type: "technical", weight: 60,
-            questions: [
-              { id: `q-${Date.now()}-1`, text: "What is the difference between let, const, and var?", type: "MCQ",      score: 10, difficulty: "Easy"   },
-              { id: `q-${Date.now()}-2`, text: "Explain closures in JavaScript.",                       type: "Scenario", score: 15, difficulty: "Medium" },
-            ],
-          },
-          { id: `s-${Date.now()}-2`, name: "Soft Skills", type: "soft-skills", weight: 40,
-            questions: [
-              { id: `q-${Date.now()}-3`, text: "Describe a situation where you handled a difficult team member.", type: "Scenario", score: 20, difficulty: "Medium" },
-            ],
-          },
-        ],
-      });
+    try {
+      const job = await api.upload<{ id: string; status: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      let jobStatus = job.status;
+      let attempts = 0;
+      while (jobStatus !== "Completed" && jobStatus !== "Failed" && attempts < 30) {
+        await new Promise(r => setTimeout(r, 2000));
+        const updated = await api.get<{ id: string; status: string }>(ENDPOINTS.HR.PDF_STATUS(job.id));
+        jobStatus = updated.status;
+        attempts++;
+      }
+      if (jobStatus === "Failed") throw new Error("PDF extraction failed");
+      const drafts = await api.get<ExtractedDraftDto[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
+      // Group questions by category to auto-create sections
+      const grouped: Record<string, Question[]> = {};
+      for (const d of drafts) {
+        const cat = d.category || "General";
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push({ id: `eq-${d.id}`, text: d.questionText, type: mapQTypeFromBackend(d.questionType), score: 10, difficulty: d.difficulty, options: d.suggestedOptionsJson ? tryParseOptions(d.suggestedOptionsJson) : undefined });
+      }
+      const cats = Object.keys(grouped);
+      const newSections: Section[] = cats.map((cat, i) => ({
+        id: `s-pdf-${Date.now()}-${i}`,
+        name: cat,
+        type: cat === "SoftSkills" || cat === "Behavioral" ? "SoftSkills" : "Technical",
+        weight: Math.floor(100 / cats.length),
+        questions: grouped[cat],
+      }));
+      setExtractedExam({ name: "Imported Assessment", sections: newSections });
+    } catch (err: any) {
+      setSavedMsg(`PDF error: ${err.message}`);
+      setShowFullExam(false);
+    } finally {
       setFullExamLoading(false);
-    }, 2500);
+    }
   };
 
   const importFullExam = () => {
@@ -416,7 +515,7 @@ export default function AssessmentBuilder() {
           <div className={styles.topBarMain}>
             <div className={styles.topBarLeft}>
               <h1 className={styles.builderTitle}>{pageTitle}{assessmentName ? ` — ${assessmentName}` : ""}</h1>
-              <p className={styles.autoSaved}>{isEditMode ? "Editing existing assessment" : "Auto-saved 2 minutes ago"}</p>
+              <p className={styles.autoSaved}>{savedMsg || (isEditMode ? "Editing existing assessment" : "Create and publish when ready")}</p>
             </div>
             <div className={styles.topBarActions}>
               <button onClick={handleSaveDraft} className={styles.saveDraftBtn}>Save Draft</button>
@@ -449,9 +548,11 @@ export default function AssessmentBuilder() {
           <div className={styles.card}>
             <div className={styles.cardTitleRow}>
               <h2 className={styles.cardTitle}>Basic Information</h2>
-              <button onClick={() => setShowFullExam(true)} className={styles.importExamBtn}>
-                <UploadIcon size={16} /> Import Full Exam
-              </button>
+              {!isAdmin && (
+                <button onClick={() => setShowFullExam(true)} className={styles.importExamBtn}>
+                  <UploadIcon size={16} /> Import Full Exam
+                </button>
+              )}
             </div>
             <div className={styles.form}>
               <div className={styles.field}>
@@ -577,7 +678,7 @@ export default function AssessmentBuilder() {
                     <h3 className={styles.sectionCardTitle}>{s.name}</h3>
                   </div>
                   <div className={styles.sectionCardActions}>
-                    <button onClick={() => openPDFImport(s.id)} className={styles.importPDFBtn}><UploadIcon size={16} /> Import PDF</button>
+                    {!isAdmin && <button onClick={() => openPDFImport(s.id)} className={styles.importPDFBtn}><UploadIcon size={16} /> Import PDF</button>}
                     <button onClick={() => openNewQModal(s.id)} className={styles.createNewQBtn}><PlusIcon size={16} /> Add Question</button>
                   </div>
                 </div>
@@ -688,7 +789,7 @@ export default function AssessmentBuilder() {
               <button onClick={() => setStep(3)} className={styles.backBtn}>Back</button>
               <div className={styles.reviewFooterRight}>
                 <button onClick={handleSaveDraft} className={styles.saveDraftBtn}>Save Draft</button>
-                <button onClick={() => setPublished(true)} disabled={totalQuestions === 0 || sections.some(s => s.questions.length === 0)} className={styles.publishBtn}>Publish Assessment</button>
+                <button onClick={handlePublish} disabled={totalQuestions === 0 || sections.some(s => s.questions.length === 0)} className={styles.publishBtn}>Publish Assessment</button>
               </div>
             </div>
           </div>

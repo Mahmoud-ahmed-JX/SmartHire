@@ -51,7 +51,7 @@ export default function ReadinessScore() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}><h1 className={styles.pageTitle}>Readiness Score</h1><p className={styles.pageSubtitle}>Based on {0} assessment{0 !== 1 ? "s" : ""}</p></div>
+      <div className={styles.pageHeader}><h1 className={styles.pageTitle}>Readiness Score</h1><p className={styles.pageSubtitle}>Last updated: {new Date(data.lastCalculatedAt).toLocaleDateString()}</p></div>
 
       <div className={styles.heroGrid}>
         <div className={styles.gaugeCard}>
@@ -62,17 +62,14 @@ export default function ReadinessScore() {
           </div>
         </div>
 
-        {[] && [].length > 0 && (
-          <div className={styles.card}>
-            <h2 className={styles.cardTitle}>Suggested Next Steps</h2>
-            <div className={styles.nextStepsList}>
-              {[].map((step, i) => (
-                <div key={i} className={styles.nextStep}><div className={styles.nextStepNum}>{i + 1}</div><p className={styles.nextStepText}>{step}</p></div>
-              ))}
-              <Link to="/candidate/practice" className={styles.practiceLink}><BookOpenIcon size={16} /> Start Practice <ArrowRightIcon size={14} /></Link>
-            </div>
+        <div className={styles.card}>
+          <h2 className={styles.cardTitle}>Suggested Next Steps</h2>
+          <div className={styles.nextStepsList}>
+            <Link to="/candidate/skill-gaps"      className={styles.practiceLink}><TargetIcon size={16} /> Review Skill Gaps <ArrowRightIcon size={14} /></Link>
+            <Link to="/candidate/recommendations" className={styles.practiceLink}><TrendingUpIcon size={16} /> Get Recommendations <ArrowRightIcon size={14} /></Link>
+            <Link to="/candidate/practice"        className={styles.practiceLink}><BookOpenIcon size={16} /> Start Practice <ArrowRightIcon size={14} /></Link>
           </div>
-        )}
+        </div>
       </div>
 
       <div className={styles.footerBtns}>

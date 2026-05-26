@@ -306,7 +306,7 @@ export default function TakeAssessment() {
               })}
             </div>
           </div>
-          <div className={styles.panel}><h3 className={styles.panelTitle}>Camera Monitor</h3>// This is already in TakeAssessment.tsx — verify it exists:
+          <div className={styles.panel}><h3 className={styles.panelTitle}>Camera Monitor</h3>
             <FaceMonitor
               onStatus={(s) => {
                 if (s === "camera-denied") {

@@ -42,7 +42,7 @@ export default function CampaignDetails() {
 
       {/* Quick stats */}
       <div className={styles.statsGrid}>
-        <div className={styles.statCard}><div className={`${styles.statIcon} ${styles.iconBlue}`}><UsersIcon size={20} className={styles.iconBlueInner} /></div><div className={styles.statNum}>{(0 as number)}</div><div className={styles.statLabel}>Total Applicants</div></div>
+        <div className={styles.statCard}><div className={`${styles.statIcon} ${styles.iconBlue}`}><UsersIcon size={20} className={styles.iconBlueInner} /></div><div className={styles.statNum}>{analytics?.totalApplicants ?? 0}</div><div className={styles.statLabel}>Total Applicants</div></div>
         <div className={styles.statCard}><div className={`${styles.statIcon} ${styles.iconAmber}`}><ClockIcon size={20} className={styles.iconAmberInner} /></div><div className={styles.statNum}>{new Date(c.applicationDeadline).toLocaleDateString()}</div><div className={styles.statLabel}>Deadline</div></div>
         <div className={styles.statCard}><div className={`${styles.statIcon} ${styles.iconGreen}`}><TrendingUpIcon size={20} className={styles.iconGreenInner} /></div><div className={styles.statNum}>{c.numberOfPositions}</div><div className={styles.statLabel}>Open Positions</div></div>
       </div>

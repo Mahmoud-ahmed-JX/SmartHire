@@ -23,7 +23,7 @@ export default function SkillGapAnalysis() {
   if (error)   return <ApiError message={error} onRetry={refetch} />;
 
   if (gaps.length === 0) {
-    return <div className={styles.page}><div className={styles.pageHeader}><h1 className={styles.pageTitle}>Skill Gap Analysis</h1></div><div style={{padding:64,textAlign:"center",color:"var(--zinc-500)"}}>Complete an assessment to see your skill gaps.</div></div>;
+    return <div className={styles.page}><div className={styles.pageHeader}><h1 className={styles.pageTitle}>Skill Gap Analysis</h1></div><div className={styles.emptyState}>Complete an assessment to see your skill gaps.</div></div>;
   }
 
   const radarData = gaps.map(g => ({ skill: g.skillName.split(" ")[0], current: g.currentScore, target: g.targetScore }));

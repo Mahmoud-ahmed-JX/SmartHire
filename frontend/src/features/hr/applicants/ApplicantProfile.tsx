@@ -50,29 +50,29 @@ interface RankingResultDto {
   integrityStatus: string;       // "Clean"|"Warning"|"Flagged"|"Disqualified"
 }
 
-const RECOMMENDATION_STYLE: Record<string, { label: string; color: string }> = {
-  StrongFit:      { label: "Strong Fit ✓",       color: "#22c55e" },
-  GoodFit:        { label: "Good Fit",            color: "#3b82f6" },
-  ReviewNeeded:   { label: "Review Needed",       color: "#f59e0b" },
-  NotRecommended: { label: "Not Recommended",     color: "#ef4444" },
+const RECOMMENDATION_STYLE: Record<string, { label: string; cls: string }> = {
+  StrongFit:      { label: "Strong Fit ✓",       cls: "recStrongFit"      },
+  GoodFit:        { label: "Good Fit",            cls: "recGoodFit"        },
+  ReviewNeeded:   { label: "Review Needed",       cls: "recReviewNeeded"   },
+  NotRecommended: { label: "Not Recommended",     cls: "recNotRecommended" },
 };
 
-const INTEGRITY_STYLE: Record<string, { label: string; color: string }> = {
-  Clean:        { label: "Clean ✓",       color: "#22c55e" },
-  Warning:      { label: "Warning",       color: "#f59e0b" },
-  Flagged:      { label: "Flagged",       color: "#ef4444" },
-  Disqualified: { label: "Disqualified",  color: "#7f1d1d" },
+const INTEGRITY_STYLE: Record<string, { label: string; cls: string }> = {
+  Clean:        { label: "Clean ✓",       cls: "integrityClean"        },
+  Warning:      { label: "Warning",       cls: "integrityWarning"      },
+  Flagged:      { label: "Flagged",       cls: "integrityFlagged"      },
+  Disqualified: { label: "Disqualified",  cls: "integrityDisqualified" },
 };
 
-function ScoreBar({ value, label, color = "#3b82f6" }: { value: number; label: string; color?: string }) {
+function ScoreBar({ value, label, color = "var(--blue-500)" }: { value: number; label: string; color?: string }) {
   return (
-    <div style={{ marginBottom: "0.75rem" }}>
-      <div style={{ display:"flex", justifyContent:"space-between", fontSize:"var(--text-sm)", marginBottom:"0.25rem" }}>
-        <span style={{ color:"var(--zinc-600)" }}>{label}</span>
-        <span style={{ fontWeight:600 }}>{value.toFixed(1)}%</span>
+    <div className={styles.scoreBarBlock}>
+      <div className={styles.scoreBarHead}>
+        <span className={styles.scoreBarLabel}>{label}</span>
+        <span className={styles.scoreBarPct}>{value.toFixed(1)}%</span>
       </div>
-      <div style={{ height:8, borderRadius:4, background:"var(--zinc-100)", overflow:"hidden" }}>
-        <div style={{ height:"100%", width:`${Math.min(value,100)}%`, borderRadius:4, background:color, transition:"width 0.5s ease" }} />
+      <div className={styles.scoreBarTrack}>
+        <div className={styles.scoreBarFill} style={{ width:`${Math.min(value,100)}%`, ['--bar-color' as string]:color }} />
       </div>
     </div>
   );
@@ -110,7 +110,7 @@ export default function ApplicantProfile() {
             <ArrowLeftIcon size={16} /> Back to Applicants
           </Link>
         </div>
-        <div style={{ padding:"4rem", textAlign:"center", color:"var(--zinc-500)" }}>
+        <div className={styles.notFound}>
           Applicant not found in this campaign.
         </div>
       </div>
@@ -128,8 +128,8 @@ export default function ApplicantProfile() {
   const softSkillsScore = ranking?.softSkillsScore ?? null;
   const skillMatchScore = ranking?.skillMatchScore ?? null;
   const finalScore      = ranking?.finalScore      ?? null;
-  const recommendation  = ranking ? (RECOMMENDATION_STYLE[ranking.recommendationStatus] ?? { label: ranking.recommendationStatus, color: "#71717a" }) : null;
-  const integrity       = ranking ? (INTEGRITY_STYLE[ranking.integrityStatus] ?? { label: ranking.integrityStatus, color: "#71717a" }) : null;
+  const recommendation  = ranking ? (RECOMMENDATION_STYLE[ranking.recommendationStatus] ?? { label: ranking.recommendationStatus, cls: "recDefault" }) : null;
+  const integrity       = ranking ? (INTEGRITY_STYLE[ranking.integrityStatus] ?? { label: ranking.integrityStatus, cls: "integrityDefault" }) : null;
   const finalRank       = ranking?.finalRank ?? applicant.finalRank ?? null;
 
   return (
@@ -171,7 +171,7 @@ export default function ApplicantProfile() {
 
             {/* Recommendation from ranking */}
             {recommendation && (
-              <div style={{ marginTop:"0.5rem", padding:"0.35rem 0.75rem", borderRadius:"var(--radius-full)", background:`${recommendation.color}1a`, color:recommendation.color, fontSize:"var(--text-sm)", fontWeight:600, textAlign:"center" }}>
+              <div className={`${styles.recPill} ${styles[recommendation.cls]}`}>
                 {recommendation.label}
               </div>
             )}
@@ -183,7 +183,7 @@ export default function ApplicantProfile() {
               {finalRank != null && (
                 <div className={styles.scoreRow}>
                   <span className={styles.scoreLabel}>Campaign Rank</span>
-                  <span className={styles.scoreVal} style={{ fontWeight:700, color:"var(--blue-600)" }}>#{finalRank}</span>
+                  <span className={`${styles.scoreVal} ${styles.scoreValRank}`}>#{finalRank}</span>
                 </div>
               )}
               {finalScore != null && (
@@ -199,7 +199,7 @@ export default function ApplicantProfile() {
               {integrity && (
                 <div className={styles.scoreRow}>
                   <span className={styles.scoreLabel}>Integrity</span>
-                  <span className={styles.scoreVal} style={{ color: integrity.color, fontWeight:600 }}>{integrity.label}</span>
+                  <span className={`${styles.scoreVal} ${styles.scoreValBold}`} style={{ color: integrity.color }}>{integrity.label}</span>
                 </div>
               )}
             </div>
@@ -217,7 +217,7 @@ export default function ApplicantProfile() {
               {softSkillsScore != null && <ScoreBar label="Soft Skills Score" value={softSkillsScore} color="#06b6d4" />}
               {skillMatchScore != null && <ScoreBar label="Skill Match"       value={skillMatchScore} color="#22c55e" />}
               {ranking.behavioralRiskScore > 0 && (
-                <div style={{ marginTop:"0.5rem", padding:"0.5rem 0.75rem", borderRadius:"var(--radius-md)", background:"#fef3c7", color:"#92400e", fontSize:"var(--text-sm)" }}>
+                <div className={styles.riskBanner}>
                   ⚠️ Behavioral risk penalty: -{ranking.behavioralRiskScore.toFixed(1)} pts
                 </div>
               )}
@@ -228,7 +228,7 @@ export default function ApplicantProfile() {
               {overallScore != null ? (
                 <ScoreBar label="Overall Score" value={overallScore} />
               ) : (
-                <p style={{ color:"var(--zinc-500)", fontSize:"var(--text-sm)" }}>
+                <p className={styles.muted}>
                   Assessment not completed or ranking not yet generated.
                   Run <strong>Generate Ranking</strong> from the Ranked Shortlist page to populate scores.
                 </p>
@@ -241,11 +241,11 @@ export default function ApplicantProfile() {
             <div className={styles.scoreList}>
               <div className={styles.scoreRow}>
                 <span className={styles.scoreLabel}>Application ID</span>
-                <span className={styles.scoreVal} style={{ fontFamily:"monospace", fontSize:"0.75rem" }}>{applicant.applicationId}</span>
+                <span className={`${styles.scoreVal} ${styles.scoreValMono}`}>{applicant.applicationId}</span>
               </div>
               <div className={styles.scoreRow}>
                 <span className={styles.scoreLabel}>Candidate Profile ID</span>
-                <span className={styles.scoreVal} style={{ fontFamily:"monospace", fontSize:"0.75rem" }}>{applicant.candidateProfileId}</span>
+                <span className={`${styles.scoreVal} ${styles.scoreValMono}`}>{applicant.candidateProfileId}</span>
               </div>
               <div className={styles.scoreRow}>
                 <span className={styles.scoreLabel}>Status</span>

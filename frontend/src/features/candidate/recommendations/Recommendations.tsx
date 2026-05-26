@@ -25,9 +25,9 @@ export default function Recommendations() {
     return (
       <div className={styles.page}>
         <div className={styles.pageHeader}><h1 className={styles.pageTitle}>Recommendations</h1></div>
-        <div style={{padding:64,textAlign:"center",color:"var(--zinc-500)"}}>
-          <p style={{marginBottom:16}}>Complete assessments to receive personalized recommendations.</p>
-          <Link to="/candidate/practice" style={{padding:"8px 20px",background:"var(--blue-600)",color:"#fff",borderRadius:"var(--radius)",textDecoration:"none",fontSize:"var(--text-sm)"}}>Start Practicing</Link>
+        <div className={styles.emptyState}>
+          <p className={styles.emptyText}>Complete assessments to receive personalized recommendations.</p>
+          <Link to="/candidate/practice" className={styles.emptyBtn}>Start Practicing</Link>
         </div>
       </div>
     );

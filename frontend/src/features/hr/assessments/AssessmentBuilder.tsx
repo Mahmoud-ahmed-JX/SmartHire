@@ -29,11 +29,7 @@ interface Section {
 // ─── Spinner ──────────────────────────────────────────────────
 
 const Spinner = () => (
-  <div style={{
-    width: 48, height: 48, border: "4px solid #e4e4e7",
-    borderTopColor: "#2563eb", borderRadius: "50%",
-    animation: "spin 0.7s linear infinite", margin: "0 auto 16px",
-  }} />
+  <div className={styles.spinner} />
 );
 
 // ─── Step indicator ───────────────────────────────────────────
@@ -506,7 +502,6 @@ export default function AssessmentBuilder() {
 
   return (
     <div className={`${styles.builderPage} ${isAdmin ? styles.adminMode : ""}`}>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
 
       {/* ── Top bar ───────────────────────────────────────────── */}
       <div className={styles.topBar}>
@@ -609,7 +604,7 @@ export default function AssessmentBuilder() {
                   <span className={styles.sectionTypeBtnSub}>Frameworks, tools, domain knowledge</span>
                 </button>
                 <button className={styles.sectionTypeBtn} onClick={() => addSection({ name: "Coding Challenge", type: "Technical" })}>
-                  <span className={styles.sectionTypeBtnIcon} style={{ fontFamily: "monospace" }}>&lt;/&gt;</span>
+                  <span className={`${styles.sectionTypeBtnIcon} ${styles.sectionTypeBtnIconMono}`}>&lt;/&gt;</span>
                   <span className={styles.sectionTypeBtnLabel}>Coding Challenge</span>
                   <span className={styles.sectionTypeBtnSub}>Programming problems & algorithms</span>
                 </button>

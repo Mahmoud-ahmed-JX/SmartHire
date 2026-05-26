@@ -2,6 +2,11 @@
 .page{min-height:100vh;background:#0f172a;display:flex;flex-direction:column;color:#fff;}
 .fullscreen{position:fixed;inset:0;z-index:9999;}
 
+/* Full-screen centered states (loading / error / empty) */
+.fullscreenCenter{min-height:100vh;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:var(--text-base);}
+.goBackBtn{padding:8px 20px;background:#3b82f6;color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;}
+.goBackBtn:hover{background:#2563eb;}
+
 /* Warning banners */
 .warningBanner{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 20px;font-size:var(--text-sm);color:#fff;animation:pulse 1s infinite;}
 .warnRed{background:#dc2626;}

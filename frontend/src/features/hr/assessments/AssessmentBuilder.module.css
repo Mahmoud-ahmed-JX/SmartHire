@@ -1,6 +1,10 @@
 /* ── Page ────────────────────────────────────────────────────── */
 .builderPage{min-height:100vh;background:var(--zinc-50);display:flex;flex-direction:column;}
 
+/* ── Spinner ─────────────────────────────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner{width:48px;height:48px;border:4px solid var(--zinc-200);border-top-color:var(--blue-600);border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 16px;}
+
 /* ── Top bar ─────────────────────────────────────────────────── */
 .topBar{background:#fff;border-bottom:1px solid var(--zinc-200);position:sticky;top:0;z-index:10;}
 .topBarInner{padding:16px 32px;}
@@ -215,6 +219,7 @@
 .sectionTypeBtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px;border:1px solid var(--zinc-200);border-radius:var(--radius-xl);background:#fff;cursor:pointer;text-align:center;transition:border-color .15s,background .15s;}
 .sectionTypeBtn:hover{border-color:var(--blue-300);background:var(--blue-50);}
 .sectionTypeBtnIcon{font-size:22px;margin-bottom:4px;}
+.sectionTypeBtnIconMono{font-family:monospace;}
 .sectionTypeBtnLabel{font-size:var(--text-sm);color:var(--zinc-900);font-weight:500;}
 .sectionTypeBtnSub{font-size:var(--text-xs);color:var(--zinc-500);line-height:1.4;}
 

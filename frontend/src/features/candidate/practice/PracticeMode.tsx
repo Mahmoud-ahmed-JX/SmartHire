@@ -56,7 +56,7 @@ export default function PracticeMode() {
       <div className={styles.listCard}>
         <div className={styles.listHeader}><h2 className={styles.listTitle}>Available Practice Assessments</h2></div>
         <div className={styles.testList}>
-          {assessments.length === 0 && <div style={{padding:48,textAlign:"center",color:"var(--zinc-500)"}}>No practice assessments available.</div>}
+          {assessments.length === 0 && <div className={styles.emptyState}>No practice assessments available.</div>}
           {assessments.map(a => {
             const diff = DIFF_STYLE[a.difficulty] ?? DIFF_STYLE.Medium;
             const pastAttempt = history.find(h => h.assessmentName === a.name);

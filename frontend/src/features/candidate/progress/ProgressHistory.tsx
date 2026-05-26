@@ -21,7 +21,7 @@ export default function ProgressHistory() {
   if (error)   return <ApiError message={error} onRetry={refetch} />;
 
   if (history.length === 0) {
-    return <div className={styles.page}><div className={styles.pageHeader}><h1 className={styles.pageTitle}>Progress & History</h1></div><div style={{padding:64,textAlign:"center",color:"var(--zinc-500)"}}>Take assessments to track your progress over time.</div></div>;
+    return <div className={styles.page}><div className={styles.pageHeader}><h1 className={styles.pageTitle}>Progress & History</h1></div><div className={styles.emptyState}>Take assessments to track your progress over time.</div></div>;
   }
 
   const chartData  = history.slice().reverse().map((h, i) => ({ date: new Date(h.recordedAt).toLocaleDateString("en", { month: "short", day: "numeric" }), score: h.overallScore }));

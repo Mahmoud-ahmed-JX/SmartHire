@@ -65,8 +65,8 @@ export default function RankedShortlist() {
         <Link to={`/hr/campaigns/${id}`} className={styles.backLink}><ArrowLeftIcon size={16} /> Back to Campaign</Link>
         <div className={styles.topBarMain}>
           <div><h1 className={styles.pageTitle}>Ranked Shortlist</h1><p className={styles.pageSubtitle}>Candidates ranked by composite score (Overall 50% · Technical 25% · Soft Skills 15% · Skill Match 10%)</p></div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            {genMsg && <span style={{ fontSize: "var(--text-sm)", color: "var(--zinc-600)" }}>{genMsg}</span>}
+          <div className={styles.headerActions}>
+            {genMsg && <span className={styles.genMsg}>{genMsg}</span>}
             <button onClick={handleGenerate} disabled={generating} className={styles.generateBtn}>
               <TrendingUpIcon size={16} /> {generating ? "Generating…" : "Re-generate Ranking"}
             </button>
@@ -75,15 +75,15 @@ export default function RankedShortlist() {
       </div>
 
       {shortlist.length === 0 ? (
-        <div style={{ padding: 64, textAlign: "center", color: "var(--zinc-500)" }}>
+        <div className={styles.emptyState}>
           No ranked results yet. Click "Re-generate Ranking" to score all submitted assessments.
         </div>
       ) : (
         <div className={styles.listCard}>
           {/* Header */}
           <div className={styles.listHeader}>
-            <div className={styles.th} style={{ width: 60 }}>Rank</div>
-            <div className={styles.th} style={{ flex: 1 }}>Candidate</div>
+            <div className={`${styles.th} ${styles.thRank}`}>Rank</div>
+            <div className={`${styles.th} ${styles.thCandidate}`}>Candidate</div>
             <div className={styles.th}>Final Score</div>
             <div className={styles.th}>Overall</div>
             <div className={styles.th}>Technical</div>
@@ -103,7 +103,7 @@ export default function RankedShortlist() {
                   <div className={styles.candidateEmail}>{c.candidateEmail}</div>
                 </div>
               </div>
-              <div className={styles.scoreCell} style={{ color: "#18181b", fontWeight: 500 }}>{c.finalScore.toFixed(1)}%</div>
+              <div className={`${styles.scoreCell} ${styles.scoreCellFinal}`}>{c.finalScore.toFixed(1)}%</div>
               <div className={styles.scoreCell}>{c.overallScore.toFixed(1)}%</div>
               <div className={styles.scoreCell}>{c.technicalScore.toFixed(1)}%</div>
               <div className={styles.scoreCell}>{c.softSkillsScore.toFixed(1)}%</div>

@@ -41,8 +41,8 @@ export default function ReadinessScore() {
     return (
       <div className={styles.page}>
         <div className={styles.pageHeader}><h1 className={styles.pageTitle}>Readiness Score</h1></div>
-        <div style={{ padding: 64, textAlign: "center" }}>
-          <p style={{ color: "var(--zinc-600)", marginBottom: 16 }}>Complete your first assessment to see your readiness score.</p>
+        <div className={styles.emptyState}>
+          <p className={styles.emptyText}>Complete your first assessment to see your readiness score.</p>
           <Link to="/candidate/practice" className={styles.practiceLink}><BookOpenIcon size={16} /> Start Practice Assessment</Link>
         </div>
       </div>

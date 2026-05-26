@@ -49,5 +49,7 @@
 .modalTitle{font-size:var(--text-lg);color:var(--zinc-900);margin-bottom:8px;font-weight:400;}
 .modalText{font-size:var(--text-sm);color:var(--zinc-600);margin-bottom:24px;}
 .modalBtns{display:flex;justify-content:flex-end;gap:12px;}
-.cancelBtn{padding:8px 16px;border:1px solid var(--zinc-300);border-radius:var(--radius);color:var(--zinc-700);background:#fff;font-size:var(--text-sm);}
-.signOutBtn{padding:8px 16px;background:var(--red-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);}
+.cancelBtn{padding:8px 16px;border:1px solid var(--zinc-300);border-radius:var(--radius);color:var(--zinc-700);background:#fff;font-size:var(--text-sm);cursor:pointer;}
+.cancelBtn:hover{background:var(--zinc-50);}
+.signOutBtn{padding:8px 16px;background:var(--red-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;}
+.signOutBtn:hover{background:var(--red-700);}

@@ -109,7 +109,7 @@ export default function CompanySignup() {
                 {errors.password && <p className={styles.errMsg}>{errors.password}</p>}
                 {form.password && ps.strength > 0 && (
                   <div className={styles.strengthRow}>
-                    <div className={styles.strengthBar}><div className={`${styles.strengthFill} ${ps.color}`} style={{ width: ps.strength === 1 ? "33%" : ps.strength === 2 ? "66%" : "100%" }} /></div>
+                    <div className={styles.strengthBar}><div className={`${styles.strengthFill} ${ps.color}`} /></div>
                     <span className={styles.strengthLabel}>{ps.label}</span>
                   </div>
                 )}

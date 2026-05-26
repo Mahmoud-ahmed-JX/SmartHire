@@ -77,7 +77,7 @@ export default function AssessmentPreview() {
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>Assessment Sections</h2>
         {sections.length === 0 ? (
-          <p style={{ color: "var(--zinc-500)", padding: "1rem 0" }}>No sections added yet.</p>
+          <p className={styles.emptySections}>No sections added yet.</p>
         ) : (
           <div className={styles.sectionList}>
             {sections.map((s, i) => (
@@ -115,7 +115,7 @@ export default function AssessmentPreview() {
             <span className={styles.infoValue}>{assessment.status}</span>
           </div>
           {assessment.instructions && (
-            <div style={{ gridColumn: "1 / -1" }}>
+            <div className={styles.infoFullRow}>
               <span className={styles.infoLabel}>Candidate Instructions</span>
               <span className={styles.infoValue}>{assessment.instructions}</span>
             </div>

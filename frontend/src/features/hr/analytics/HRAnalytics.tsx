@@ -83,7 +83,7 @@ export default function HRAnalytics() {
                 </tbody>
               </table>
             </div>
-          ) : <p style={{padding:24,color:"var(--zinc-500)"}}>No campaign data yet.</p>}
+          ) : <p className={styles.empty}>No campaign data yet.</p>}
         </div>
       )}
 

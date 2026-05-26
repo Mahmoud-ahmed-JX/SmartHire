@@ -29,7 +29,7 @@ export default function AdminDashboard() {
             <FileTextIcon size={24} />
             <div>
               <strong>Practice Assessments</strong>
-              <p style={{ fontSize:"0.85rem", color:"var(--zinc-500)", marginTop:"0.25rem" }}>
+              <p className={styles.quickCardDesc}>
                 Create and manage platform-wide practice assessments for candidates.
               </p>
             </div>
@@ -37,8 +37,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div style={{ marginTop:"2rem", padding:"1rem", background:"var(--zinc-50)", borderRadius:"var(--radius-md)", color:"var(--zinc-500)", fontSize:"var(--text-sm)" }}>
-        ℹ️ Additional admin statistics and user management are available via the 
+      <div className={styles.infoNote}>
+        ℹ️ Additional admin statistics and user management are available via the
         <strong> Swagger UI</strong> at <code>http://localhost:5213/swagger</code>.
       </div>
     </div>

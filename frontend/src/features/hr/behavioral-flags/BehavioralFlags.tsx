@@ -127,7 +127,7 @@ export default function BehavioralFlags() {
   return (
     <div className={styles.page}>
       {toast && (
-        <div style={{ position:"fixed", top:80, left:"50%", transform:"translateX(-50%)", background:"var(--green-600)", color:"#fff", padding:"10px 20px", borderRadius:"var(--radius-full)", fontSize:"var(--text-sm)", zIndex:100 }}>
+        <div className={styles.toast}>
           <CheckCircle2Icon size={16} /> {toast}
         </div>
       )}
@@ -144,22 +144,22 @@ export default function BehavioralFlags() {
       </div>
 
       {/* Summary chips */}
-      <div style={{ display:"flex", gap:"0.75rem", marginBottom:"1rem", flexWrap:"wrap" }}>
-        <span style={{ padding:"0.25rem 0.75rem", borderRadius:"var(--radius-full)", background:"var(--zinc-100)", fontSize:"var(--text-sm)" }}>
+      <div className={styles.summaryChips}>
+        <span className={styles.chipTotal}>
           {flags.length} total flags
         </span>
         {severityCounts.High > 0 && (
-          <span style={{ padding:"0.25rem 0.75rem", borderRadius:"var(--radius-full)", background:"#fee2e2", color:"#dc2626", fontSize:"var(--text-sm)" }}>
+          <span className={styles.chipHigh}>
             {severityCounts.High} High
           </span>
         )}
         {severityCounts.Medium > 0 && (
-          <span style={{ padding:"0.25rem 0.75rem", borderRadius:"var(--radius-full)", background:"#fef3c7", color:"#d97706", fontSize:"var(--text-sm)" }}>
+          <span className={styles.chipMedium}>
             {severityCounts.Medium} Medium
           </span>
         )}
         {severityCounts.Low > 0 && (
-          <span style={{ padding:"0.25rem 0.75rem", borderRadius:"var(--radius-full)", background:"#dcfce7", color:"#16a34a", fontSize:"var(--text-sm)" }}>
+          <span className={styles.chipLow}>
             {severityCounts.Low} Low
           </span>
         )}
@@ -172,10 +172,10 @@ export default function BehavioralFlags() {
               <SearchIcon size={20} className={styles.searchIcon} />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search candidates or flag type..." className={styles.searchInput} />
             </div>
-            <div style={{ display:"flex", gap:"0.5rem" }}>
+            <div className={styles.severityBtns}>
               {(["all","High","Medium","Low"] as SeverityFilter[]).map(s => (
                 <button key={s} onClick={() => setSevFilter(s)}
-                  style={{ padding:"0.35rem 0.85rem", borderRadius:"var(--radius-full)", border:"1px solid var(--zinc-200)", background: sevFilter === s ? "var(--blue-600)" : "white", color: sevFilter === s ? "white" : "inherit", cursor:"pointer", fontSize:"var(--text-sm)" }}>
+                  className={`${styles.severityBtn} ${sevFilter === s ? styles.severityBtnActive : ""}`}>
                   {s === "all" ? "All" : s}
                 </button>
               ))}
@@ -183,7 +183,7 @@ export default function BehavioralFlags() {
           </div>
 
           {visible.length === 0 ? (
-            <div style={{ padding:64, textAlign:"center", color:"var(--zinc-500)" }}>
+            <div className={styles.empty}>
               No behavioral flags for this campaign.
             </div>
           ) : (
@@ -212,7 +212,7 @@ export default function BehavioralFlags() {
                 {expanded === f.id && (
                   <div className={styles.flagDetail}>
                     {/* Description contains the actual violation detail written by backend */}
-                    <p style={{ color:"var(--zinc-600)", fontSize:"var(--text-sm)", marginBottom:"0.75rem", lineHeight:1.6 }}>
+                    <p className={styles.flagDescription}>
                       {f.description}
                     </p>
                     <div className={styles.detailGrid}>
@@ -250,7 +250,7 @@ export default function BehavioralFlags() {
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Flag Type Breakdown</h2>
           {breakdown.length === 0 ? (
-            <p style={{ color:"var(--zinc-500)", padding:"2rem 0" }}>No flags to display.</p>
+            <p className={styles.emptyAnalytics}>No flags to display.</p>
           ) : (
             <ResponsiveContainer width="100%" height={Math.max(200, breakdown.length * 50)}>
               <BarChart data={breakdown} layout="vertical">

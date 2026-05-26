@@ -33,3 +33,11 @@
 .cardIndigo:hover .cardLinkIndigo { gap:16px; }
 
 .signin { text-align:center; margin-top:32px; font-size:var(--text-sm); color:var(--zinc-600); }
+.signin a { color:var(--blue-600); }
+.signin a:hover { color:var(--blue-700); }
+@media(max-width:640px){
+  .header { margin-bottom:32px; }
+  .card, .cardIndigo { padding:24px; }
+  .iconWrap { width:56px; height:56px; margin-bottom:16px; }
+  .cardTitle { font-size:var(--text-xl); }
+}

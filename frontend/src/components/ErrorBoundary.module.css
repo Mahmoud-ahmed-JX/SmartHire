@@ -4,7 +4,7 @@
 .title{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;margin-bottom:12px;}
 .desc{font-size:var(--text-base);color:var(--zinc-600);line-height:1.6;margin-bottom:24px;}
 .errorDetail{background:var(--zinc-100);border-radius:var(--radius);padding:12px;margin-bottom:24px;text-align:left;overflow-x:auto;}
-.errorDetail code{font-size:var(--text-xs);color:var(--red-600);font-family:var(--font-mono);}
+.errorDetail code{font-size:var(--text-xs);color:var(--red-600);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;}
 .actions{display:flex;gap:12px;justify-content:center;}
 .homeBtn{padding:10px 20px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;}
 .homeBtn:hover{background:var(--blue-700);}

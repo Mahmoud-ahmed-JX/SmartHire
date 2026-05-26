@@ -98,7 +98,7 @@ export default function AssessmentsList() {
                   {a.status === "Published" && <button onClick={() => handleArchive(a.id)} className={styles.archiveSmBtn}>Archive</button>}
                   <Link to={`/hr/assessments/${a.id}/preview`} className={styles.iconBtn} title="Preview"><EyeIcon /></Link>
                   <Link to={`/hr/assessments/${a.id}/edit`}    className={styles.iconBtn} title="Edit"><EditIcon size={15} /></Link>
-                  <button onClick={() => handleDuplicate(a.id)} className={styles.iconBtn} title="Duplicate" style={{fontSize:14}}>⎘</button>
+                  <button onClick={() => handleDuplicate(a.id)} className={`${styles.iconBtn} ${styles.iconBtnDup}`} title="Duplicate">⎘</button>
                   <button onClick={() => setDelete(a.id)} className={styles.iconBtnDanger} title="Delete"><TrashIcon /></button>
                 </div>
               </div>

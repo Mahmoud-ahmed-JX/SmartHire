@@ -45,7 +45,7 @@ export default function CandidateComparison() {
     return (
       <div className={styles.page}>
         <Link to={`/hr/campaigns/${id}/ranked-shortlist`} className={styles.backLink}><ArrowLeftIcon size={16} /> Back to Shortlist</Link>
-        <div style={{ padding: 64, textAlign: "center", color: "var(--zinc-500)" }}>Select candidates from the ranked shortlist to compare.</div>
+        <div className={styles.emptyState}>Select candidates from the ranked shortlist to compare.</div>
       </div>
     );
   }

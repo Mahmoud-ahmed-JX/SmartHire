@@ -144,7 +144,7 @@ export default function CampaignDetails() {
           {/* Applicant distribution */}
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>Applicant Distribution</h2>
-            <p style={{color:"var(--zinc-500)",padding:"0.5rem 0"}}>View <Link to={`/hr/campaigns/${c.id}/applicants`} style={{color:"var(--blue-600)"}}>Applicants Pipeline</Link> for status breakdown.</p>
+            <p className={styles.distNote}>View <Link to={`/hr/campaigns/${c.id}/applicants`} className={styles.distLink}>Applicants Pipeline</Link> for status breakdown.</p>
           </div>
 
           {/* Quick actions */}

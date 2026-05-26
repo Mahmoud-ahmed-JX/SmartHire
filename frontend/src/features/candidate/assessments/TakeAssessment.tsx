@@ -110,21 +110,15 @@ function FaceMonitor({ onStatus }: { onStatus: (s: FaceStatus) => void }) {
   };
 
   return (
-    <div style={{ position: "relative", borderRadius: 8, overflow: "hidden", background: "#0f172a" }}>
+    <div className={styles.faceMonitor}>
       <video
         ref={videoRef}
         autoPlay
         muted
         playsInline
-        style={{ width: "100%", display: "block", maxHeight: 120, objectFit: "cover" }}
+        className={styles.faceVideo}
       />
-      <div style={{
-        background: COLOR[status],
-        color: "#fff",
-        fontSize: 11,
-        textAlign: "center",
-        padding: "4px 8px",
-      }}>
+      <div className={styles.faceStatus} style={{ background: COLOR[status] }}>
         {LABEL[status]}
       </div>
     </div>
@@ -244,9 +238,9 @@ export default function TakeAssessment() {
   const intBg = integrity === "critical" ? "#dc2626" : integrity === "warning" ? "#d97706" : "#16a34a";
   const q = questions[current];
 
-  if (loading) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0f172a", color: "#fff" }}>Starting assessment…</div>;
-  if (error) return <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#0f172a", color: "#fff", gap: 16 }}><p>⚠ {error}</p><button onClick={() => navigate(-1)} style={{ padding: "8px 20px", background: "#3b82f6", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer" }}>Go Back</button></div>;
-  if (!q) return <div style={{ minHeight: "100vh", background: "#0f172a", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>No questions available.</div>;
+  if (loading) return <div className={styles.fullscreenCenter}>Starting assessment…</div>;
+  if (error) return <div className={styles.fullscreenCenter}><p>⚠ {error}</p><button onClick={() => navigate(-1)} className={styles.goBackBtn}>Go Back</button></div>;
+  if (!q) return <div className={styles.fullscreenCenter}>No questions available.</div>;
 
   const selectedOpts = answers[q.questionId] ?? [];
   const isFlagged = flagged.has(current);

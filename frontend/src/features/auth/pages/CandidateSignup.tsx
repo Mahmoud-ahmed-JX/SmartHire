@@ -113,7 +113,7 @@ export default function CandidateSignup() {
                 <label className={styles.label}>Full Name *</label>
                 <div className={styles.inputWrap}>
                   <UserIcon size={20} className={styles.inputIcon} />
-                  <input type="text" value={form.fullName} onChange={e => { upd("fullName", e.target.value); setErrors(p => ({...p, fullName:""})); }} placeholder="John Smith" className={`${styles.input} ${errors.fullName ? styles.inputErr : ""}`} autoFocus />
+                  <input type="text" value={form.fullName} onChange={e => { upd("fullName", e.target.value); setErrors(p => ({...p, fullName:""})); }} onBlur={() => { if (!form.fullName.trim()) setErrors(p => ({...p, fullName:"Full name is required"})); }} placeholder="John Smith" className={`${styles.input} ${errors.fullName ? styles.inputErr : ""}`} autoFocus />
                 </div>
                 {errors.fullName && <p className={styles.errMsg}>{errors.fullName}</p>}
               </div>
@@ -122,7 +122,7 @@ export default function CandidateSignup() {
                 <label className={styles.label}>Email *</label>
                 <div className={styles.inputWrap}>
                   <MailIcon size={20} className={styles.inputIcon} />
-                  <input type="email" value={form.email} onChange={e => { upd("email", e.target.value); setErrors(p => ({...p, email:""})); }} placeholder="you@example.com" className={`${styles.input} ${errors.email ? styles.inputErr : ""}`} />
+                  <input type="email" value={form.email} onChange={e => { upd("email", e.target.value); setErrors(p => ({...p, email:""})); }} onBlur={() => { if (!form.email.trim()) setErrors(p => ({...p, email:"Email is required"})); else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) setErrors(p => ({...p, email:"Invalid email address"})); }} placeholder="you@example.com" className={`${styles.input} ${errors.email ? styles.inputErr : ""}`} />
                 </div>
                 {errors.email && <p className={styles.errMsg}>{errors.email}</p>}
               </div>
@@ -131,7 +131,7 @@ export default function CandidateSignup() {
                 <label className={styles.label}>Password *</label>
                 <div className={styles.inputWrap}>
                   <LockIcon size={20} className={styles.inputIcon} />
-                  <input type={showPassword ? "text" : "password"} value={form.password} onChange={e => { upd("password", e.target.value); setErrors(p => ({...p, password:""})); }} placeholder="Create password" className={`${styles.input} ${styles.inputPr} ${errors.password ? styles.inputErr : ""}`} />
+                  <input type={showPassword ? "text" : "password"} value={form.password} onChange={e => { upd("password", e.target.value); setErrors(p => ({...p, password:""})); }} onBlur={() => { if (!form.password) setErrors(p => ({...p, password:"Password is required"})); else if (form.password.length < 8) setErrors(p => ({...p, password:"At least 8 characters"})); else if (!/[A-Z]/.test(form.password)) setErrors(p => ({...p, password:"Needs an uppercase letter"})); else if (!/[0-9]/.test(form.password)) setErrors(p => ({...p, password:"Needs a number"})); else if (!/[^A-Za-z0-9]/.test(form.password)) setErrors(p => ({...p, password:"Needs a special character"})); }} placeholder="Create password" className={`${styles.input} ${styles.inputPr} ${errors.password ? styles.inputErr : ""}`} />
                   <button type="button" className={styles.eyeBtn} onClick={() => setShowPassword(p => !p)}>{showPassword ? <EyeOffIcon size={20}/> : <EyeIcon size={20}/>}</button>
                 </div>
                 {errors.password && <p className={styles.errMsg}>{errors.password}</p>}
@@ -147,7 +147,7 @@ export default function CandidateSignup() {
                 <label className={styles.label}>Confirm Password *</label>
                 <div className={styles.inputWrap}>
                   <LockIcon size={20} className={styles.inputIcon} />
-                  <input type={showConfirmPassword ? "text" : "password"} value={form.confirmPassword} onChange={e => { upd("confirmPassword", e.target.value); setErrors(p => ({...p, confirmPassword:""})); }} placeholder="Confirm password" className={`${styles.input} ${styles.inputPr} ${errors.confirmPassword ? styles.inputErr : ""}`} />
+                  <input type={showConfirmPassword ? "text" : "password"} value={form.confirmPassword} onChange={e => { upd("confirmPassword", e.target.value); setErrors(p => ({...p, confirmPassword:""})); }} onBlur={() => { if (form.password !== form.confirmPassword) setErrors(p => ({...p, confirmPassword:"Passwords do not match"})); }} placeholder="Confirm password" className={`${styles.input} ${styles.inputPr} ${errors.confirmPassword ? styles.inputErr : ""}`} />
                   <button type="button" className={styles.eyeBtn} onClick={() => setShowConfirmPassword(p => !p)}>{showConfirmPassword ? <EyeOffIcon size={20}/> : <EyeIcon size={20}/>}</button>
                 </div>
                 {errors.confirmPassword && <p className={styles.errMsg}>{errors.confirmPassword}</p>}

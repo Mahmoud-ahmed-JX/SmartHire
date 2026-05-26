@@ -46,3 +46,6 @@
 .draftBtn:hover{background:var(--zinc-50);}
 .publishBtn{padding:9px 16px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;}
 .publishBtn:hover{background:var(--blue-700);}
+
+.publishedBanner{padding:12px 16px;background:var(--amber-50,#fffbeb);border:1px solid var(--amber-200,#fde68a);border-radius:var(--radius);color:var(--amber-700,#b45309);font-size:var(--text-sm);margin-bottom:4px;}
+.inputErr{border-color:var(--red-500) !important;}

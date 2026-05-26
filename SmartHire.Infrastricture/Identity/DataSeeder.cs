@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SmartHire.Domain.Entities.Assessments;
+using SmartHire.Domain.Entities.Behavioral;
 using SmartHire.Domain.Entities.Candidate;
 using SmartHire.Domain.Entities.Companies;
+using SmartHire.Domain.Entities.Filtering;
 using SmartHire.Domain.Entities.Hiring;
 using SmartHire.Domain.Entities.Identity;
 using SmartHire.Domain.Enums;
@@ -308,5 +310,235 @@ public static class DataSeeder
                          .ToList(),
         };
         return campaign;
+    }
+
+    // ── Exam data: attempts, answers, results, behavioral flags, rankings ─────
+    public static async Task SeedExamDataAsync(SmartHireDbContext db)
+    {
+        if (await db.AssessmentAttempts.AnyAsync())
+        {
+            Console.WriteLine("[DataSeeder] Exam data already seeded — skipping.");
+            return;
+        }
+        Console.WriteLine("[DataSeeder] Seeding exam data...");
+
+        var now = DateTime.UtcNow;
+        var rng = new Random(42);
+
+        // Load campaigns that have assessment links with full question data
+        var links = await db.CampaignAssessments
+            .Include(ca => ca.Assessment)
+                .ThenInclude(a => a.Sections)
+                    .ThenInclude(s => s.AssessmentQuestions)
+                        .ThenInclude(aq => aq.Question)
+                            .ThenInclude(q => q.Options)
+            .ToListAsync();
+
+        if (!links.Any()) { Console.WriteLine("[DataSeeder] No campaign-assessment links found — skipping exam data."); return; }
+
+        var linkedCampaignIds = links.Select(l => l.CampaignId).ToHashSet();
+
+        var applications = await db.JobApplications
+            .Where(a => linkedCampaignIds.Contains(a.CampaignId))
+            .ToListAsync();
+
+        if (!applications.Any()) { Console.WriteLine("[DataSeeder] No applications found for assessed campaigns — skipping exam data."); return; }
+
+        // Score profiles: (percentage, passed, integrity, tabSwitches, focusLoss)
+        var profiles = new[]
+        {
+            (pct: 93, pass: true,  integ: IntegrityStatus.Clean,        tabs: 0,  focus: 1),
+            (pct: 87, pass: true,  integ: IntegrityStatus.Clean,        tabs: 1,  focus: 2),
+            (pct: 76, pass: true,  integ: IntegrityStatus.Warning,      tabs: 3,  focus: 5),
+            (pct: 71, pass: true,  integ: IntegrityStatus.Clean,        tabs: 0,  focus: 1),
+            (pct: 68, pass: true,  integ: IntegrityStatus.Warning,      tabs: 2,  focus: 4),
+            (pct: 44, pass: false, integ: IntegrityStatus.Warning,      tabs: 5,  focus: 7),
+            (pct: 31, pass: false, integ: IntegrityStatus.Flagged,      tabs: 9,  focus: 11),
+            (pct: 22, pass: false, integ: IntegrityStatus.Flagged,      tabs: 14, focus: 16),
+            (pct: 0,  pass: false, integ: IntegrityStatus.Clean,        tabs: 0,  focus: 0),  // in-progress
+        };
+
+        var attempts       = new List<AssessmentAttempt>();
+        var answers        = new List<AssessmentAnswer>();
+        var results        = new List<AssessmentResult>();
+        var behaviorEvents = new List<AssessmentBehaviorEvent>();
+        var flags          = new List<BehavioralFlag>();
+        var rankings       = new List<CandidateRankingResult>();
+        var readiness      = new List<CandidateReadinessScore>();
+
+        int pi = 0;
+
+        foreach (var app in applications)
+        {
+            var link       = links.FirstOrDefault(l => l.CampaignId == app.CampaignId);
+            if (link == null) continue;
+
+            var assessment = link.Assessment;
+            var questions  = assessment.Sections
+                .SelectMany(s => s.AssessmentQuestions)
+                .OrderBy(aq => aq.OrderIndex)
+                .ToList();
+            if (!questions.Any()) continue;
+
+            var p         = profiles[pi % profiles.Length]; pi++;
+            bool inProg   = p.pct == 0;
+            var startedAt = now.AddDays(-rng.Next(2, 35));
+            var attemptId = Guid.NewGuid();
+            int maxScore  = questions.Sum(q => q.Question.ScorePoints);
+            int earnedScore = inProg ? 0 : (int)Math.Round(maxScore * p.pct / 100.0);
+
+            var attempt = new AssessmentAttempt
+            {
+                Id = attemptId,
+                AssessmentId = assessment.Id,
+                CampaignId = app.CampaignId,
+                JobApplicationId = app.Id,
+                CandidateProfileId = app.CandidateProfileId,
+                Mode = AttemptMode.Real,
+                Status = inProg ? AttemptStatus.InProgress : AttemptStatus.Submitted,
+                StartedAt = startedAt,
+                SubmittedAt = inProg ? null : startedAt.AddMinutes(assessment.DurationMinutes * 0.75),
+                ExpiresAt = startedAt.AddMinutes(assessment.DurationMinutes),
+                TotalScore = earnedScore,
+                TechnicalScore = inProg ? 0 : (int)Math.Round(earnedScore * 0.6m),
+                SoftSkillsScore = inProg ? 0 : (int)Math.Round(earnedScore * 0.4m),
+                Percentage = p.pct,
+                PassedThreshold = p.pass,
+                IntegrityStatus = inProg ? IntegrityStatus.Clean : p.integ,
+                TabSwitchCount = inProg ? 0 : p.tabs,
+                FocusLossCount = inProg ? 0 : p.focus,
+                CreatedAt = startedAt,
+            };
+            attempts.Add(attempt);
+
+            if (!inProg)
+            {
+                // Answers
+                int correctCount = (int)Math.Round(questions.Count * p.pct / 100.0);
+                for (int i = 0; i < questions.Count; i++)
+                {
+                    var aq        = questions[i];
+                    bool correct  = i < correctCount;
+                    var chosenOpt = correct
+                        ? aq.Question.Options.FirstOrDefault(o => o.IsCorrect)
+                        : aq.Question.Options.FirstOrDefault(o => !o.IsCorrect)
+                          ?? aq.Question.Options.FirstOrDefault();
+                    if (chosenOpt == null) continue;
+
+                    answers.Add(new AssessmentAnswer
+                    {
+                        Id = Guid.NewGuid(),
+                        AttemptId = attemptId,
+                        QuestionId = aq.QuestionId,
+                        SelectedOptionId = chosenOpt.Id,
+                        IsCorrect = correct,
+                        ScoreAwarded = correct ? aq.Question.ScorePoints : 0,
+                        TimeSpentSeconds = rng.Next(20, 150),
+                        AnsweredAt = startedAt.AddMinutes(i * 2.5),
+                        CreatedAt = startedAt,
+                    });
+                }
+
+                // Result
+                var rec = p.pct >= 85 ? RecommendationStatus.StrongFit
+                        : p.pct >= 70 ? RecommendationStatus.GoodFit
+                        : p.pct >= 50 ? RecommendationStatus.ReviewNeeded
+                        : RecommendationStatus.NotRecommended;
+
+                results.Add(new AssessmentResult
+                {
+                    Id = Guid.NewGuid(),
+                    AttemptId = attemptId,
+                    OverallScore = p.pct,
+                    TechnicalScore = Math.Clamp(p.pct + rng.Next(-8, 12), 0, 100),
+                    SoftSkillsScore = Math.Clamp(p.pct + rng.Next(-5, 15), 0, 100),
+                    PassedThreshold = p.pass,
+                    RecommendationStatus = rec,
+                    CreatedAt = startedAt.AddMinutes(assessment.DurationMinutes * 0.8),
+                });
+
+                // Behavioral events
+                for (int t = 0; t < Math.Min(p.tabs, 6); t++)
+                    behaviorEvents.Add(new AssessmentBehaviorEvent { Id = Guid.NewGuid(), AttemptId = attemptId, EventType = BehaviorEventType.TabSwitch, OccurredAt = startedAt.AddMinutes(rng.Next(3, 55)), Severity = SeverityLevel.Medium, CreatedAt = startedAt });
+
+                for (int f = 0; f < Math.Min(p.focus, 4); f++)
+                    behaviorEvents.Add(new AssessmentBehaviorEvent { Id = Guid.NewGuid(), AttemptId = attemptId, EventType = BehaviorEventType.FocusLoss, OccurredAt = startedAt.AddMinutes(rng.Next(3, 55)), Severity = SeverityLevel.Low, CreatedAt = startedAt });
+
+                if (p.integ == IntegrityStatus.Flagged)
+                    behaviorEvents.Add(new AssessmentBehaviorEvent { Id = Guid.NewGuid(), AttemptId = attemptId, EventType = BehaviorEventType.SuspiciousActivity, OccurredAt = startedAt.AddMinutes(rng.Next(10, 40)), Severity = SeverityLevel.High, CreatedAt = startedAt });
+
+                // Behavioral flags
+                if (p.integ is IntegrityStatus.Warning or IntegrityStatus.Flagged)
+                    flags.Add(new BehavioralFlag
+                    {
+                        Id = Guid.NewGuid(),
+                        AttemptId = attemptId,
+                        CandidateProfileId = app.CandidateProfileId,
+                        CampaignId = app.CampaignId,
+                        FlagType = p.integ == IntegrityStatus.Flagged ? "MultipleSuspiciousActivities" : "FrequentTabSwitching",
+                        Severity = p.integ == IntegrityStatus.Flagged ? SeverityLevel.High : SeverityLevel.Medium,
+                        Description = p.integ == IntegrityStatus.Flagged
+                            ? $"Candidate had {p.tabs} tab switches and {p.focus} focus-loss events — possible external assistance."
+                            : $"Frequent tab switching detected ({p.tabs} times) during the assessment window.",
+                        IsResolved = p.pass,
+                        CreatedAt = startedAt,
+                    });
+
+                // Ranking result
+                decimal risk = Math.Min(p.tabs * 4 + p.focus * 2, 50);
+                decimal skillMatch = rng.Next(60, 96);
+                decimal final = p.pct * 0.55m + skillMatch * 0.25m + (100 - risk) * 0.20m;
+                rankings.Add(new CandidateRankingResult
+                {
+                    Id = Guid.NewGuid(),
+                    CampaignId = app.CampaignId,
+                    JobApplicationId = app.Id,
+                    CandidateProfileId = app.CandidateProfileId,
+                    OverallScore = p.pct,
+                    TechnicalScore = Math.Clamp(p.pct + rng.Next(-8, 12), 0, 100),
+                    SoftSkillsScore = Math.Clamp(p.pct + rng.Next(-5, 15), 0, 100),
+                    SkillMatchScore = skillMatch,
+                    BehavioralRiskScore = risk,
+                    FinalScore = Math.Round(final, 1),
+                    FinalRank = pi,
+                    IntegrityStatus = p.integ,
+                    RecommendationStatus = rec,
+                    GeneratedAt = startedAt.AddHours(1),
+                    CreatedAt = startedAt.AddHours(1),
+                });
+            }
+        }
+
+        // Candidate readiness scores for all candidates who took exams
+        var candidateIds = attempts.Select(a => a.CandidateProfileId).Distinct().ToList();
+        foreach (var cid in candidateIds)
+        {
+            var candidateAttempts = attempts.Where(a => a.CandidateProfileId == cid && a.Status == AttemptStatus.Submitted).ToList();
+            if (!candidateAttempts.Any()) continue;
+            decimal avgPct = (decimal)candidateAttempts.Average(a => (double)a.Percentage);
+            readiness.Add(new CandidateReadinessScore
+            {
+                Id = Guid.NewGuid(),
+                CandidateProfileId = cid,
+                TargetRole = "Software Engineer",
+                OverallReadinessPercentage = Math.Round(avgPct, 1),
+                TechnicalReadiness = Math.Clamp(Math.Round(avgPct + rng.Next(-10, 10), 1), 0, 100),
+                SoftSkillsReadiness = Math.Clamp(Math.Round(avgPct + rng.Next(-5, 15), 1), 0, 100),
+                ConsistencyScore = Math.Clamp(Math.Round(avgPct - rng.Next(0, 15), 1), 0, 100),
+                CompletionScore = Math.Clamp(Math.Round(avgPct + rng.Next(0, 10), 1), 0, 100),
+                LastCalculatedAt = now,
+                CreatedAt = now,
+            });
+        }
+
+        if (attempts.Any())       { await db.AssessmentAttempts.AddRangeAsync(attempts);             await db.SaveChangesAsync(); }
+        if (answers.Any())        { await db.AssessmentAnswers.AddRangeAsync(answers);               await db.SaveChangesAsync(); }
+        if (results.Any())        { await db.AssessmentResults.AddRangeAsync(results);               await db.SaveChangesAsync(); }
+        if (behaviorEvents.Any()) { await db.BehaviorEvents.AddRangeAsync(behaviorEvents);           await db.SaveChangesAsync(); }
+        if (flags.Any())          { await db.BehavioralFlags.AddRangeAsync(flags);                   await db.SaveChangesAsync(); }
+        if (rankings.Any())       { await db.CandidateRankingResults.AddRangeAsync(rankings);        await db.SaveChangesAsync(); }
+        if (readiness.Any())      { await db.CandidateReadinessScores.AddRangeAsync(readiness);      await db.SaveChangesAsync(); }
+
+        Console.WriteLine($"[DataSeeder] Exam data done — {attempts.Count} attempts, {results.Count} results, {flags.Count} behavioral flags, {rankings.Count} rankings.");
     }
 }

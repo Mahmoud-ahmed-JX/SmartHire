@@ -168,6 +168,10 @@ using (var scope = app.Services.CreateScope())
     // Seed demo companies, HR users, candidates, campaigns, and applications
     try { await DataSeeder.SeedAsync(db, um); }
     catch (Exception ex) { Console.WriteLine($"[DataSeeder] Failed: {ex.Message}\n{ex.StackTrace}"); }
+
+    // Seed exam attempts, results, behavioral flags, rankings
+    try { await DataSeeder.SeedExamDataAsync(db); }
+    catch (Exception ex) { Console.WriteLine($"[DataSeeder:Exam] Failed: {ex.Message}\n{ex.StackTrace}"); }
 }
 
 // ■■ Middleware pipeline — ORDER MATTERS ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■

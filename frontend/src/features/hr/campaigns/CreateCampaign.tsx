@@ -59,6 +59,23 @@ export default function CreateCampaign() {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<unknown>(null);
 
+  const isPublished = existing?.status === "Published";
+
+  function blurCheck(key: keyof FormData) {
+    switch (key) {
+      case "title":        if (!form.title.trim())             setErrors(p => ({...p, title: "Job title is required"})); break;
+      case "location":     if (!form.location.trim())          setErrors(p => ({...p, location: "Location is required"})); break;
+      case "description":  if (!form.description.trim())       setErrors(p => ({...p, description: "Job description is required"})); break;
+      case "applicationDeadline":
+        if (!form.applicationDeadline) setErrors(p => ({...p, applicationDeadline: "Application deadline is required"}));
+        else if (new Date(form.applicationDeadline) <= new Date()) setErrors(p => ({...p, applicationDeadline: "Deadline must be a future date"}));
+        break;
+      case "numberOfPositions":
+        if (!form.numberOfPositions || +form.numberOfPositions < 1) setErrors(p => ({...p, numberOfPositions: "At least 1 position required"}));
+        break;
+    }
+  }
+
   useEffect(() => {
     if (existing) {
       setForm({
@@ -163,7 +180,7 @@ export default function CreateCampaign() {
           <h2 className={styles.stepTitle}>Basic Information</h2>
           <div className={styles.field}>
             <label className={styles.label}>Job Title *</label>
-            <input className={styles.input} value={form.title} onChange={e => set("title", e.target.value)} placeholder="e.g. Senior Frontend Developer" />
+            <input className={`${styles.input} ${errors.title ? styles.inputErr : ""}`} value={form.title} onChange={e => set("title", e.target.value)} onBlur={() => blurCheck("title")} placeholder="e.g. Senior Frontend Developer" />
             <FieldError msg={errors.title} />
           </div>
           <div className={styles.fieldRow}>
@@ -189,7 +206,7 @@ export default function CreateCampaign() {
             </div>
             <div className={styles.field}>
               <label className={styles.label}>Location *</label>
-              <input className={styles.input} value={form.location} onChange={e => set("location", e.target.value)} placeholder="City, Country or Remote" />
+              <input className={`${styles.input} ${errors.location ? styles.inputErr : ""}`} value={form.location} onChange={e => set("location", e.target.value)} onBlur={() => blurCheck("location")} placeholder="City, Country or Remote" />
               <FieldError msg={errors.location} />
             </div>
           </div>
@@ -211,7 +228,7 @@ export default function CreateCampaign() {
           <h2 className={styles.stepTitle}>Job Details</h2>
           <div className={styles.field}>
             <label className={styles.label}>Job Description *</label>
-            <textarea rows={6} className={styles.textarea} value={form.description} onChange={e => set("description", e.target.value)} placeholder="Describe the role, team, and company…" />
+            <textarea rows={6} className={`${styles.textarea} ${errors.description ? styles.inputErr : ""}`} value={form.description} onChange={e => set("description", e.target.value)} onBlur={() => blurCheck("description")} placeholder="Describe the role, team, and company…" />
             <FieldError msg={errors.description} />
           </div>
           <div className={styles.field}>
@@ -255,12 +272,12 @@ export default function CreateCampaign() {
           <div className={styles.fieldRow}>
             <div className={styles.field}>
               <label className={styles.label}>Application Deadline *</label>
-              <input type="date" className={styles.input} value={form.applicationDeadline} onChange={e => set("applicationDeadline", e.target.value)} />
+              <input type="date" className={`${styles.input} ${errors.applicationDeadline ? styles.inputErr : ""}`} value={form.applicationDeadline} onChange={e => set("applicationDeadline", e.target.value)} onBlur={() => blurCheck("applicationDeadline")} />
               <FieldError msg={errors.applicationDeadline} />
             </div>
             <div className={styles.field}>
               <label className={styles.label}>Number of Positions *</label>
-              <input type="number" className={styles.input} min={1} value={form.numberOfPositions} onChange={e => set("numberOfPositions", e.target.value)} />
+              <input type="number" className={`${styles.input} ${errors.numberOfPositions ? styles.inputErr : ""}`} min={1} value={form.numberOfPositions} onChange={e => set("numberOfPositions", e.target.value)} onBlur={() => blurCheck("numberOfPositions")} />
               <FieldError msg={errors.numberOfPositions} />
             </div>
           </div>
@@ -290,6 +307,12 @@ export default function CreateCampaign() {
         <h1 className={styles.pageTitle}>{isEdit ? "Edit Campaign" : "Create Campaign"}</h1>
       </div>
 
+      {isPublished && (
+        <div className={styles.publishedBanner}>
+          <strong>This campaign is published.</strong> Published campaigns cannot be edited. Close the campaign first from the campaigns list, then you can make changes.
+        </div>
+      )}
+
       {/* Steps */}
       <div className={styles.steps}>
         {STEPS.map(s => (
@@ -312,8 +335,8 @@ export default function CreateCampaign() {
             ? <button onClick={() => { if (validateStep(step)) setStep(s => s + 1); }} className={styles.nextBtn}>Continue →</button>
             : (
               <div className={styles.finalBtns}>
-                <button onClick={() => handleSave(false)} disabled={saving} className={styles.draftBtn}>{saving ? "Saving…" : "Save as Draft"}</button>
-                <button onClick={() => handleSave(true)}  disabled={saving} className={styles.publishBtn}>{saving ? "Publishing…" : "Publish Campaign"}</button>
+                <button onClick={() => handleSave(false)} disabled={saving || isPublished} className={styles.draftBtn}>{saving ? "Saving…" : "Save as Draft"}</button>
+                <button onClick={() => handleSave(true)}  disabled={saving || isPublished} className={styles.publishBtn}>{saving ? "Publishing…" : "Publish Campaign"}</button>
               </div>
             )}
         </div>

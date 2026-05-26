@@ -1,0 +1,13 @@
+@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
+.shimmer{background:linear-gradient(90deg,var(--zinc-200) 25%,var(--zinc-100) 50%,var(--zinc-200) 75%);background-size:800px 100%;animation:shimmer 1.4s infinite linear;border-radius:var(--radius);}
+.line{height:14px;width:100%;margin-bottom:10px;}
+.lineShort{width:60%;}
+.lineMedium{width:80%;}
+.card{height:120px;width:100%;border-radius:var(--radius-xl);}
+.circle{border-radius:50%;}
+.statCard{height:100px;border-radius:var(--radius-xl);}
+.tableRow{height:52px;border-radius:var(--radius);margin-bottom:8px;}
+.page{padding:32px;display:flex;flex-direction:column;gap:24px;}
+.statsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;}
+@media(max-width:1024px){.statsGrid{grid-template-columns:repeat(2,1fr);}}
+.cardsList{display:flex;flex-direction:column;gap:12px;}

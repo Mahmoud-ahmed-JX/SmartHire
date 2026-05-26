@@ -1,0 +1,24 @@
+.layout{display:flex;min-height:100vh;background:var(--zinc-50);}
+.mobileHeader{display:none;position:fixed;top:0;left:0;right:0;height:56px;background:#1e293b;z-index:40;padding:0 16px;align-items:center;gap:12px;}
+@media(max-width:1024px){.mobileHeader{display:flex;}}
+.menuBtn{background:none;border:none;color:#94a3b8;cursor:pointer;display:flex;padding:4px;}
+.brand{display:flex;align-items:center;gap:8px;}
+.brandIcon{color:#f59e0b;}
+.brandName{font-size:var(--text-base);color:#f1f5f9;}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:none;}
+@media(max-width:1024px){.overlay{display:block;}}
+.sidebar{width:240px;background:#1e293b;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:30;transition:transform .2s;}
+@media(max-width:1024px){.sidebar{transform:translateX(-100%);top:56px;}.sidebarOpen{transform:translateX(0);}}
+.sidebarHeader{padding:20px;border-bottom:1px solid #334155;display:flex;align-items:center;gap:10px;}
+.sidebarIcon{color:#f59e0b;}
+.sidebarTitle{font-size:var(--text-base);color:#f1f5f9;}
+.sidebarSub{font-size:var(--text-xs);color:#64748b;}
+.nav{flex:1;padding:12px;display:flex;flex-direction:column;gap:4px;}
+.navItem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius);color:#94a3b8;text-decoration:none;font-size:var(--text-sm);transition:background .1s,color .1s;}
+.navItem:hover{background:#334155;color:#e2e8f0;}
+.navItemActive{background:#f59e0b;color:#1e293b;}
+.navItemActive:hover{background:#d97706;color:#1e293b;}
+.signOutBtn{display:flex;align-items:center;gap:10px;padding:16px 20px;color:#64748b;background:none;border:none;cursor:pointer;font-size:var(--text-sm);border-top:1px solid #334155;}
+.signOutBtn:hover{color:#94a3b8;}
+.content{flex:1;margin-left:240px;padding-top:0;}
+@media(max-width:1024px){.content{margin-left:0;padding-top:56px;}}

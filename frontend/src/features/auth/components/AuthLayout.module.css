@@ -1,0 +1,112 @@
+.page {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── Left branding panel ─────────────────────────────── */
+.brand {
+  display: none;
+  flex: 1;
+  background: var(--color-sidebar-bg);
+  padding: 60px 56px;
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .brand { display: flex; }
+}
+
+.brandContent { max-width: 400px; }
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 48px;
+}
+
+.logoMark {
+  width: 36px;
+  height: 36px;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.logoText {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: #fff;
+}
+
+.brandHeading {
+  font-size: 32px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.25;
+  margin-bottom: 16px;
+}
+
+.brandSub {
+  font-size: var(--text-sm);
+  color: var(--color-sidebar-text);
+  line-height: 1.7;
+  margin-bottom: 36px;
+}
+
+.features { display: flex; flex-direction: column; gap: 10px; }
+
+.featureItem {
+  font-size: var(--text-sm);
+  color: var(--color-sidebar-text);
+}
+
+/* ── Right form panel ────────────────────────────────── */
+.formPanel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  overflow-y: auto;
+  background: var(--color-bg);
+}
+
+.formCard {
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-bg-white);
+  border-radius: var(--radius-xl);
+  padding: 40px;
+  box-shadow: var(--shadow-lg);
+}
+
+.backHome {
+  display: inline-block;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  margin-bottom: 24px;
+  text-decoration: none;
+}
+.backHome:hover { color: var(--color-primary); text-decoration: none; }
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: 28px;
+  line-height: 1.6;
+}
+
+.formBody { display: flex; flex-direction: column; gap: 16px; }

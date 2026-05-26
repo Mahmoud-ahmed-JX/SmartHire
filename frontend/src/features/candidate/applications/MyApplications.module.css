@@ -1,0 +1,46 @@
+.page{padding:32px;display:flex;flex-direction:column;gap:24px;}
+@media(max-width:640px){.page{padding:16px;gap:16px;}}
+.pageHeader{}.pageTitle{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;}.pageSubtitle{color:var(--zinc-600);margin-top:4px;}
+.statsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+@media(max-width:768px){.statsGrid{grid-template-columns:repeat(2,1fr);}}
+.statCard{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.statNum{font-size:30px;color:var(--zinc-900);margin-bottom:4px;font-weight:400;}
+.numAmber{color:var(--amber-600);} .numGreen{color:var(--green-600);} .numPurple{color:var(--purple-600);}
+.statLabel{font-size:var(--text-sm);color:var(--zinc-600);}
+.appsList{display:flex;flex-direction:column;gap:16px;}
+.appCard{background:#fff;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);overflow:hidden;}
+.appHeader{padding:24px;border-bottom:1px solid var(--zinc-200);display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.appHeaderLeft{flex:1;}
+.appTopRow{display:flex;align-items:flex-start;gap:12px;}
+.appIcon{width:48px;height:48px;background:var(--blue-100);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.appIconInner{color:var(--blue-600);}
+.appTitle{font-size:var(--text-lg);color:var(--zinc-900);margin-bottom:4px;font-weight:400;}
+.appCompany{font-size:var(--text-sm);color:var(--zinc-600);}
+.appDate{font-size:var(--text-xs);color:var(--zinc-500);margin-top:4px;}
+.statusBadge{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:var(--radius);border:1px solid;white-space:nowrap;}
+.statusLabel{font-size:var(--text-sm);font-weight:500;}
+/* Status colors */
+.bgBlue{background:var(--blue-50);} .textBlue{color:var(--blue-700);} .borderBlue{border-color:#bfdbfe;}
+.bgAmber{background:var(--amber-50);} .textAmber{color:var(--amber-600);} .borderAmber{border-color:#fde68a;}
+.bgGreen{background:var(--green-50);} .textGreen{color:var(--green-700);} .borderGreen{border-color:#bbf7d0;}
+.bgRed{background:var(--red-50);} .textRed{color:var(--red-700);} .borderRed{border-color:#fecaca;}
+.bgPurple{background:var(--purple-50);} .textPurple{color:var(--purple-600);} .borderPurple{border-color:#e9d5ff;}
+.bgIndigo{background:var(--indigo-50);} .textIndigo{color:var(--indigo-600);} .borderIndigo{border-color:#c7d2fe;}
+.assessBanner{margin:0 24px;padding:12px;background:var(--purple-50);border:1px solid #e9d5ff;border-radius:var(--radius);display:flex;align-items:center;justify-content:space-between;margin-top:16px;}
+.assessBannerLeft{display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:#6b21a8;}
+.alertIcon{color:var(--purple-600);}
+.startAssessBtn{padding:8px 16px;background:var(--purple-600);color:#fff;border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;}
+.startAssessBtn:hover{background:var(--purple-700);color:#fff;}
+.timeline{padding:24px;background:var(--zinc-50);}
+.timelineTitle{font-size:var(--text-sm);font-weight:500;color:var(--zinc-900);margin-bottom:16px;}
+.timelineList{display:flex;flex-direction:column;}
+.timelineItem{display:flex;gap:16px;}
+.timelineLine{display:flex;flex-direction:column;align-items:center;}
+.timelineDot{width:8px;height:8px;border-radius:var(--radius-full);flex-shrink:0;margin-top:4px;}
+.dotGreen{background:var(--green-600);} .dotRed{background:var(--red-600);} .dotAmber{background:var(--amber-600);} .dotBlue{background:var(--blue-600);}
+.timelineConnector{width:2px;flex:1;background:var(--zinc-200);margin:4px 0;min-height:32px;}
+.timelineContent{flex:1;padding-bottom:16px;}
+.timelineRow{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.timelineEventTitle{font-size:var(--text-sm);color:var(--zinc-900);font-weight:500;}
+.timelineEventDesc{font-size:var(--text-xs);color:var(--zinc-600);margin-top:2px;}
+.timelineTimestamp{font-size:var(--text-xs);color:var(--zinc-500);white-space:nowrap;}

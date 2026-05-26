@@ -1,0 +1,63 @@
+.block { display: block; }
+.mt6  { margin-top: 6px; }
+.mt8  { margin-top: 8px; }
+.mt12 { margin-top: 12px; }
+.flexShrink { flex-shrink: 0; }
+
+.statGrid {
+  display: grid;
+  gap: 24px;
+}
+@media(max-width:1024px){ .statGrid{ grid-template-columns: repeat(2,1fr) !important; } }
+@media(max-width:640px) { .statGrid{ grid-template-columns: 1fr !important; } }
+
+.statCard {
+  background: #fff;
+  padding: 24px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--zinc-200);
+}
+
+.list { display: flex; flex-direction: column; }
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--zinc-100);
+}
+.listRow:last-child { border-bottom: none; }
+.listRowBody { flex: 1; min-width: 0; }
+
+.cardGrid { display: grid; gap: 16px; }
+.card {
+  background: #fff;
+  padding: 20px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--zinc-200);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.page { padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+.pageHeader {}
+.tableCard {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--zinc-200);
+  overflow: hidden;
+}
+.tableCardHeader {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--zinc-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

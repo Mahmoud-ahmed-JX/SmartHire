@@ -1,0 +1,54 @@
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--green-600);color:#fff;padding:10px 20px;border-radius:var(--radius-full);font-size:var(--text-sm);display:flex;align-items:center;gap:8px;z-index:100;box-shadow:0 4px 16px rgba(0,0,0,.15);}
+.page{padding:32px;display:flex;flex-direction:column;gap:24px;}
+@media(max-width:640px){.page{padding:16px;gap:16px;}}
+.topBar{display:flex;flex-direction:column;gap:12px;}
+.backLink{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--zinc-600);text-decoration:none;}
+.backLink:hover{color:var(--zinc-900);}
+.topBarMain{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.pageTitle{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;}
+.pageSubtitle{color:var(--zinc-600);margin-top:4px;}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+.outlineBtn{display:flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid var(--zinc-300);border-radius:var(--radius);color:var(--zinc-700);background:#fff;font-size:var(--text-sm);cursor:pointer;text-decoration:none;white-space:nowrap;}
+.outlineBtn:hover{background:var(--zinc-50);}
+.primaryBtn{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;white-space:nowrap;}
+.primaryBtn:hover{background:var(--blue-700);}
+.statsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;}
+@media(max-width:1024px){.statsGrid{grid-template-columns:repeat(2,1fr);}}
+.statCard{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.statTop{margin-bottom:16px;}
+.statIcon{width:40px;height:40px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;}
+.iconGreen{background:var(--green-100);} .iconGreenInner{color:var(--green-600);}
+.iconBlue{background:var(--blue-100);} .iconBlueInner{color:var(--blue-600);}
+.iconIndigo{background:var(--indigo-100);} .iconIndigoInner{color:var(--indigo-600);}
+.iconPurple{background:var(--purple-100);} .iconPurpleInner{color:var(--purple-600);}
+.statNum{font-size:30px;color:var(--zinc-900);font-weight:400;margin-bottom:4px;}
+.statLabel{font-size:var(--text-sm);color:var(--zinc-600);}
+.listCard{background:#fff;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.listHeader{padding:16px 24px;border-bottom:1px solid var(--zinc-200);}
+.selectAll{display:flex;align-items:center;gap:10px;font-size:var(--text-sm);color:var(--zinc-700);cursor:pointer;}
+.checkbox{width:16px;height:16px;cursor:pointer;}
+.candidateList{display:flex;flex-direction:column;}
+.candidateRow{padding:24px;border-bottom:1px solid var(--zinc-100);display:flex;align-items:flex-start;gap:16px;}
+.candidateRow:last-child{border-bottom:none;}
+.candidateRow:hover{background:var(--zinc-50);}
+.rankBadge{width:48px;height:48px;background:linear-gradient(135deg,#3b82f6,#6366f1);border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;color:#fff;font-size:var(--text-lg);flex-shrink:0;}
+.candidateBody{flex:1;min-width:0;}
+.candidateTop{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap;}
+.candidateName{font-size:var(--text-lg);color:var(--zinc-900);text-decoration:none;font-weight:400;}
+.candidateName:hover{color:var(--blue-600);}
+.candidateMeta{display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--zinc-600);margin-top:4px;}
+.dot{color:var(--zinc-300);}
+.overallScore{text-align:right;flex-shrink:0;}
+.overallScoreNum{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;}
+.overallScoreLabel{font-size:var(--text-xs);color:var(--zinc-600);}
+.scoreGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+@media(max-width:640px){.scoreGrid{grid-template-columns:1fr;}}
+.scoreBarRow{display:flex;justify-content:space-between;margin-bottom:6px;}
+.scoreBarLabel{font-size:var(--text-sm);color:var(--zinc-600);}
+.scoreBarVal{font-size:var(--text-sm);color:var(--zinc-900);}
+.scoreBarTrack{height:8px;background:var(--zinc-200);border-radius:var(--radius-full);overflow:hidden;}
+.scoreBarFillBlue{height:100%;background:var(--blue-600);border-radius:var(--radius-full);}
+.scoreBarFillIndigo{height:100%;background:var(--indigo-600);border-radius:var(--radius-full);}
+.strengthsLabel{font-size:var(--text-sm);color:var(--zinc-600);margin-bottom:8px;}
+.strengthsWrap{display:flex;flex-wrap:wrap;gap:8px;}
+.strengthTag{padding:4px 10px;background:var(--green-50);color:var(--green-700);border-radius:var(--radius-full);font-size:var(--text-xs);}

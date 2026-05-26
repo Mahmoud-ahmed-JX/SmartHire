@@ -1,0 +1,74 @@
+.page{padding:32px;display:flex;flex-direction:column;gap:24px;}
+@media(max-width:640px){.page{padding:16px;}}
+.bookmarkBtnActive{background:var(--purple-50);color:var(--purple-600);border-color:var(--purple-600);}
+.topBar{display:flex;flex-direction:column;gap:16px;}
+.backLink{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--zinc-600);}
+.backLink:hover{color:var(--zinc-900);}
+.topBarRight{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.pageTitle{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;}
+.pageSubtitle{font-size:var(--text-lg);color:var(--zinc-600);margin-top:4px;}
+.topActions{display:flex;align-items:center;gap:12px;}
+.bookmarkBtn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid var(--zinc-300);border-radius:var(--radius);background:#fff;color:var(--zinc-600);font-size:var(--text-sm);cursor:pointer;}
+.bookmarkBtn:hover{background:var(--purple-50);color:var(--purple-600);border-color:var(--purple-600);}
+.bookmarkBtnActive{background:var(--purple-50) !important;color:var(--purple-600) !important;border-color:var(--purple-600) !important;}
+.applyBtn{padding:10px 24px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-base);}
+.applyBtn:hover{background:var(--blue-700);}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:24px;}
+@media(max-width:1024px){.grid{grid-template-columns:1fr;}}
+.mainCol{display:flex;flex-direction:column;gap:0;}
+.sidebar{display:flex;flex-direction:column;gap:16px;}
+.card{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.companyBar{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--zinc-200);}
+.companyLogo{width:64px;height:64px;background:var(--blue-600);border-radius:var(--radius-xl);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.companyLogoIcon{color:#fff;}
+.companyInfo{flex:1;}
+.companyName{font-size:var(--text-lg);color:var(--zinc-900);}
+.companyDesc{font-size:var(--text-sm);color:var(--zinc-600);}
+.matchBadge{padding:4px 12px;background:var(--green-50);color:var(--green-700);border-radius:var(--radius-full);font-size:var(--text-sm);white-space:nowrap;}
+.detailsGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.detailItem{display:flex;align-items:flex-start;gap:12px;}
+.detailIcon{color:var(--zinc-400);margin-top:2px;flex-shrink:0;}
+.detailLabel{font-size:var(--text-sm);color:var(--zinc-600);}
+.detailValue{font-size:var(--text-sm);color:var(--zinc-900);}
+.descSection{padding-top:24px;border-top:1px solid var(--zinc-200);}
+.descTitle{font-size:var(--text-lg);color:var(--zinc-900);margin-bottom:16px;}
+.descBody{display:flex;flex-direction:column;gap:16px;font-size:var(--text-sm);color:var(--zinc-700);line-height:1.7;}
+.subTitle{color:var(--zinc-900);font-weight:500;margin-bottom:8px;}
+.list{list-style:disc;padding-left:20px;display:flex;flex-direction:column;gap:4px;}
+.sideTitle{font-size:var(--text-base);color:var(--zinc-900);margin-bottom:16px;font-weight:400;}
+.skillsWrap{display:flex;flex-wrap:wrap;gap:8px;}
+.skillTag{padding:4px 12px;background:var(--blue-50);color:var(--blue-700);border-radius:var(--radius-full);font-size:var(--text-sm);}
+.sideDetails{display:flex;flex-direction:column;gap:12px;}
+.sideRow{display:flex;justify-content:space-between;align-items:center;}
+.sideLabel{font-size:var(--text-sm);color:var(--zinc-600);}
+.sideValue{font-size:var(--text-sm);color:var(--zinc-900);}
+.assessBadge{background:var(--amber-100);color:var(--amber-600);padding:2px 8px;border-radius:var(--radius-full);font-size:var(--text-xs);}
+.applySideBtn{width:100%;padding:10px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-base);}
+.applySideBtn:hover{background:var(--blue-700);}
+/* Modals */
+.modalBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;}
+.modal{background:#fff;border-radius:var(--radius-xl);max-width:512px;width:100%;overflow:hidden;}
+.modalHeader{padding:24px;border-bottom:1px solid var(--zinc-200);}
+.modalTitle{font-size:var(--text-lg);color:var(--zinc-900);font-weight:400;}
+.modalSub{font-size:var(--text-sm);color:var(--zinc-600);margin-top:2px;}
+.modalBody{padding:24px;display:flex;flex-direction:column;gap:16px;}
+.modalSection{font-size:var(--text-sm);font-weight:500;color:var(--zinc-900);}
+.cvList{display:flex;flex-direction:column;gap:8px;}
+.cvItem{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px solid var(--zinc-200);border-radius:var(--radius);cursor:pointer;}
+.cvItemActive{border-color:var(--blue-500);background:var(--blue-50);}
+.radioInput{width:16px;height:16px;flex-shrink:0;}
+.cvInfo{flex:1;}.cvName{font-size:var(--text-sm);color:var(--zinc-900);display:block;}.cvMeta{font-size:var(--text-xs);color:var(--zinc-500);}
+.cvCheck{color:var(--blue-600);}
+.uploadNewCV{display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--blue-600);cursor:pointer;position:relative;}
+.uploadNewIcon{color:var(--blue-600);}
+.fileInput{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.modalFooter{padding:16px 24px;border-top:1px solid var(--zinc-200);display:flex;justify-content:flex-end;gap:12px;}
+.cancelBtn{padding:8px 16px;border:1px solid var(--zinc-300);border-radius:var(--radius);color:var(--zinc-700);background:#fff;font-size:var(--text-sm);}
+.cancelBtn:hover{background:var(--zinc-50);}
+.submitAppBtn{padding:8px 16px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);}
+.submitAppBtn:hover{background:var(--blue-700);}
+.successModal{padding:32px;text-align:center;max-width:400px;}
+.successIcon{width:64px;height:64px;background:var(--green-100);border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+.successCheck{color:var(--green-600);}
+.successTitle{font-size:var(--text-xl);color:var(--zinc-900);margin-bottom:8px;font-weight:400;}
+.successText{font-size:var(--text-sm);color:var(--zinc-600);line-height:1.6;margin-bottom:24px;}

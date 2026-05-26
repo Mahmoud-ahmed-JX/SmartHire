@@ -12,7 +12,7 @@ interface ReadinessDto { overallScore: number; technicalScore: number; softSkill
 interface Application { id: string; campaignId: string; campaignTitle: string; companyName: string; status: string; submittedAt: string; }
 interface ProgressSnapshot { id: string; takenAt: string; overallScore: number; }
 interface CandidateProfile { firstName: string; lastName: string; profileCompletionPercentage: number; }
-interface AvailableAssessment { id: string; assessmentId: string; assessmentName: string; campaignTitle: string; expiresAt: string; }
+interface AvailableAssessment { id: string; name: string; description?: string; durationMinutes: number; difficulty: string; status: string; isReusable: boolean; createdAt: string; sections: unknown[]; }
 
 export default function CandidateDashboard() {
   const { user } = useAuth();
@@ -88,11 +88,10 @@ export default function CandidateDashboard() {
               {available.slice(0, 3).map(a => (
                 <div key={a.id} className={styles.assessmentItem}>
                   <div>
-                    <div className={styles.assessmentName}>{a.assessmentName}</div>
-                    <div className={styles.assessmentCampaign}>{a.name}</div>
-                    {null}
+                    <div className={styles.assessmentName}>{a.name}</div>
+                    <div className={styles.assessmentCampaign}>{a.durationMinutes} min · {a.difficulty}</div>
                   </div>
-                  <Link to={`/candidate/assessment/${a.assessmentId}/take`} className={styles.takeBtn}>Start</Link>
+                  <Link to={`/candidate/assessment/${a.id}/take`} className={styles.takeBtn}>Start</Link>
                 </div>
               ))}
             </div>

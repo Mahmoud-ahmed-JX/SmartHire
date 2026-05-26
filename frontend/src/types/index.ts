@@ -407,6 +407,14 @@ export interface ThresholdRules {
   markForReview?: boolean;
 }
 
+// Backend: HRSettingDto { DefaultLanguage, DefaultTimeZone, EmailFromName?, BrandingPrimaryColor? }
+export interface HRSettings {
+  defaultLanguage: string;
+  defaultTimeZone: string;
+  emailFromName?: string;
+  brandingPrimaryColor?: string;
+}
+
 // Backend: AntiCheatConfigDto { TimerEnforcement, RandomizeQuestions, RandomizeAnswers,
 //          TabSwitchDetection, FocusLossDetection, TrackTimePerQuestion, TrackAnswerChanges,
 //          MaxTabSwitches, MaxFocusLosses, AutoSubmitOnViolation, CameraDetectionEnabled,

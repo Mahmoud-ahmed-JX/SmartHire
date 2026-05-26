@@ -12,6 +12,9 @@ interface RankedCandidate {
   finalRank: number;
   candidateFullName: string;
   candidateEmail: string;
+  candidateProfileId: string;
+  jobApplicationId: string;
+  applicationStatus: string;
   finalScore: number;
   overallScore: number;
   technicalScore: number;
@@ -20,13 +23,20 @@ interface RankedCandidate {
   behavioralRiskScore: number;
   recommendationStatus: string;
   integrityStatus: string;
+  generatedAt: string;
 }
 
 const STATUS_CLR: Record<string, string> = {
-  "Strongly Recommended": "#22c55e",
-  "Recommended":          "#3b82f6",
-  "Conditional":          "#f59e0b",
-  "Not Recommended":      "#ef4444",
+  "StrongFit":      "#22c55e",
+  "GoodFit":        "#3b82f6",
+  "ReviewNeeded":   "#f59e0b",
+  "NotRecommended": "#ef4444",
+};
+const STATUS_LBL: Record<string, string> = {
+  "StrongFit":      "Strong Fit",
+  "GoodFit":        "Good Fit",
+  "ReviewNeeded":   "Review Needed",
+  "NotRecommended": "Not Recommended",
 };
 const MEDAL = ["🥇","🥈","🥉"];
 
@@ -99,7 +109,7 @@ export default function RankedShortlist() {
               <div className={styles.scoreCell}>{c.softSkillsScore.toFixed(1)}%</div>
               <div className={styles.recCell}>
                 <span className={styles.recBadge} style={{ color: STATUS_CLR[c.recommendationStatus] ?? "#3b82f6", background: `${STATUS_CLR[c.recommendationStatus] ?? "#3b82f6"}18` }}>
-                  {c.recommendationStatus}
+                  {STATUS_LBL[c.recommendationStatus] ?? c.recommendationStatus}
                 </span>
               </div>
             </div>
@@ -109,7 +119,7 @@ export default function RankedShortlist() {
 
       {shortlist.length > 0 && (
         <div className={styles.footer}>
-          <Link to={`/hr/campaigns/${id}/compare?candidateIds=${shortlist.slice(0,3).map(c => c.candidateEmail).join(",")}`} className={styles.compareBtn}>
+          <Link to={`/hr/campaigns/${id}/compare?candidateIds=${shortlist.slice(0,3).map(c => c.candidateProfileId).join(",")}`} className={styles.compareBtn}>
             <UsersIcon size={16} /> Compare Top 3
           </Link>
         </div>

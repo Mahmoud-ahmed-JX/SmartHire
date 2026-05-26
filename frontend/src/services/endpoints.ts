@@ -65,13 +65,20 @@ export const ENDPOINTS = {
     APPLICANTS:  (id: string) => `/hr/campaigns/${id}/applicants`,
     APPLICANT:   (cId: string, aId: string) => `/hr/campaigns/${cId}/applicants/${aId}`,
 
-    THRESHOLD_RULES:  (id: string) => `/hr/campaigns/${id}/threshold-rules`,
-    APPLY_THRESHOLDS: (id: string) => `/hr/campaigns/${id}/apply-thresholds`,
-    RANKED_SHORTLIST: (id: string) => `/hr/campaigns/${id}/ranked-shortlist`,
-    GENERATE_RANKING: (id: string) => `/hr/campaigns/${id}/generate-ranking`,
-    COMPARE:          (id: string) => `/hr/campaigns/${id}/compare-candidates`,
-    BEHAVIORAL_FLAGS: (id: string) => `/hr/campaigns/${id}/behavioral-flags`,
-    RESOLVE_FLAG:     (id: string) => `/hr/behavioral-flags/${id}/resolve`,
+    THRESHOLD_RULES:       (id: string) => `/hr/campaigns/${id}/threshold-rules`,
+    APPLY_THRESHOLDS:      (id: string) => `/hr/campaigns/${id}/apply-thresholds`,
+    RANKED_SHORTLIST:      (id: string) => `/hr/campaigns/${id}/ranked-shortlist`,
+    GENERATE_RANKING:      (id: string) => `/hr/campaigns/${id}/generate-ranking`,
+    COMPARE:               (id: string) => `/hr/campaigns/${id}/compare-candidates`,
+    BEHAVIORAL_FLAGS:      (id: string) => `/hr/campaigns/${id}/behavioral-flags`,
+    RESOLVE_FLAG:          (id: string) => `/hr/behavioral-flags/${id}/resolve`,
+
+    LINK_ASSESSMENT:       (id: string) => `/hr/campaigns/${id}/assessments/link`,
+    ASSESSMENT_LINK_CONFIG:(id: string) => `/hr/campaigns/${id}/assessments/config`,
+    UNLINK_ASSESSMENT:     (id: string) => `/hr/campaigns/${id}/assessments/unlink`,
+    NOTIFY_APPLICANTS:     (id: string) => `/hr/campaigns/${id}/assessments/notify-applicants`,
+
+    SETTINGS: "/hr/settings",
 
     ASSESSMENTS:           "/hr/assessments",
     ASSESSMENT:  (id: string) => `/hr/assessments/${id}`,

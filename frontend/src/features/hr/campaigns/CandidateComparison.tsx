@@ -8,10 +8,21 @@ import { DashboardSkeleton } from "../../../components/LoadingSkeleton";
 import styles from "./CandidateComparison.module.css";
 
 interface ComparedCandidate {
-  candidateProfileId: string; candidateName: string;
-  overallScore: number; technicalScore: number; softSkillsScore: number;
-  skillMatchScore?: number; behavioralPenalty?: number;
-  sectionScores?: { sectionName: string; percentage: number }[];
+  candidateProfileId: string;
+  candidateFullName: string;
+  candidateEmail: string;
+  jobApplicationId: string;
+  applicationStatus: string;
+  finalRank: number;
+  finalScore: number;
+  overallScore: number;
+  technicalScore: number;
+  softSkillsScore: number;
+  skillMatchScore: number;
+  behavioralRiskScore: number;
+  recommendationStatus: string;
+  integrityStatus: string;
+  generatedAt: string;
 }
 
 const COLORS = ["#3b82f6","#8b5cf6","#06b6d4","#10b981","#f59e0b"];
@@ -22,7 +33,7 @@ export default function CandidateComparison() {
   const candidateIds  = searchParams.get("candidateIds") ?? "";
 
   const endpoint = id && candidateIds
-    ? `${ENDPOINTS.HR.COMPARE(id)}?candidateIds=${candidateIds}`
+    ? `${ENDPOINTS.HR.COMPARE(id)}?${candidateIds.split(",").map(cId => `candidateIds=${encodeURIComponent(cId.trim())}`).join("&")}`
     : "";
 
   const { data: candidates = [], loading, error, refetch } = useApiData<ComparedCandidate[]>(endpoint, { enabled: !!(id && candidateIds) });
@@ -39,16 +50,17 @@ export default function CandidateComparison() {
     );
   }
 
-  // Build radar data from section scores
-  const allSections = Array.from(new Set(candidates.flatMap(c => (c.sectionScores ?? []).map(s => s.sectionName))));
-  const radarData = allSections.map(section => {
-    const row: Record<string, any> = { skill: section.split(" ")[0] };
-    candidates.forEach(c => { row[c.candidateName] = c.sectionScores?.find(s => s.sectionName === section)?.percentage ?? 0; });
-    return row;
-  });
+  const radarData = candidates.length > 0
+    ? [
+        { skill: "Overall",     ...Object.fromEntries(candidates.map(c => [c.candidateFullName, c.overallScore])) },
+        { skill: "Technical",   ...Object.fromEntries(candidates.map(c => [c.candidateFullName, c.technicalScore])) },
+        { skill: "Soft Skills", ...Object.fromEntries(candidates.map(c => [c.candidateFullName, c.softSkillsScore])) },
+        { skill: "Skill Match", ...Object.fromEntries(candidates.map(c => [c.candidateFullName, c.skillMatchScore])) },
+      ]
+    : [];
 
-  const metrics = ["overallScore","technicalScore","softSkillsScore"] as const;
-  const metricLabel: Record<string, string> = { overallScore: "Overall", technicalScore: "Technical", softSkillsScore: "Soft Skills" };
+  const metrics = ["overallScore","technicalScore","softSkillsScore","skillMatchScore"] as const;
+  const metricLabel: Record<string, string> = { overallScore: "Overall", technicalScore: "Technical", softSkillsScore: "Soft Skills", skillMatchScore: "Skill Match" };
 
   return (
     <div className={styles.page}>
@@ -61,8 +73,8 @@ export default function CandidateComparison() {
       <div className={styles.cardsRow}>
         {candidates.map((c, i) => (
           <div key={c.candidateProfileId} className={styles.candidateCard} style={{ borderTopColor: COLORS[i % COLORS.length] }}>
-            <div className={styles.cardAvatar} style={{ background: COLORS[i % COLORS.length] }}>{c.candidateName.slice(0,2).toUpperCase()}</div>
-            <h3 className={styles.cardName}>{c.candidateName}</h3>
+            <div className={styles.cardAvatar} style={{ background: COLORS[i % COLORS.length] }}>{c.candidateFullName.slice(0,2).toUpperCase()}</div>
+            <h3 className={styles.cardName}>{c.candidateFullName}</h3>
             <div className={styles.cardScores}>
               {metrics.map(m => (
                 <div key={m} className={styles.scoreRow}>
@@ -85,7 +97,7 @@ export default function CandidateComparison() {
               <PolarGrid stroke="#e4e4e7" />
               <PolarAngleAxis dataKey="skill" tick={{ fill: "#71717a", fontSize: 11 }} />
               <PolarRadiusAxis angle={90} domain={[0,100]} tick={{ fill: "#71717a", fontSize: 10 }} />
-              {candidates.map((c, i) => <Radar key={c.candidateProfileId} name={c.candidateName} dataKey={c.candidateName} stroke={COLORS[i % COLORS.length]} fill={COLORS[i % COLORS.length]} fillOpacity={0.15} />)}
+              {candidates.map((c, i) => <Radar key={c.candidateProfileId} name={c.candidateFullName} dataKey={c.candidateFullName} stroke={COLORS[i % COLORS.length]} fill={COLORS[i % COLORS.length]} fillOpacity={0.15} />)}
               <Legend /><Tooltip />
             </RadarChart>
           </ResponsiveContainer>

@@ -37,7 +37,7 @@ export default function ProgressHistory() {
         <div className={styles.statCard}><div className={styles.statNum}>{latest.overallScore.toFixed(0)}%</div><div className={styles.statLabel}>Latest Score</div></div>
         <div className={styles.statCard}><div className={`${styles.statNum} ${improvement >= 0 ? styles.statGreen : styles.statRed}`}>{improvement >= 0 ? "+" : ""}{improvement.toFixed(0)}%</div><div className={styles.statLabel}>Total Improvement</div></div>
         <div className={styles.statCard}><div className={styles.statNum}>{history.length}</div><div className={styles.statLabel}>Assessments Taken</div></div>
-        <div className={styles.statCard}><div className={styles.statNum}>{history.filter(h => "Real" === "Practice").length}</div><div className={styles.statLabel}>Practice Sessions</div></div>
+        <div className={styles.statCard}><div className={styles.statNum}>{history.filter(h => h.overallScore >= 70).length}</div><div className={styles.statLabel}>Passing Scores</div></div>
       </div>
 
       <div className={styles.card}>
@@ -57,10 +57,10 @@ export default function ProgressHistory() {
         <h2 className={styles.cardTitle}>Assessment History</h2>
         <div className={styles.historyList}>
           {history.map(h => (
-            <div key={h.id} className={styles.historyRow}>
+            <div key={h.attemptId} className={styles.historyRow}>
               <div className={styles.historyLeft}>
-                <div className={styles.historyTitle}>{"Assessment"}</div>
-                <div className={styles.historyMeta}>{new Date(h.recordedAt).toLocaleDateString()} · {"Real" === "Practice" ? "Practice" : "Real Assessment"}</div>
+                <div className={styles.historyTitle}>Assessment</div>
+                <div className={styles.historyMeta}>{new Date(h.recordedAt).toLocaleDateString()}</div>
               </div>
               <div className={styles.historyRight}>
                 <span className={`${styles.historyScore} ${h.overallScore >= 85 ? styles.scoreGreen : h.overallScore >= 70 ? styles.scoreBlue : styles.scoreAmber}`}>{h.overallScore.toFixed(0)}%</span>

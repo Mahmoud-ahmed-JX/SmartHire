@@ -50,8 +50,8 @@ export default function MyApplications() {
               </div>
               <div className={styles.appCardBottom}>
                 <span className={styles.metaItem}>Applied {new Date(app.submittedAt).toLocaleDateString()}</span>
-                {undefined === "Pending" && undefined && (
-                  <Link to={`/candidate/assessment/${undefined}`} className={styles.takeAssessBtn}>Take Assessment →</Link>
+                {app.status === "AssessmentPending" && (
+                  <Link to="/candidate" className={styles.takeAssessBtn}>View Assessment →</Link>
                 )}
                 {app.status === "Submitted" && (
                   <button onClick={() => handleWithdraw(app.id)} className={styles.withdrawBtn}>Withdraw</button>

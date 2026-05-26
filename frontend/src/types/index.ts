@@ -192,6 +192,10 @@ export interface CampaignSkillDto {
   isRequired: boolean;
 }
 
+// Backend: list endpoint returns CampaignListDto (Id, Title, CompanyName,
+// EmploymentType, WorkMode, Location, SalaryMin, SalaryMax, Status,
+// ApplicationDeadline, NumberOfPositions); detail endpoint returns
+// CampaignDetailDto with all fields. Fields only on detail are optional here.
 export interface Job {
   id: string;
   title: string;
@@ -202,12 +206,13 @@ export interface Job {
   employmentType: EmploymentType;
   salaryMin?: number;
   salaryMax?: number;
-  description: string;
-  responsibilities?: string;        // backend: string? (not string[])
-  requiredSkills: CampaignSkillDto[];
-  preferredSkills: CampaignSkillDto[];
+  description?: string;
+  responsibilities?: string;
+  requiredSkills?: CampaignSkillDto[];
+  preferredSkills?: CampaignSkillDto[];
   applicationDeadline: string;
-  requireAssessment: boolean;
+  numberOfPositions?: number;
+  requireAssessment?: boolean;
   requireCoverLetter?: boolean;
   status: "Published" | "Closed" | "Draft";
   postedAt?: string;

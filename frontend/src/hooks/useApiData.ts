@@ -12,7 +12,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../services/api";
 
 export interface ApiState<T> {
-  data: T | null;
+  data: T | undefined;
   loading: boolean;
   error: string | null;
 }
@@ -26,7 +26,7 @@ export function useApiData<T>(
   options: { enabled?: boolean } = {}
 ) {
   const { enabled = true } = options;
-  const [state, setState] = useState<ApiState<T>>({ data: null, loading: true, error: null });
+  const [state, setState] = useState<ApiState<T>>({ data: undefined, loading: true, error: null });
   // Track if mounted to avoid state updates after unmount
   const mountedRef = useRef(true);
 
@@ -38,7 +38,7 @@ export function useApiData<T>(
       if (mountedRef.current) setState({ data, loading: false, error: null });
     } catch (err) {
       if (mountedRef.current)
-        setState({ data: null, loading: false, error: err instanceof Error ? err.message : "Failed to load" });
+        setState({ data: undefined, loading: false, error: err instanceof Error ? err.message : "Failed to load" });
     }
   }, [endpoint, enabled]);
 

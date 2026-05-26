@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboardIcon, BriefcaseIcon, FileTextIcon, Building2Icon, BarChart3Icon, AlertTriangleIcon, ShieldCheckIcon, BellIcon, LogOutIcon, MenuIcon, XIcon } from "../../components/Icons";
+import { LayoutDashboardIcon, BriefcaseIcon, FileTextIcon, Building2Icon, BarChart3Icon, ShieldCheckIcon, BellIcon, LogOutIcon, MenuIcon, XIcon, SettingsIcon } from "../../components/Icons";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import { ENDPOINTS } from "../../services/endpoints";
@@ -15,9 +15,9 @@ const NAV = [
   { name: "Assessments",         href: "/hr/assessments",      Icon: FileTextIcon        },
   { name: "Company Profile",     href: "/hr/company",          Icon: Building2Icon       },
   { name: "Analytics",           href: "/hr/analytics",        Icon: BarChart3Icon       },
-  { name: "Behavioral Analytics",href: "/hr/behavioral-flags", Icon: AlertTriangleIcon   },
   { name: "Anti-Cheat Config",   href: "/hr/anti-cheat",       Icon: ShieldCheckIcon     },
   { name: "Notifications",       href: "/hr/notifications",    Icon: BellIcon            },
+  { name: "Settings",            href: "/hr/settings",         Icon: SettingsIcon        },
 ];
 
 export default function HRLayout() {
@@ -81,14 +81,14 @@ export default function HRLayout() {
               <button onClick={markAllRead} className={styles.markAllBtn}>Mark all as read</button>
             </div>
             <div className={styles.notifList}>
-              {hrNotifications.slice(0, 5).map(n => (
+              {notifications.slice(0, 5).map(n => (
                 <div key={n.id} onClick={() => markRead(n.id)} className={`${styles.notifItem} ${!n.isRead ? styles.notifUnread : ""}`}>
                   <div className={styles.notifItemInner}>
                     {!n.isRead && <div className={styles.unreadDot} />}
                     <div>
                       <h4 className={styles.notifItemTitle}>{n.title}</h4>
                       <p className={styles.notifItemMsg}>{n.message}</p>
-                      <p className={styles.notifItemTime}>{n.time}</p>
+                      <p className={styles.notifItemTime}>{new Date(n.createdAt).toLocaleTimeString()}</p>
                     </div>
                   </div>
                 </div>

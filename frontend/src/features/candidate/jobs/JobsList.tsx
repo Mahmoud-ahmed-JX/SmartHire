@@ -64,7 +64,7 @@ export default function JobsList() {
                           {job.requireAssessment && <span className={styles.assessBadge}>Assessment Required</span>}
                         </div>
                         <div className={styles.jobMeta}><BriefcaseIcon size={13} />{job.companyName}<span className={styles.dot}>·</span><MapPinIcon size={13} />{job.location}</div>
-                        <div className={styles.tagRow}>{job.requiredSkills.slice(0,4).map((s, i) => <span key={s.id ?? i} className={styles.tag}>{s.skillName}</span>)}</div>
+                        <div className={styles.tagRow}>{(job.requiredSkills ?? []).slice(0,4).map((s, i) => <span key={s.id ?? i} className={styles.tag}>{s.skillName}</span>)}</div>
                       </div>
                       <Link to={`/candidate/jobs/${job.id}`} className={styles.applyNowBtn}>Apply Now</Link>
                     </div>

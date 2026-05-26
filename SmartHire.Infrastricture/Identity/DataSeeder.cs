@@ -20,8 +20,8 @@ public static class DataSeeder
 
     public static async Task SeedAsync(SmartHireDbContext db, UserManager<ApplicationUser> um)
     {
-        // Already seeded — skip
-        if (await db.Companies.CountAsync(c => c.Name != "SmartHire Platform") >= 3)
+        // Already seeded — skip (check campaigns, not companies, to avoid partial-seed false positives)
+        if (await db.HiringCampaigns.AnyAsync())
         {
             Console.WriteLine("[DataSeeder] Data already seeded — skipping.");
             return;

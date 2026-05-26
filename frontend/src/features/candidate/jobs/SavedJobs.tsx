@@ -44,8 +44,8 @@ export default function SavedJobs() {
                     <span><MapPinIcon size={13} />{j.location}</span>
                     <span><BriefcaseIcon size={13} />{j.employmentType}</span>
                   </div>
-                  {j.requiredSkills?.length > 0 && (
-                    <div className={styles.tags}>{j.requiredSkills.slice(0, 5).map(s => <span key={s} className={styles.tag}>{s}</span>)}</div>
+                  {(j.requiredSkills ?? []).length > 0 && (
+                    <div className={styles.tags}>{(j.requiredSkills ?? []).slice(0, 5).map((s, i) => <span key={s.id ?? i} className={styles.tag}>{s.skillName}</span>)}</div>
                   )}
                 </div>
                 <div className={styles.actions}>

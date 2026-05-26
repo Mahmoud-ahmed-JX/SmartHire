@@ -40,12 +40,10 @@ public static class DataSeeder
         // ── HR Users ─────────────────────────────────────────────────────────
         var hrData = new[]
         {
-            ("Sarah Mitchell",    "sarah.hr@technova.io",     companies[0].Id, "Head of Engineering Recruitment"),
-            ("James Park",        "james.hr@finbridge.com",   companies[1].Id, "Talent Acquisition Lead"),
-            ("Aisha Okafor",      "aisha.hr@healthplus.io",   companies[2].Id, "HR Manager"),
-            ("David Chen",        "david.hr@technova.io",     companies[0].Id, "Technical Recruiter"),
-            ("Emma Reynolds",     "emma.hr@finbridge.com",    companies[1].Id, "Recruitment Specialist"),
-            ("Luca Ferrari",      "luca.hr@greenleaf.co",     companies[3].Id, "HR Director"),
+            ("Sarah Mitchell", "sarah.hr@technova.io",   companies[0].Id, "Head of Engineering Recruitment"),
+            ("James Park",     "james.hr@finbridge.com", companies[1].Id, "Talent Acquisition Lead"),
+            ("Aisha Okafor",   "aisha.hr@healthplus.io", companies[2].Id, "HR Manager"),
+            ("Luca Ferrari",   "luca.hr@greenleaf.co",   companies[3].Id, "HR Director"),
         };
 
         var hrProfiles = new List<HRProfile>();

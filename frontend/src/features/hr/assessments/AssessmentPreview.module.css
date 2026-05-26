@@ -32,4 +32,6 @@
 .infoGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
 .infoLabel{font-size:var(--text-xs);color:var(--zinc-500);display:block;margin-bottom:2px;}
 .infoValue{font-size:var(--text-sm);color:var(--zinc-900);}
+.infoFullRow{grid-column:1 / -1;}
 .notFound{font-size:var(--text-base);color:var(--zinc-500);padding:32px;}
+.emptySections{color:var(--zinc-500);font-size:var(--text-sm);padding:16px 0;}

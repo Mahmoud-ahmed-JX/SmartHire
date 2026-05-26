@@ -27,6 +27,16 @@
 .statusRed{background:var(--red-50);color:var(--red-700);}
 .statusAmber{background:var(--amber-50);color:var(--amber-700);}
 .recPill{margin-top:8px;padding:6px 12px;border-radius:var(--radius-full);font-size:var(--text-sm);font-weight:600;text-align:center;}
+.recStrongFit{background:var(--green-100);color:var(--green-700);}
+.recGoodFit{background:var(--blue-100);color:var(--blue-700);}
+.recReviewNeeded{background:var(--amber-100);color:var(--amber-700);}
+.recNotRecommended{background:var(--red-100);color:var(--red-700);}
+.recDefault{background:var(--zinc-100);color:var(--zinc-700);}
+.integrityClean{color:var(--green-600);}
+.integrityWarning{color:var(--amber-600);}
+.integrityFlagged{color:var(--red-600);}
+.integrityDisqualified{color:var(--red-700);}
+.integrityDefault{color:var(--zinc-600);}
 .scoreList{display:flex;flex-direction:column;gap:0;}
 .scoreRow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--zinc-100);font-size:var(--text-sm);gap:12px;}
 .scoreRow:last-child{border-bottom:none;}
@@ -41,6 +51,6 @@
 .scoreBarLabel{color:var(--zinc-600);}
 .scoreBarPct{color:var(--zinc-900);font-weight:600;}
 .scoreBarTrack{height:8px;border-radius:var(--radius-full);background:var(--zinc-100);overflow:hidden;}
-.scoreBarFill{height:100%;border-radius:var(--radius-full);background:var(--blue-500);transition:width .4s ease;}
+.scoreBarFill{height:100%;border-radius:var(--radius-full);background:var(--bar-color,var(--blue-500));transition:width .4s ease;}
 .riskBanner{margin-top:12px;padding:8px 12px;border-radius:var(--radius);background:var(--amber-50);color:var(--amber-700);font-size:var(--text-sm);border:1px solid var(--amber-200);}
 .muted{color:var(--zinc-500);font-size:var(--text-sm);line-height:1.6;}

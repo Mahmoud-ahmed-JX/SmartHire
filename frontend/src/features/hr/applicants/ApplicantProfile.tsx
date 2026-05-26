@@ -199,7 +199,7 @@ export default function ApplicantProfile() {
               {integrity && (
                 <div className={styles.scoreRow}>
                   <span className={styles.scoreLabel}>Integrity</span>
-                  <span className={`${styles.scoreVal} ${styles.scoreValBold}`} style={{ color: integrity.color }}>{integrity.label}</span>
+                  <span className={`${styles.scoreVal} ${styles.scoreValBold} ${styles[integrity.cls]}`}>{integrity.label}</span>
                 </div>
               )}
             </div>
@@ -212,10 +212,10 @@ export default function ApplicantProfile() {
           {ranking ? (
             <div className={styles.card}>
               <h2 className={styles.cardTitle}>Assessment Scores</h2>
-              {overallScore    != null && <ScoreBar label="Overall Score"    value={overallScore}    color="#3b82f6" />}
-              {technicalScore  != null && <ScoreBar label="Technical Score"  value={technicalScore}  color="#8b5cf6" />}
-              {softSkillsScore != null && <ScoreBar label="Soft Skills Score" value={softSkillsScore} color="#06b6d4" />}
-              {skillMatchScore != null && <ScoreBar label="Skill Match"       value={skillMatchScore} color="#22c55e" />}
+              {overallScore    != null && <ScoreBar label="Overall Score"    value={overallScore}    color="var(--blue-500)"   />}
+              {technicalScore  != null && <ScoreBar label="Technical Score"  value={technicalScore}  color="var(--indigo-500)" />}
+              {softSkillsScore != null && <ScoreBar label="Soft Skills Score" value={softSkillsScore} color="var(--purple-500)" />}
+              {skillMatchScore != null && <ScoreBar label="Skill Match"       value={skillMatchScore} color="var(--green-500)"  />}
               {ranking.behavioralRiskScore > 0 && (
                 <div className={styles.riskBanner}>
                   ⚠️ Behavioral risk penalty: -{ranking.behavioralRiskScore.toFixed(1)} pts

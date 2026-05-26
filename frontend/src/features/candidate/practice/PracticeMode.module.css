@@ -1,6 +1,8 @@
 .page{padding:32px;display:flex;flex-direction:column;gap:24px;}
 @media(max-width:640px){.page{padding:16px;gap:16px;}}
 .pageHeader{}.pageTitle{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;}.pageSubtitle{color:var(--zinc-600);margin-top:4px;}
+/* Empty state */
+.emptyState{padding:48px;text-align:center;color:var(--zinc-500);}
 .statsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;}
 @media(max-width:1024px){.statsGrid{grid-template-columns:repeat(2,1fr);}}
 .statCard{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
@@ -14,6 +16,8 @@
 .statNum{font-size:30px;color:var(--zinc-900);font-weight:400;margin-bottom:4px;}
 .statLabel{font-size:var(--text-sm);color:var(--zinc-600);}
 .listCard{background:#fff;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.listHeader{padding:20px 24px;border-bottom:1px solid var(--zinc-200);}
+.listTitle{font-size:var(--text-lg);color:var(--zinc-900);font-weight:400;}
 .filterTabs{padding:14px 16px;border-bottom:1px solid var(--zinc-200);display:flex;gap:8px;}
 .filterTab{padding:6px 12px;border-radius:var(--radius);font-size:var(--text-sm);color:var(--zinc-700);background:none;border:none;cursor:pointer;}
 .filterTab:hover{background:var(--zinc-50);}
@@ -29,14 +33,18 @@
 .diffBeginner{background:var(--green-50);color:var(--green-700);}
 .diffIntermediate{background:var(--blue-50);color:var(--blue-700);}
 .diffAdvanced{background:var(--purple-50);color:var(--purple-600);}
+/* Difficulty variants matching backend enum */
+.diffEasy{background:var(--green-50);color:var(--green-700);}
+.diffMed{background:var(--blue-50);color:var(--blue-700);}
+.diffHard{background:var(--purple-50);color:var(--purple-600);}
 .scoreBadge{padding:2px 8px;background:var(--zinc-100);color:var(--zinc-700);border-radius:var(--radius-full);font-size:var(--text-xs);}
 .testDesc{font-size:var(--text-sm);color:var(--zinc-600);margin-bottom:12px;line-height:1.5;}
 .testMeta{display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--zinc-600);}
 .metaItem{display:flex;align-items:center;gap:4px;}
 .dot{color:var(--zinc-300);}
-.startBtn{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--blue-600);color:#fff;border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;white-space:nowrap;}
+.startBtn{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;white-space:nowrap;cursor:pointer;transition:var(--transition);}
 .startBtn:hover{background:var(--blue-700);color:#fff;}
-.retryBtn{display:flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid var(--blue-600);color:var(--blue-600);border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;white-space:nowrap;}
+.retryBtn{display:flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid var(--blue-600);color:var(--blue-600);background:none;border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;white-space:nowrap;cursor:pointer;transition:var(--transition);}
 .retryBtn:hover{background:var(--blue-50);color:var(--blue-600);}
 .scoreBar{display:flex;align-items:center;gap:12px;}
 .scoreBarTrack{flex:1;height:6px;background:var(--zinc-200);border-radius:var(--radius-full);overflow:hidden;}

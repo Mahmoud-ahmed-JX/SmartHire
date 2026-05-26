@@ -44,6 +44,13 @@
 .badgeAmber{background:var(--amber-50);color:var(--amber-600);}
 .iconBtn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid var(--zinc-200);border-radius:var(--radius);color:var(--zinc-500);background:#fff;cursor:pointer;text-decoration:none;}
 .iconBtn:hover{background:var(--zinc-100);color:var(--zinc-700);}
+.iconBtnDup{font-size:16px;}
+.iconBtnDanger{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid var(--red-100);border-radius:var(--radius);color:var(--red-500);background:#fff;cursor:pointer;}
+.iconBtnDanger:hover{background:var(--red-50);color:var(--red-700);}
+.publishSmBtn{padding:4px 12px;background:var(--green-600);color:#fff;border:none;border-radius:var(--radius-full);font-size:var(--text-xs);cursor:pointer;}
+.publishSmBtn:hover{background:var(--green-700);}
+.archiveSmBtn{padding:4px 12px;background:#fff;border:1px solid var(--zinc-300);color:var(--zinc-600);border-radius:var(--radius-full);font-size:var(--text-xs);cursor:pointer;}
+.archiveSmBtn:hover{background:var(--zinc-50);}
 .menuWrap{position:relative;}
 .dropdown{position:absolute;right:0;top:36px;background:#fff;border:1px solid var(--zinc-200);border-radius:var(--radius);box-shadow:0 4px 16px rgba(0,0,0,.1);min-width:160px;z-index:10;overflow:hidden;}
 .dropdownItem{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;font-size:var(--text-sm);color:var(--zinc-700);background:none;border:none;cursor:pointer;text-align:left;}

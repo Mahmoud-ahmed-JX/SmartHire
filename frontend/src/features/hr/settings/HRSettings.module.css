@@ -20,8 +20,8 @@
 .colorPicker{width:40px;height:38px;padding:2px;border:1px solid var(--zinc-300);border-radius:var(--radius);cursor:pointer;flex-shrink:0;}
 .saveBtn{display:flex;align-items:center;gap:8px;padding:10px 20px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;width:fit-content;}
 .saveBtn:hover{background:var(--blue-700);}
-.errorMsg{padding:12px 16px;background:var(--red-50);border:1px solid #fecaca;border-radius:var(--radius);font-size:var(--text-sm);color:var(--red-700);}
-.successMsg{padding:12px 16px;background:var(--green-50);border:1px solid #bbf7d0;border-radius:var(--radius);font-size:var(--text-sm);color:var(--green-700);}
+.errorMsg{padding:12px 16px;background:var(--red-50);border:1px solid var(--red-200);border-radius:var(--radius);font-size:var(--text-sm);color:var(--red-700);}
+.successMsg{padding:12px 16px;background:var(--green-50);border:1px solid var(--green-200);border-radius:var(--radius);font-size:var(--text-sm);color:var(--green-700);}
 /* Toggles (reused in other sections if needed) */
 .toggleRow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--zinc-100);}
 .toggleRow:last-child{border-bottom:none;}

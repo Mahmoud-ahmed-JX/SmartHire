@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboardIcon, BriefcaseIcon, FileTextIcon, Building2Icon, BarChart3Icon, ShieldCheckIcon, BellIcon, LogOutIcon, MenuIcon, XIcon, SettingsIcon } from "../../components/Icons";
+import { LayoutDashboardIcon, BriefcaseIcon, FileTextIcon, Building2Icon, BarChart3Icon, ShieldCheckIcon, AlertTriangleIcon, BellIcon, LogOutIcon, MenuIcon, XIcon, SettingsIcon } from "../../components/Icons";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
 import { ENDPOINTS } from "../../services/endpoints";
@@ -15,6 +15,7 @@ const NAV = [
   { name: "Assessments",         href: "/hr/assessments",      Icon: FileTextIcon        },
   { name: "Company Profile",     href: "/hr/company",          Icon: Building2Icon       },
   { name: "Analytics",           href: "/hr/analytics",        Icon: BarChart3Icon       },
+  { name: "Behavioral Analytics",href: "/hr/behavioral",       Icon: AlertTriangleIcon   },
   { name: "Anti-Cheat Config",   href: "/hr/anti-cheat",       Icon: ShieldCheckIcon     },
   { name: "Notifications",       href: "/hr/notifications",    Icon: BellIcon            },
   { name: "Settings",            href: "/hr/settings",         Icon: SettingsIcon        },

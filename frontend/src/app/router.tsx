@@ -74,6 +74,7 @@ const ThresholdRules     = () => Page(() => import("../features/hr/campaigns/Thr
 const RankedShortlist    = () => Page(() => import("../features/hr/campaigns/RankedShortlist"));
 const CandidateComparison= () => Page(() => import("../features/hr/campaigns/CandidateComparison"));
 const HRAnalytics        = () => Page(() => import("../features/hr/analytics/HRAnalytics"));
+const BehavioralAnalytics= () => Page(() => import("../features/hr/behavioral/BehavioralAnalytics"));
 const BehavioralFlags    = () => Page(() => import("../features/hr/behavioral-flags/BehavioralFlags"));
 const AntiCheatConfig    = () => Page(() => import("../features/hr/anti-cheat/AntiCheatConfig"));
 const NotificationCenter = () => Page(() => import("../features/hr/notifications/NotificationCenter"));
@@ -181,6 +182,7 @@ export const router = createBrowserRouter([
           { path: "assessments/:id/edit",             element: <AssessmentBuilder /> },
           { path: "assessments/:id/preview",          element: <AssessmentPreview /> },
           { path: "analytics",                        element: <HRAnalytics /> },
+          { path: "behavioral",                       element: <BehavioralAnalytics /> },
           { path: "anti-cheat",                       element: <AntiCheatConfig /> },
           { path: "notifications",                    element: <NotificationCenter /> },
           { path: "settings",                         element: <HRSettings /> },

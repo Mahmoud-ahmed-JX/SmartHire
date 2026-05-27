@@ -33,15 +33,23 @@ public static class DataSeeder
         var now = DateTime.UtcNow;
 
         // ── Companies ─────────────────────────────────────────────────────────
-        var companies = new[]
+        var companyDefs = new[]
         {
-            new Company { Id = Guid.NewGuid(), Name = "TechNova Inc.", Industry = "Technology", CompanySize = "51-200 employees", Description = "A fast-growing SaaS company building developer tools.", Website = "https://technova.io", CreatedAt = now },
-            new Company { Id = Guid.NewGuid(), Name = "FinBridge Group", Industry = "Finance", CompanySize = "201-500 employees", Description = "Leading fintech firm specializing in payment infrastructure.", Website = "https://finbridge.com", CreatedAt = now },
-            new Company { Id = Guid.NewGuid(), Name = "HealthPlus Solutions", Industry = "Healthcare", CompanySize = "11-50 employees", Description = "Digital health startup improving patient outcomes with AI.", Website = "https://healthplus.io", CreatedAt = now },
-            new Company { Id = Guid.NewGuid(), Name = "GreenLeaf Consulting", Industry = "Consulting", CompanySize = "1-10 employees", Description = "Boutique sustainability consulting firm.", Website = "https://greenleaf.co", CreatedAt = now },
+            (Name: "TechNova Inc.",        Industry: "Technology",  Size: "51-200 employees",   Desc: "A fast-growing SaaS company building developer tools.",                Website: "https://technova.io"),
+            (Name: "FinBridge Group",      Industry: "Finance",     Size: "201-500 employees",  Desc: "Leading fintech firm specializing in payment infrastructure.",          Website: "https://finbridge.com"),
+            (Name: "HealthPlus Solutions", Industry: "Healthcare",  Size: "11-50 employees",    Desc: "Digital health startup improving patient outcomes with AI.",             Website: "https://healthplus.io"),
+            (Name: "GreenLeaf Consulting", Industry: "Consulting",  Size: "1-10 employees",     Desc: "Boutique sustainability consulting firm.",                              Website: "https://greenleaf.co"),
         };
-        await db.Companies.AddRangeAsync(companies);
-        await db.SaveChangesAsync();
+        var companies = new Company[companyDefs.Length];
+        for (int i = 0; i < companyDefs.Length; i++)
+        {
+            var d = companyDefs[i];
+            var existing = await db.Companies.FirstOrDefaultAsync(c => c.Name == d.Name);
+            if (existing != null) { companies[i] = existing; continue; }
+            companies[i] = new Company { Id = Guid.NewGuid(), Name = d.Name, Industry = d.Industry, CompanySize = d.Size, Description = d.Desc, Website = d.Website, CreatedAt = now };
+            await db.Companies.AddAsync(companies[i]);
+        }
+        if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync();
 
         // ── HR Users ─────────────────────────────────────────────────────────
         var hrData = new[]
@@ -62,8 +70,9 @@ public static class DataSeeder
             await um.AddToRoleAsync(user, "HR");
             hrProfiles.Add(new HRProfile { Id = Guid.NewGuid(), UserId = user.Id, CompanyId = companyId, FullName = fullName, JobTitle = jobTitle, CreatedAt = now });
         }
-        await db.HRProfiles.AddRangeAsync(hrProfiles);
-        await db.SaveChangesAsync();
+        var existingHRUserIds = await db.HRProfiles.Select(h => h.UserId).ToHashSetAsync();
+        var newHRProfiles = hrProfiles.Where(h => !existingHRUserIds.Contains(h.UserId)).ToList();
+        if (newHRProfiles.Any()) { await db.HRProfiles.AddRangeAsync(newHRProfiles); await db.SaveChangesAsync(); }
 
         // ── Candidate Users ───────────────────────────────────────────────────
         var candidateData = new[]
@@ -98,8 +107,23 @@ public static class DataSeeder
             };
             candidateProfiles.Add(cp);
         }
-        await db.CandidateProfiles.AddRangeAsync(candidateProfiles);
-        await db.SaveChangesAsync();
+        var existingCandUserIds = await db.CandidateProfiles.Select(c => c.UserId).ToHashSetAsync();
+        var newCandProfiles = candidateProfiles.Where(c => !existingCandUserIds.Contains(c.UserId)).ToList();
+        if (newCandProfiles.Any()) { await db.CandidateProfiles.AddRangeAsync(newCandProfiles); await db.SaveChangesAsync(); }
+
+        // If some candidates were already in the DB and skipped, reload profiles in the correct order
+        if (candidateProfiles.Count < candidateData.Length)
+        {
+            var ordered = new List<CandidateProfile>();
+            foreach (var (_, email, _, _, _) in candidateData)
+            {
+                var u = await um.FindByEmailAsync(email);
+                if (u == null) continue;
+                var cp = await db.CandidateProfiles.FirstOrDefaultAsync(p => p.UserId == u.Id);
+                if (cp != null) ordered.Add(cp);
+            }
+            candidateProfiles = ordered;
+        }
 
         // ── Assessments ───────────────────────────────────────────────────────
         var techHr = await db.HRProfiles.FirstAsync(h => h.FullName == "Sarah Mitchell");
@@ -113,8 +137,14 @@ public static class DataSeeder
             BuildAssessment("Financial Products Knowledge", "Tests understanding of financial instruments and regulations.", companies[1].Id, finHr.Id, 45, AssessmentDifficulty.Medium, now),
             BuildAssessment("Clinical Informatics Basics", "Covers health data standards and medical terminology.", companies[2].Id, hlHr.Id, 30, AssessmentDifficulty.Easy, now),
         };
-        await db.Assessments.AddRangeAsync(assessments);
-        await db.SaveChangesAsync();
+        var assessmentNameMap = await db.Assessments
+            .Where(a => assessments.Select(x => x.Name).Contains(a.Name))
+            .ToDictionaryAsync(a => a.Name);
+        for (int i = 0; i < assessments.Count; i++)
+            if (assessmentNameMap.TryGetValue(assessments[i].Name, out var ex))
+                assessments[i] = ex;  // use existing DB record (has real ID)
+        var newAssessments = assessments.Where(a => !assessmentNameMap.ContainsKey(a.Name)).ToList();
+        if (newAssessments.Any()) { await db.Assessments.AddRangeAsync(newAssessments); await db.SaveChangesAsync(); }
 
         // ── Campaigns ─────────────────────────────────────────────────────────
         var campaigns = new List<HiringCampaign>
@@ -164,19 +194,25 @@ public static class DataSeeder
                 60_000, 90_000, 2, "Master", "Guide clients through ESG reporting and sustainability strategy.",
                 new[] { "ESG Reporting", "Data Analysis", "Stakeholder Management" }, new[] { "GRI Standards", "Carbon Accounting" }, 45, CampaignStatus.Published, now),
         };
-        await db.HiringCampaigns.AddRangeAsync(campaigns);
-        await db.SaveChangesAsync();
+        var existingCampaignTitles = await db.HiringCampaigns.Select(c => c.Title).ToHashSetAsync();
+        var newCampaigns = campaigns.Where(c => !existingCampaignTitles.Contains(c.Title)).ToList();
+        if (newCampaigns.Any()) { await db.HiringCampaigns.AddRangeAsync(newCampaigns); await db.SaveChangesAsync(); }
+        // Re-load all seeded campaigns so we have correct IDs
+        var allTitles = campaigns.Select(c => c.Title).ToList();
+        campaigns = await db.HiringCampaigns.Where(c => allTitles.Contains(c.Title)).OrderBy(c => c.CreatedAt).ToListAsync();
 
         // Link assessments to campaigns
-        var links = new List<CampaignAssessment>
+        var existingLinks = await db.CampaignAssessments
+            .Select(l => new { l.CampaignId, l.AssessmentId }).ToListAsync();
+        var linkDefs = new List<CampaignAssessment>
         {
             new() { Id = Guid.NewGuid(), CampaignId = campaigns[0].Id, AssessmentId = assessments[0].Id, StartDateTime = now, EndDateTime = now.AddDays(60), AttemptsAllowed = 2, IsActive = true, CreatedAt = now },
             new() { Id = Guid.NewGuid(), CampaignId = campaigns[1].Id, AssessmentId = assessments[1].Id, StartDateTime = now, EndDateTime = now.AddDays(60), AttemptsAllowed = 2, IsActive = true, CreatedAt = now },
             new() { Id = Guid.NewGuid(), CampaignId = campaigns[4].Id, AssessmentId = assessments[2].Id, StartDateTime = now, EndDateTime = now.AddDays(60), AttemptsAllowed = 1, IsActive = true, CreatedAt = now },
             new() { Id = Guid.NewGuid(), CampaignId = campaigns[7].Id, AssessmentId = assessments[3].Id, StartDateTime = now, EndDateTime = now.AddDays(60), AttemptsAllowed = 2, IsActive = true, CreatedAt = now },
         };
-        await db.CampaignAssessments.AddRangeAsync(links);
-        await db.SaveChangesAsync();
+        var newLinks = linkDefs.Where(l => !existingLinks.Any(e => e.CampaignId == l.CampaignId && e.AssessmentId == l.AssessmentId)).ToList();
+        if (newLinks.Any()) { await db.CampaignAssessments.AddRangeAsync(newLinks); await db.SaveChangesAsync(); }
 
         // ── Applications ──────────────────────────────────────────────────────
         if (candidateProfiles.Count > 0)
@@ -206,8 +242,10 @@ public static class DataSeeder
                 new() { Id = Guid.NewGuid(), CampaignId = campaigns[2].Id, CandidateProfileId = candidateProfiles[7].Id, Status = ApplicationStatus.Qualified,         SubmittedAt = now.AddDays(-25), CreatedAt = now.AddDays(-25) },
                 new() { Id = Guid.NewGuid(), CampaignId = campaigns[4].Id, CandidateProfileId = candidateProfiles[7].Id, Status = ApplicationStatus.Shortlisted,        SubmittedAt = now.AddDays(-15), CreatedAt = now.AddDays(-15) },
             };
-            await db.JobApplications.AddRangeAsync(applications);
-            await db.SaveChangesAsync();
+            var existingAppPairs = await db.JobApplications
+                .Select(a => new { a.CampaignId, a.CandidateProfileId }).ToListAsync();
+            var newApps = applications.Where(a => !existingAppPairs.Any(e => e.CampaignId == a.CampaignId && e.CandidateProfileId == a.CandidateProfileId)).ToList();
+            if (newApps.Any()) { await db.JobApplications.AddRangeAsync(newApps); await db.SaveChangesAsync(); }
         }
 
         Console.WriteLine("[DataSeeder] Done — 4 companies, 4 HR users, 8 candidates, 10 campaigns, 14 applications.");

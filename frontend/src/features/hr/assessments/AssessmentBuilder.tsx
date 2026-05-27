@@ -97,9 +97,20 @@ function mapQTypeFromBackend(t: string): string {
 function tryParseOptions(json: string): string[] {
   try {
     const parsed = JSON.parse(json);
-    if (Array.isArray(parsed)) return parsed.map((o: unknown) => typeof o === "string" ? o : (o as { text?: string }).text ?? "");
+    if (Array.isArray(parsed)) return parsed.map((o: unknown) => typeof o === "string" ? o : ((o as any).text ?? (o as any).Text ?? ""));
   } catch { /* ignore */ }
   return [];
+}
+
+function tryParseCorrectAnswer(json: string): number {
+  try {
+    const parsed = JSON.parse(json) as any[];
+    if (Array.isArray(parsed)) {
+      const idx = parsed.findIndex(o => o.IsCorrect === true || o.isCorrect === true);
+      return idx >= 0 ? idx : 0;
+    }
+  } catch { /* ignore */ }
+  return 0;
 }
 
 interface ExtractedDraftDto { id: string; questionText: string; questionType: string; difficulty: string; category: string; suggestedOptionsJson?: string; }
@@ -370,6 +381,7 @@ export default function AssessmentBuilder() {
         score: 10,
         difficulty: d.difficulty,
         options: d.suggestedOptionsJson ? tryParseOptions(d.suggestedOptionsJson) : undefined,
+        correctAnswer: d.suggestedOptionsJson ? tryParseCorrectAnswer(d.suggestedOptionsJson) : 0,
       })));
     } catch (err: any) {
       setSavedMsg(`PDF error: ${err.message}`);
@@ -409,7 +421,7 @@ export default function AssessmentBuilder() {
       for (const d of drafts) {
         const cat = d.category || "General";
         if (!grouped[cat]) grouped[cat] = [];
-        grouped[cat].push({ id: `eq-${d.id}`, text: d.questionText, type: mapQTypeFromBackend(d.questionType), score: 10, difficulty: d.difficulty, options: d.suggestedOptionsJson ? tryParseOptions(d.suggestedOptionsJson) : undefined });
+        grouped[cat].push({ id: `eq-${d.id}`, text: d.questionText, type: mapQTypeFromBackend(d.questionType), score: 10, difficulty: d.difficulty, options: d.suggestedOptionsJson ? tryParseOptions(d.suggestedOptionsJson) : undefined, correctAnswer: d.suggestedOptionsJson ? tryParseCorrectAnswer(d.suggestedOptionsJson) : 0 });
       }
       const cats = Object.keys(grouped);
       const newSections: Section[] = cats.map((cat, i) => ({

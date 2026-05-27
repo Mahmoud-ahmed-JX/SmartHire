@@ -81,6 +81,60 @@ export default function HRDashboard() {
         </div>
       </div>
 
+      {/* ── Charts ── */}
+      {trend.length > 0 && (
+        <div className={styles.midGrid}>
+          <div className={styles.chartCard}>
+            <div className={styles.cardHeader}>
+              <div>
+                <div className={styles.cardTitle}>Application Trend</div>
+                <div className={styles.cardSub}>Applicants vs. qualified per campaign</div>
+              </div>
+              <Link to="/hr/analytics" className={styles.viewLink}>Full Analytics →</Link>
+            </div>
+            <ResponsiveContainer width="100%" height={220}>
+              <AreaChart data={trend}>
+                <defs>
+                  <linearGradient id="appGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="qualGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Area type="monotone" dataKey="applications" name="Applications" stroke="#3b82f6" fill="url(#appGrad)" strokeWidth={2} dot={false} />
+                <Area type="monotone" dataKey="qualified" name="Qualified" stroke="#10b981" fill="url(#qualGrad)" strokeWidth={2} dot={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className={styles.chartCard}>
+            <div className={styles.cardHeader}>
+              <div>
+                <div className={styles.cardTitle}>Campaign Performance</div>
+                <div className={styles.cardSub}>Assessed vs. qualified per campaign</div>
+              </div>
+            </div>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={trend} layout="vertical" margin={{ left: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11 }} />
+                <YAxis dataKey="month" type="category" tick={{ fontSize: 11 }} width={72} />
+                <Tooltip />
+                <Bar dataKey="assessed" name="Assessed" fill="#6366f1" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="qualified" name="Qualified" fill="#10b981" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
       <div className={styles.quickLinks}>
         <Link to="/hr/campaigns" className={styles.quickCard}><BriefcaseIcon size={20} className={styles.quickIcon} /><div><div className={styles.quickTitle}>View Campaigns</div><div className={styles.quickSub}>Manage all hiring campaigns</div></div></Link>
         <Link to="/hr/assessments" className={styles.quickCard}><FileTextIcon size={20} className={styles.quickIcon} /><div><div className={styles.quickTitle}>Assessments</div><div className={styles.quickSub}>Build and manage tests</div></div></Link>

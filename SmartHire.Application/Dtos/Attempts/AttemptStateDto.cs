@@ -16,5 +16,8 @@ public class AttemptStateDto
     public DateTime ExpiresAt { get; set; }
     public int SecondsRemaining { get; set; }
     public int CurrentQuestionIndex { get; set; }
+    public int MaxTabSwitches { get; set; } = 3;
+    public int MaxFocusLosses { get; set; } = 5;
+    public bool AutoSubmitOnViolation { get; set; }
     public List<QuestionForAttemptDto> Questions { get; set; } = new();
 }

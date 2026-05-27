@@ -663,6 +663,9 @@ public class AttemptService : IAttemptService
             SecondsRemaining = Math.Max(
                 0, (int)(attempt.ExpiresAt - DateTime.UtcNow).TotalSeconds),
             CurrentQuestionIndex = 0,
+            MaxTabSwitches = config?.MaxTabSwitches ?? 3,
+            MaxFocusLosses = config?.MaxFocusLosses ?? 5,
+            AutoSubmitOnViolation = config?.AutoSubmitOnViolation ?? false,
             Questions = qDtos
         };
     }

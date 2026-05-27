@@ -346,6 +346,9 @@ export interface AssessmentAttempt {
   expiresAt: string;
   secondsRemaining: number;    // backend: SecondsRemaining
   currentQuestionIndex: number;
+  maxTabSwitches: number;
+  maxFocusLosses: number;
+  autoSubmitOnViolation: boolean;
   questions: AttemptQuestion[];
 }
 

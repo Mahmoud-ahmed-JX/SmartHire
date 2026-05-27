@@ -86,6 +86,7 @@ export const router = createBrowserRouter([
           { path: "company", Component: CompanyProfile },
           { path: "campaigns", Component: CampaignsList },
           { path: "campaigns/create", Component: CreateCampaign },
+          { path: "campaigns/:id/edit", Component: CreateCampaign },
           { path: "campaigns/:id", Component: CampaignDetails },
           { path: "campaigns/:id/applicants", Component: ApplicantsPipeline },
           { path: "campaigns/:id/applicants/:applicantId", Component: ApplicantProfile },

@@ -142,3 +142,141 @@ should appear once we add it.
 - `CandidateApplication.attemptId` / `assessmentId` are needed on the
   `/candidate/applications` response so MyApplications can link to "Start Assessment" /
   "View Results". Confirm these are included.
+
+---
+
+## Pass-2 findings (HR pages)
+
+### 15. Campaign details: assessment link summary
+**Used by:** `CampaignDetails.tsx`
+**Needed:** Extend `CampaignDetailDto` with:
+```csharp
+public Guid?  LinkedAssessmentId   { get; init; }
+public string? LinkedAssessmentName { get; init; }
+public int   TotalApplicants      { get; init; }
+public int   QualifiedApplicants  { get; init; }
+public int   UnderReviewApplicants { get; init; }
+public int   RejectedApplicants   { get; init; }
+```
+Currently CampaignDetails computes from `/hr/campaigns/{id}/applicants` as fallback.
+
+### 16. Campaign details: contact email + address fields
+**Used by:** `CompanyProfile.tsx` (Contact section)
+**Needed:** Add `Email` and `Address` to `CompanyDto` and accept them in
+`PUT /hr/company`. Currently those inputs are unbound and reset on refresh.
+
+### 17. Applicants pipeline DTO
+**Used by:** `ApplicantsPipeline.tsx`
+**Endpoint exists:** `GET /hr/campaigns/{id}/applicants`
+**Verify it returns:** `{ id, candidateId, candidateName, email, appliedAt, status,
+overallScore, technicalScore, softSkillsScore, experienceYears }` per applicant. The
+prototype shows technical / soft-skills score columns and an experience column.
+
+### 18. Applicant profile DTO
+**Used by:** `ApplicantProfile.tsx`
+**Endpoint exists:** `GET /hr/campaigns/{cid}/applicants/{aid}`
+**Needed shape:**
+```ts
+{
+  id, candidateId, candidateName, email, phone?, location?, appliedAt, status,
+  overallScore, technicalScore, softSkillsScore, professionalSummary?,
+  skills: { id, skillName, level? }[],
+  experiences: { title, company, period }[],
+  educations: { degree, institution, period }[],
+  documents: { id, originalFileName, downloadUrl }[],
+  sectionResults: { sectionName, score, maxScore, percentage }[],
+  behavioralStats: {
+    timeSpentMinutes, answerChanges, tabSwitches, focusLosses,
+    integrityStatus: "Clean" | "Suspicious" | "Critical"
+  }
+}
+```
+Experience/education arrays don't exist on `CandidateProfileDto` today — they'd be
+new additions.
+
+### 19. Ranked shortlist enrichments
+**Used by:** `RankedShortlist.tsx`
+**Endpoint exists:** `GET /hr/campaigns/{id}/ranked-shortlist`
+**Needed on each row:**
+```ts
+{ rank, id, candidateName, email, overallScore, technicalScore, softSkillsScore,
+  experienceYears?, strengths?: string[] }
+```
+`strengths` is a list of top section names — if backend can't compute, frontend falls
+back to no chips.
+
+### 20. Compare candidates endpoint contract
+**Used by:** `CandidateComparison.tsx`
+**Endpoint exists:** `POST /hr/campaigns/{id}/compare-candidates`
+**Request body:** `{ candidateIds: string[] }`
+**Needed response shape (array, one entry per candidate):**
+```ts
+{
+  id, candidateName, experienceYears, overallScore, technicalScore, softSkillsScore,
+  sectionScores: { sectionName, percentage }[],
+  tabSwitches?, answerChanges?, timeSpentMinutes?
+}
+```
+
+### 21. Per-campaign behavioral flag DTO
+**Used by:** `BehavioralFlags.tsx`
+**Endpoint exists:** `GET /hr/campaigns/{id}/behavioral-flags`
+**Needed shape:**
+```ts
+{
+  id, candidateId, candidateName, campaignTitle?, appliedAt?, overallScore?,
+  integrityScore?, timeSpentMinutes?, tabSwitches?, focusLosses?, answerChanges?,
+  resolved?: boolean,
+  flags: { type, severity: "high"|"medium"|"low", value: number|string, threshold? }[]
+}
+```
+Also: a global `GET /hr/behavioral-flags` (cross-campaign) would let the prototype's
+top-level Behavioral Flags page drop its campaign selector.
+
+### 22. Anti-cheat config — extra rules in prototype
+**Used by:** `AntiCheatConfig.tsx`
+The prototype has UI for copy-paste detection, screen recording, IP tracking,
+suspicious-typing detection, and device-lock (single-device enforcement). These don't
+exist on `AntiCheatConfigDto`. Either:
+- Add them as additional bool/number fields **or**
+- Drop those toggles from the UI.
+Right now they're client-only toggles and won't persist.
+
+### 23. Notifications DTO
+**Used by:** `NotificationCenter.tsx`
+**Endpoint exists:** `GET /notifications` + PATCH read / POST read-all / DELETE
+**Verify response shape:**
+```ts
+{ id, title, message, type?, category?, isRead, createdAt, link? }
+```
+Frontend reads either `type` or `category` for the filter — prefer `category`
+("Application" | "Assessment" | "Campaign" | "System") since `type` is overloaded.
+
+### 24. Time-to-Hire metric
+**Used by:** `HRAnalytics.tsx` (KPI card)
+**Needed:** Add to `/hr/analytics/overview` response:
+```csharp
+public double AverageTimeToHireDays { get; init; }
+public double AverageTimeToFirstResponseDays { get; init; }
+```
+Currently shows "—" with "(see GAPS.md)" hint.
+
+### 25. Behavioral analytics rollup
+**Used by:** `HRAnalytics.tsx` (Integrity Flags KPI + Quality radar)
+**Endpoint exists:** `GET /hr/analytics/behavioral`
+**Needed shape:** `{ totalFlaggedCandidates, averageIntegrityScore, totalFlags }`
+If shape differs the KPI shows "—".
+
+### 26. Section analytics shape
+**Used by:** `HRAnalytics.tsx` → Section Performance tab
+**Endpoint exists:** `GET /hr/analytics/sections`
+**Needed shape:** `{ sectionName, averageScore, passRate, attemptCount? }[]`
+
+### 27. Assessment builder (multi-step) — deferred
+**Used by:** `AssessmentBuilderImproved.tsx` (5-step wizard with question CRUD)
+Backend already exposes section + question CRUD endpoints under
+`/hr/assessments`, `/hr/assessments/{id}/sections`,
+`/hr/assessment-sections/{id}/questions`. Wiring the wizard is its own pass — for now
+the existing AssessmentsList page lets you create/edit/duplicate/archive at the
+assessment level, but per-section / per-question editing in the wizard still uses
+mock data.

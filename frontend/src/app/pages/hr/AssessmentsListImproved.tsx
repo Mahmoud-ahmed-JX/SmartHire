@@ -1,72 +1,54 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Search, Filter, MoreVertical, Copy, Edit2, Trash2, Eye, FileText, Clock, Briefcase, CheckCircle2, TrendingUp, Layout } from "lucide-react";
+import { Plus, Search, MoreVertical, Copy, Edit2, Eye, FileText, Briefcase, CheckCircle2, TrendingUp, Layout } from "lucide-react";
+import { useApiData } from "../../../hooks/useApiData";
+import { api } from "../../../services/api";
+import { ENDPOINTS } from "../../../services/endpoints";
+import { useToast } from "../../components/Toast";
+import type { Assessment } from "../../../types";
 
-const assessments = [
-  {
-    id: 1,
-    name: "Frontend Developer Assessment",
-    linkedTo: "Senior Frontend Developer",
-    campaignId: 1,
-    status: "published",
-    questions: 45,
-    sections: 3,
-    duration: 90,
-    lastUpdated: "2026-04-15",
-    difficulty: "medium",
-    completions: 87,
-    avgScore: 76,
-  },
-  {
-    id: 2,
-    name: "React Specialist Test",
-    linkedTo: "React Developer",
-    campaignId: 2,
-    status: "published",
-    questions: 35,
-    sections: 2,
-    duration: 60,
-    lastUpdated: "2026-04-12",
-    difficulty: "hard",
-    completions: 52,
-    avgScore: 68,
-  },
-  {
-    id: 3,
-    name: "Product Manager Assessment",
-    linkedTo: "Product Manager",
-    campaignId: 2,
-    status: "published",
-    questions: 40,
-    sections: 4,
-    duration: 75,
-    lastUpdated: "2026-04-10",
-    difficulty: "medium",
-    completions: 64,
-    avgScore: 82,
-  },
-  {
-    id: 4,
-    name: "Full Stack Engineer Test",
-    linkedTo: null,
-    campaignId: null,
-    status: "draft",
-    questions: 50,
-    sections: 4,
-    duration: 120,
-    lastUpdated: "2026-04-20",
-    difficulty: "hard",
-    completions: 0,
-    avgScore: 0,
-  },
-];
+type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
 
 export default function AssessmentsListImproved() {
+  const { data, loading, error, refetch } = useApiData<PagedOrArray<Assessment>>(ENDPOINTS.HR.ASSESSMENTS);
+  const { showToast } = useToast();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "Published" | "Draft">("all");
+
+  const assessments: Assessment[] = useMemo(() => {
+    if (!data) return [];
+    return Array.isArray(data) ? data : data.items ?? [];
+  }, [data]);
+
+  const stats = useMemo(() => {
+    const s = { total: assessments.length, published: 0 };
+    assessments.forEach((a) => {
+      if (a.status === "Published") s.published++;
+    });
+    return s;
+  }, [assessments]);
+
+  const filtered = useMemo(() => {
+    return assessments.filter((a) => {
+      if (statusFilter !== "all" && a.status !== statusFilter) return false;
+      if (search && !a.name.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    });
+  }, [assessments, statusFilter, search]);
+
+  const handleDuplicate = async (id: string) => {
+    try {
+      await api.post(ENDPOINTS.HR.DUPLICATE_ASSESSMENT(id));
+      showToast("Assessment duplicated", "success");
+      refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Duplicate failed", "error");
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
-      {/* Header with CTA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
         <div>
           <h1 className="text-xl sm:text-2xl text-zinc-900">Assessments</h1>
@@ -81,7 +63,6 @@ export default function AssessmentsListImproved() {
         </button>
       </div>
 
-      {/* Quick Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-4 rounded-xl border border-zinc-200">
           <div className="flex items-center gap-3">
@@ -89,7 +70,7 @@ export default function AssessmentsListImproved() {
               <FileText className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <div className="text-2xl text-zinc-900">24</div>
+              <div className="text-2xl text-zinc-900">{stats.total}</div>
               <div className="text-xs text-zinc-600">Total</div>
             </div>
           </div>
@@ -100,7 +81,7 @@ export default function AssessmentsListImproved() {
               <CheckCircle2 className="w-5 h-5 text-green-600" />
             </div>
             <div>
-              <div className="text-2xl text-zinc-900">18</div>
+              <div className="text-2xl text-zinc-900">{stats.published}</div>
               <div className="text-xs text-zinc-600">Published</div>
             </div>
           </div>
@@ -111,7 +92,7 @@ export default function AssessmentsListImproved() {
               <Briefcase className="w-5 h-5 text-indigo-600" />
             </div>
             <div>
-              <div className="text-2xl text-zinc-900">15</div>
+              <div className="text-2xl text-zinc-900">—</div>
               <div className="text-xs text-zinc-600">Linked</div>
             </div>
           </div>
@@ -122,128 +103,116 @@ export default function AssessmentsListImproved() {
               <TrendingUp className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <div className="text-2xl text-zinc-900">76%</div>
+              <div className="text-2xl text-zinc-900">—</div>
               <div className="text-xs text-zinc-600">Avg Score</div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Filters & Search */}
       <div className="bg-white rounded-xl border border-zinc-200 mb-6">
         <div className="p-4 border-b border-zinc-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
             <input
               type="text"
-              placeholder="Search assessments by name or topic..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search assessments by name…"
               className="w-full pl-10 pr-4 py-2 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div className="flex gap-2">
-            <select className="px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option>All Status</option>
-              <option>Published</option>
-              <option>Draft</option>
-            </select>
-            <select className="px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option>All Types</option>
-              <option>Linked</option>
-              <option>Standalone</option>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+              className="px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All Status</option>
+              <option value="Published">Published</option>
+              <option value="Draft">Draft</option>
             </select>
           </div>
         </div>
 
-        {/* Assessment Cards */}
-        <div className="divide-y divide-zinc-100">
-          {assessments.map((assessment) => (
-            <div
-              key={assessment.id}
-              className="p-4 sm:p-6 hover:bg-zinc-50 transition-colors"
-            >
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-2">
-                    <Link
-                      to={`/hr/assessments/${assessment.id}`}
-                      className="text-base sm:text-lg text-zinc-900 hover:text-blue-600"
-                    >
-                      {assessment.name}
-                    </Link>
-                    <span
-                      className={`px-2 py-1 text-xs rounded whitespace-nowrap ${
-                        assessment.status === "published"
-                          ? "bg-green-50 text-green-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {assessment.status === "published" ? "Published" : "Draft"}
-                    </span>
-                    <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded whitespace-nowrap">
-                      {assessment.difficulty.charAt(0).toUpperCase() + assessment.difficulty.slice(1)}
-                    </span>
-                  </div>
+        {loading ? (
+          <div className="p-10 text-center text-sm text-zinc-500">Loading assessments…</div>
+        ) : error ? (
+          <div className="p-10 text-center text-sm text-red-600">{error}</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-10 text-center text-sm text-zinc-500">
+            {assessments.length === 0 ? "No assessments yet. Create one to get started." : "No assessments match your filters."}
+          </div>
+        ) : (
+          <div className="divide-y divide-zinc-100">
+            {filtered.map((assessment) => {
+              const questionCount = assessment.sections?.reduce((sum, s) => sum + (s.questions?.length ?? 0), 0) ?? 0;
+              return (
+                <div key={assessment.id} className="p-4 sm:p-6 hover:bg-zinc-50 transition-colors">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <Link to={`/hr/assessments/${assessment.id}`} className="text-base sm:text-lg text-zinc-900 hover:text-blue-600">
+                          {assessment.name}
+                        </Link>
+                        <span
+                          className={`px-2 py-1 text-xs rounded whitespace-nowrap ${
+                            assessment.status === "Published" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {assessment.status}
+                        </span>
+                        <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded whitespace-nowrap">
+                          {assessment.difficulty}
+                        </span>
+                      </div>
 
-                  {assessment.linkedTo && (
-                    <Link
-                      to={`/hr/campaigns/${assessment.campaignId}`}
-                      className="text-sm text-blue-600 hover:text-blue-700 mb-3 inline-block"
-                    >
-                      Linked to: {assessment.linkedTo}
-                    </Link>
-                  )}
+                      {assessment.description && (
+                        <p className="text-sm text-zinc-600 mb-2 line-clamp-1">{assessment.description}</p>
+                      )}
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3">
-                    <div>
-                      <div className="text-xs text-zinc-500">Questions</div>
-                      <div className="text-sm text-zinc-900">{assessment.questions}</div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3">
+                        <div>
+                          <div className="text-xs text-zinc-500">Questions</div>
+                          <div className="text-sm text-zinc-900">{questionCount}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-zinc-500">Sections</div>
+                          <div className="text-sm text-zinc-900">{assessment.sections?.length ?? 0}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-zinc-500">Duration</div>
+                          <div className="text-sm text-zinc-900">{assessment.durationMinutes} min</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-zinc-500">Reusable</div>
+                          <div className="text-sm text-zinc-900">{assessment.isReusable ? "Yes" : "No"}</div>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-xs text-zinc-500">Sections</div>
-                      <div className="text-sm text-zinc-900">{assessment.sections}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-zinc-500">Duration</div>
-                      <div className="text-sm text-zinc-900">{assessment.duration} min</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-zinc-500">Completions</div>
-                      <div className="text-sm text-zinc-900">{assessment.completions}</div>
+
+                    <div className="flex items-center gap-2">
+                      <Link to={`/hr/assessments/${assessment.id}`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="View">
+                        <Eye className="w-4 h-4 text-zinc-600" />
+                      </Link>
+                      <Link to={`/hr/assessments/${assessment.id}/edit`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Edit">
+                        <Edit2 className="w-4 h-4 text-zinc-600" />
+                      </Link>
+                      <button onClick={() => handleDuplicate(assessment.id)} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Duplicate">
+                        <Copy className="w-4 h-4 text-zinc-600" />
+                      </button>
+                      <button className="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
+                        <MoreVertical className="w-4 h-4 text-zinc-400" />
+                      </button>
                     </div>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    className="p-2 hover:bg-zinc-100 rounded-lg transition-colors"
-                    title="Preview"
-                  >
-                    <Eye className="w-4 h-4 text-zinc-600" />
-                  </button>
-                  <Link
-                    to={`/hr/assessments/${assessment.id}/edit`}
-                    className="p-2 hover:bg-zinc-100 rounded-lg transition-colors"
-                    title="Edit"
-                  >
-                    <Edit2 className="w-4 h-4 text-zinc-600" />
-                  </Link>
-                  <button
-                    className="p-2 hover:bg-zinc-100 rounded-lg transition-colors"
-                    title="Duplicate"
-                  >
-                    <Copy className="w-4 h-4 text-zinc-600" />
-                  </button>
-                  <button className="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
-                    <MoreVertical className="w-4 h-4 text-zinc-400" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Create Assessment Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl max-w-2xl w-full p-6">
@@ -273,9 +242,7 @@ export default function AssessmentsListImproved() {
                 <p className="text-xs text-zinc-600">Start with a pre-built structure</p>
               </Link>
 
-              <button
-                className="p-6 border-2 border-zinc-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all group text-left"
-              >
+              <button className="p-6 border-2 border-zinc-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all group text-left">
                 <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-green-600 transition-colors">
                   <Copy className="w-6 h-6 text-green-600 group-hover:text-white" />
                 </div>

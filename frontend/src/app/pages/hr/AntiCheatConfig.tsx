@@ -1,10 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ShieldCheck, ShieldAlert, Eye, Shuffle, Clock, Copy,
   Monitor, ToggleLeft, ToggleRight, Save, Info, AlertTriangle,
   CheckCircle2, Settings2, Camera, Video
 } from "lucide-react";
+import { api } from "../../../services/api";
+import { ENDPOINTS } from "../../../services/endpoints";
+import { useToast } from "../../components/Toast";
+
+interface AntiCheatConfigDto {
+  timerEnforcement: boolean;
+  randomizeQuestions: boolean;
+  randomizeAnswers: boolean;
+  tabSwitchDetection: boolean;
+  focusLossDetection: boolean;
+  trackTimePerQuestion: boolean;
+  trackAnswerChanges: boolean;
+  maxTabSwitches: number;
+  maxFocusLosses: number;
+  autoSubmitOnViolation: boolean;
+  cameraDetectionEnabled: boolean;
+  requireCameraOn: boolean;
+  maxCameraViolations: number;
+}
 
 // ─── Types & Data ─────────────────────────────────────────────────────────────
 type Severity = "low" | "medium" | "high" | "disqualify";
@@ -23,21 +42,40 @@ const severityOptions: { label: string; value: Severity; color: string }[] = [
 ];
 
 export default function AntiCheatConfig() {
-  const [saved, setSaved] = useState(false);
+  const { showToast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   const [rules, setRules] = useState({
-    questionRandomization: { enabled: true },
-    answerRandomization: { enabled: true },
-    cameraMonitoring: { enabled: true, severity: "high" as Severity },
-    tabSwitching: { enabled: true, value: 3, severity: "high" as Severity },
-    focusLoss: { enabled: true, value: 2, severity: "high" as Severity },
-    copyPaste: { enabled: true, severity: "disqualify" as Severity },
-    screenRecording: { enabled: false },
-    ipTracking: { enabled: true },
-    timeEnforcement: { enabled: true, value: 60 },
-    suspiciousTyping: { enabled: true, severity: "medium" as Severity },
-    deviceLock: { enabled: false },
+    questionRandomization: { enabled: true } as RuleConfig,
+    answerRandomization: { enabled: true } as RuleConfig,
+    cameraMonitoring: { enabled: true, severity: "high" as Severity } as RuleConfig,
+    tabSwitching: { enabled: true, value: 3, severity: "high" as Severity } as RuleConfig,
+    focusLoss: { enabled: true, value: 2, severity: "high" as Severity } as RuleConfig,
+    copyPaste: { enabled: true, severity: "disqualify" as Severity } as RuleConfig,
+    screenRecording: { enabled: false } as RuleConfig,
+    ipTracking: { enabled: true } as RuleConfig,
+    timeEnforcement: { enabled: true, value: 60 } as RuleConfig,
+    suspiciousTyping: { enabled: true, severity: "medium" as Severity } as RuleConfig,
+    deviceLock: { enabled: false } as RuleConfig,
   });
+
+  useEffect(() => {
+    api.get<AntiCheatConfigDto>(ENDPOINTS.HR.ANTI_CHEAT)
+      .then((dto) => {
+        setRules((prev) => ({
+          ...prev,
+          questionRandomization: { enabled: dto.randomizeQuestions },
+          answerRandomization: { enabled: dto.randomizeAnswers },
+          cameraMonitoring: { enabled: dto.cameraDetectionEnabled, severity: prev.cameraMonitoring.severity, value: dto.maxCameraViolations },
+          tabSwitching: { enabled: dto.tabSwitchDetection, value: dto.maxTabSwitches, severity: prev.tabSwitching.severity },
+          focusLoss: { enabled: dto.focusLossDetection, value: dto.maxFocusLosses, severity: prev.focusLoss.severity },
+          timeEnforcement: { enabled: dto.timerEnforcement, value: prev.timeEnforcement.value },
+        }));
+      })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, []);
 
   const toggle = (key: keyof typeof rules) => {
     setRules((prev) => ({
@@ -54,9 +92,30 @@ export default function AntiCheatConfig() {
     setRules((prev) => ({ ...prev, [key]: { ...prev[key], severity } }));
   };
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put<AntiCheatConfigDto>(ENDPOINTS.HR.ANTI_CHEAT, {
+        timerEnforcement: rules.timeEnforcement.enabled,
+        randomizeQuestions: rules.questionRandomization.enabled,
+        randomizeAnswers: rules.answerRandomization.enabled,
+        tabSwitchDetection: rules.tabSwitching.enabled,
+        focusLossDetection: rules.focusLoss.enabled,
+        trackTimePerQuestion: true,
+        trackAnswerChanges: true,
+        maxTabSwitches: rules.tabSwitching.value ?? 3,
+        maxFocusLosses: rules.focusLoss.value ?? 2,
+        autoSubmitOnViolation: rules.tabSwitching.severity === "disqualify" || rules.focusLoss.severity === "disqualify",
+        cameraDetectionEnabled: rules.cameraMonitoring.enabled,
+        requireCameraOn: rules.cameraMonitoring.enabled,
+        maxCameraViolations: rules.cameraMonitoring.value ?? 3,
+      });
+      showToast("Anti-cheat configuration saved", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Save failed", "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const RuleCard = ({
@@ -198,10 +257,11 @@ export default function AntiCheatConfig() {
             </Link>
             <button
               onClick={handleSave}
-              className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+              disabled={saving || !loaded}
+              className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm disabled:opacity-50"
             >
-              {saved ? <CheckCircle2 className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-              {saved ? "Saved!" : "Save Configuration"}
+              <Save className="w-4 h-4" />
+              {saving ? "Saving…" : "Save Configuration"}
             </button>
           </div>
         </div>

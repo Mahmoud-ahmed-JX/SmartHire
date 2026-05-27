@@ -362,17 +362,24 @@ export default function AssessmentBuilder() {
     fd.append("file", e.target.files[0]);
     setPdfLoading(true);
     try {
-      const job = await api.upload<{ id: string; status: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      const uploadUrl = isAdmin ? ENDPOINTS.ADMIN.PDF_UPLOAD : ENDPOINTS.HR.PDF_UPLOAD;
+      const statusUrl = (id: string) => isAdmin ? ENDPOINTS.ADMIN.PDF_STATUS(id) : ENDPOINTS.HR.PDF_STATUS(id);
+      const questionsUrl = (id: string) => isAdmin ? ENDPOINTS.ADMIN.PDF_QUESTIONS(id) : ENDPOINTS.HR.PDF_QUESTIONS(id);
+
+      const job = await api.upload<{ id: string; status: string }>(uploadUrl, fd);
       let jobStatus = job.status;
       let attempts = 0;
       while (jobStatus !== "Completed" && jobStatus !== "Failed" && attempts < 30) {
         await new Promise(r => setTimeout(r, 2000));
-        const updated = await api.get<{ id: string; status: string }>(ENDPOINTS.HR.PDF_STATUS(job.id));
+        const updated = await api.get<{ id: string; status: string }>(statusUrl(job.id));
         jobStatus = updated.status;
         attempts++;
       }
-      if (jobStatus === "Failed") throw new Error("PDF extraction failed");
-      const drafts = await api.get<ExtractedDraftDto[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
+      if (jobStatus !== "Completed")
+        throw new Error(attempts >= 30
+          ? "PDF extraction timed out after 60 seconds. Please try again with a smaller file."
+          : "PDF extraction failed. Please check the file and try again.");
+      const drafts = await api.get<ExtractedDraftDto[]>(questionsUrl(job.id));
       setPdfJobId(job.id);
       setExtractedQs(drafts.map(d => ({
         id: `eq-${d.id}`,
@@ -391,10 +398,40 @@ export default function AssessmentBuilder() {
     }
   };
 
-  const importExtractedQs = () => {
+  const importExtractedQs = async () => {
     if (!currentSectionId) return;
-    const toAdd = extractedQs.filter(q => selectedExtracted.includes(q.id));
-    setSections(prev => prev.map(s => s.id === currentSectionId ? { ...s, questions: [...s.questions, ...toAdd] } : s));
+    const isRealSection = isUUID(currentSectionId);
+    if (!isAdmin && pdfJobId && isRealSection) {
+      // HR with a saved section: convert drafts server-side so real Question rows are created
+      const draftIds = selectedExtracted.map(id => id.replace('eq-', ''));
+      try {
+        const created = await api.post<any[]>(
+          ENDPOINTS.HR.PDF_CONVERT(pdfJobId, currentSectionId),
+          { selectedDraftIds: draftIds }
+        );
+        setSections(prev => prev.map(s => s.id === currentSectionId ? {
+          ...s, questions: [...s.questions, ...created.map((q: any) => ({
+            id: q.id as string,
+            text: q.text as string,
+            type: mapQTypeFromBackend(q.type ?? 'SingleChoice'),
+            score: (q.scorePoints as number) ?? 10,
+            difficulty: (q.difficulty as string) ?? 'Medium',
+            options: Array.isArray(q.options) && q.options.length > 0
+              ? q.options.map((o: any) => o.text ?? o.Text ?? '')
+              : undefined,
+            correctAnswer: Array.isArray(q.options)
+              ? Math.max(0, q.options.findIndex((o: any) => o.isCorrect || o.IsCorrect))
+              : 0,
+          }))]
+        } : s));
+      } catch (err: any) {
+        setSavedMsg(`Import error: ${err.message}`);
+      }
+    } else {
+      // Admin path or unsaved section: add to local state; questions created on save
+      const toAdd = extractedQs.filter(q => selectedExtracted.includes(q.id));
+      setSections(prev => prev.map(s => s.id === currentSectionId ? { ...s, questions: [...s.questions, ...toAdd] } : s));
+    }
     setShowPDFImport(false);
     setExtractedQs([]); setSelectedExtracted([]); setCurrentSectionId(null); setPdfJobId(null);
   };
@@ -405,17 +442,24 @@ export default function AssessmentBuilder() {
     fd.append("file", e.target.files[0]);
     setFullExamLoading(true);
     try {
-      const job = await api.upload<{ id: string; status: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      const uploadUrl = isAdmin ? ENDPOINTS.ADMIN.PDF_UPLOAD : ENDPOINTS.HR.PDF_UPLOAD;
+      const statusUrl = (id: string) => isAdmin ? ENDPOINTS.ADMIN.PDF_STATUS(id) : ENDPOINTS.HR.PDF_STATUS(id);
+      const questionsUrl = (id: string) => isAdmin ? ENDPOINTS.ADMIN.PDF_QUESTIONS(id) : ENDPOINTS.HR.PDF_QUESTIONS(id);
+
+      const job = await api.upload<{ id: string; status: string }>(uploadUrl, fd);
       let jobStatus = job.status;
       let attempts = 0;
       while (jobStatus !== "Completed" && jobStatus !== "Failed" && attempts < 30) {
         await new Promise(r => setTimeout(r, 2000));
-        const updated = await api.get<{ id: string; status: string }>(ENDPOINTS.HR.PDF_STATUS(job.id));
+        const updated = await api.get<{ id: string; status: string }>(statusUrl(job.id));
         jobStatus = updated.status;
         attempts++;
       }
-      if (jobStatus === "Failed") throw new Error("PDF extraction failed");
-      const drafts = await api.get<ExtractedDraftDto[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
+      if (jobStatus !== "Completed")
+        throw new Error(attempts >= 30
+          ? "PDF extraction timed out after 60 seconds. Please try again with a smaller file."
+          : "PDF extraction failed. Please check the file and try again.");
+      const drafts = await api.get<ExtractedDraftDto[]>(questionsUrl(job.id));
       // Group questions by category to auto-create sections
       const grouped: Record<string, Question[]> = {};
       for (const d of drafts) {

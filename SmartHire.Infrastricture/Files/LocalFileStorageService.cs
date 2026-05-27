@@ -22,8 +22,7 @@ namespace SmartHire.Infrastructure.Files
             [FileOwnerType.CandidateCV] = new[] { "application/pdf", "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
             [FileOwnerType.CompanyLogo] = new[] { "image/png", "image/jpeg", "image/webp" },
-    [FileOwnerType.PdfImport] = new[] { "application/pdf",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+    [FileOwnerType.PdfImport] = new[] { "application/pdf" },
 };
 private static readonly Dictionary<FileOwnerType, long> MaxSizes = new()
 {
@@ -53,13 +52,21 @@ private static readonly Dictionary<FileOwnerType, long> MaxSizes = new()
                 throw new InvalidOperationException("Unsupported file owner type.");
 
             if (!ValidateContentType(file, allowedTypes))
-                throw new InvalidOperationException("Invalid file type.");
+            {
+                var allowed = ownerType == FileOwnerType.PdfImport ? "PDF" :
+                              ownerType == FileOwnerType.CompanyLogo ? "PNG, JPEG, or WebP" :
+                              "PDF or Word document";
+                throw new InvalidOperationException($"Invalid file type. Only {allowed} files are accepted.");
+            }
 
             if (!MaxSizes.TryGetValue(ownerType, out var maxSize))
                 throw new InvalidOperationException("Unsupported file owner type.");
 
             if (!ValidateSize(file, maxSize))
-                throw new InvalidOperationException("File size is too large.");
+            {
+                var mb = maxSize / (1024 * 1024);
+                throw new InvalidOperationException($"File is too large. Maximum allowed size is {mb} MB.");
+            }
 
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
             var stored = $"{Guid.NewGuid()}{ext}";

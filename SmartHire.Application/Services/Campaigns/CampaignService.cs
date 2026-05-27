@@ -127,6 +127,22 @@ namespace SmartHire.Application.Services.Campaigns
             if (entity.Status != CampaignStatus.Published)
                 throw new ConflictException("Only Published campaigns can be closed.");
             entity.Status = CampaignStatus.Closed;
+
+            // Notify candidates whose assessment is still pending — the window has closed
+            var pendingApplicants = await _uow.Applications.Query()
+                .Where(a => a.CampaignId == id && a.Status == ApplicationStatus.AssessmentPending)
+                .Include(a => a.CandidateProfile)
+                .ToListAsync();
+
+            foreach (var app in pendingApplicants)
+            {
+                await _notify.CreateAsync(app.CandidateProfile.UserId,
+                    "Campaign Closed",
+                    $"The campaign \"{entity.Title}\" has been closed. Your pending assessment is no longer available.",
+                    NotificationType.ApplicationStatusChanged,
+                    app.Id);
+            }
+
             await _uow.SaveChangesAsync();
             return true;
         }

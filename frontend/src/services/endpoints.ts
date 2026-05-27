@@ -113,6 +113,10 @@ export const ENDPOINTS = {
     PRACTICE_SECTIONS:      (id: string) => `/admin/practice-assessments/${id}/sections`,
     PRACTICE_SECTION:       (id: string) => `/admin/practice-assessments/sections/${id}`,
     PRACTICE_QUESTIONS:     (id: string) => `/admin/practice-assessments/sections/${id}/questions`,
+
+    PDF_UPLOAD:    "/admin/pdf-extraction/upload",
+    PDF_STATUS:    (id: string) => `/admin/pdf-extraction/${id}`,
+    PDF_QUESTIONS: (id: string) => `/admin/pdf-extraction/${id}/draft-questions`,
   },
 
   NOTIFICATIONS: {

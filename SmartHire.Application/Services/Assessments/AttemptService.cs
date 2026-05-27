@@ -11,6 +11,8 @@ using SmartHire.Domain.Entities.Assessments;
 using SmartHire.Domain.Entities.Behavioral;
 using SmartHire.Domain.Entities.Hiring;
 using SmartHire.Domain.Enums;
+using System.Collections.Concurrent;
+using System.Threading;
 
 namespace SmartHire.Application.Services.Assessments;
 
@@ -21,6 +23,10 @@ public class AttemptService : IAttemptService
     private readonly ICurrentUser _cu;
     private readonly IScoringService _scoring;
     private readonly IConfiguration _config;
+
+    // Prevents two concurrent StartAsync calls for the same candidate+assessment+campaign
+    // from both passing the attempt-count guard. Scoped per (candidateId:assessmentId:campaignId).
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> _startLocks = new();
 
     public AttemptService(
         IUnitOfWork uow,
@@ -90,10 +96,9 @@ public class AttemptService : IAttemptService
                 a.Id == assessmentId &&
                 a.Status == AssessmentStatus.Published)
             ?? throw new NotFoundException("Assessment not found or not published.");
-       
+
         if (!campaignId.HasValue && assessment.CompanyId != _platformCompanyId)
-            throw new ForbiddenException(
-                "This assessment is not available for practice.");
+            throw new ForbiddenException("This assessment is not available for practice.");
 
         CampaignAssessment? ca = null;
         AntiCheatConfig? config = null;
@@ -114,28 +119,12 @@ public class AttemptService : IAttemptService
             if (now < ca.StartDateTime || now > ca.EndDateTime)
                 throw new ConflictException("Assessment window is not currently open.");
 
-            // Rule 3 — attempts allowed check
-            // Exclude cancelled attempts — they don't count against the limit
-            // because cancellation is a system-side event, not a candidate attempt
-            var attemptCount = await _uow.Attempts.Query()
-                .CountAsync(a =>
-                    a.CandidateProfileId == candidateId &&
-                    a.AssessmentId == assessmentId &&
-                    a.CampaignId == campaignId &&
-                    a.Status != AttemptStatus.Cancelled);
-
-            if (attemptCount >= ca.AttemptsAllowed)
-                throw new ConflictException(
-                    $"Maximum attempts reached. " +
-                    $"You have used {attemptCount} of {ca.AttemptsAllowed} allowed attempts.");
-
             // Rule 4 — candidate must have an application for this campaign
             application = await _uow.Applications.Query()
                 .FirstOrDefaultAsync(a =>
                     a.CampaignId == campaignId &&
                     a.CandidateProfileId == candidateId)
-                ?? throw new ForbiddenException(
-                    "No application found for this campaign.");
+                ?? throw new ForbiddenException("No application found for this campaign.");
 
             // Rule 5 — load anti-cheat config if one exists
             config = await _uow.AntiCheatConfigs.Query()
@@ -155,25 +144,65 @@ public class AttemptService : IAttemptService
         if (config?.RandomizeQuestions == true)
             questions = questions.OrderBy(_ => Guid.NewGuid()).ToList();
 
-        // Create the attempt
-        var attempt = new AssessmentAttempt
+        if (campaignId.HasValue)
+        {
+            // Rule 3 — attempts allowed check is atomic with attempt creation to prevent
+            // two concurrent StartAsync calls from both passing the guard before either saves
+            var lockKey = $"{candidateId}:{assessmentId}:{campaignId}";
+            var sem = _startLocks.GetOrAdd(lockKey, _ => new SemaphoreSlim(1, 1));
+            await sem.WaitAsync();
+            try
+            {
+                var attemptCount = await _uow.Attempts.Query()
+                    .CountAsync(a =>
+                        a.CandidateProfileId == candidateId &&
+                        a.AssessmentId == assessmentId &&
+                        a.CampaignId == campaignId &&
+                        a.Status != AttemptStatus.Cancelled);
+
+                if (attemptCount >= ca!.AttemptsAllowed)
+                    throw new ConflictException(
+                        $"Maximum attempts reached. " +
+                        $"You have used {attemptCount} of {ca.AttemptsAllowed} allowed attempts.");
+
+                var attempt = new AssessmentAttempt
+                {
+                    AssessmentId = assessmentId,
+                    CampaignId = campaignId,
+                    CandidateProfileId = candidateId,
+                    JobApplicationId = application?.Id,
+                    Mode = AttemptMode.Real,
+                    Status = AttemptStatus.InProgress,
+                    StartedAt = DateTime.UtcNow,
+                    ExpiresAt = DateTime.UtcNow.AddMinutes(assessment.DurationMinutes)
+                };
+
+                await _uow.Attempts.AddAsync(attempt);
+                await _uow.SaveChangesAsync();
+                return BuildStateDto(attempt, questions, config);
+            }
+            finally
+            {
+                sem.Release();
+            }
+        }
+
+        // Practice mode — no per-attempt concurrency limit
+        var practiceAttempt = new AssessmentAttempt
         {
             AssessmentId = assessmentId,
-            CampaignId = campaignId,
+            CampaignId = null,
             CandidateProfileId = candidateId,
-            JobApplicationId = application?.Id,
-            Mode = campaignId.HasValue
-                                     ? AttemptMode.Real
-                                     : AttemptMode.Practice,
+            JobApplicationId = null,
+            Mode = AttemptMode.Practice,
             Status = AttemptStatus.InProgress,
             StartedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow.AddMinutes(assessment.DurationMinutes)
         };
 
-        await _uow.Attempts.AddAsync(attempt);
+        await _uow.Attempts.AddAsync(practiceAttempt);
         await _uow.SaveChangesAsync();
-
-        return BuildStateDto(attempt, questions, config);
+        return BuildStateDto(practiceAttempt, questions, config);
     }
     // -------------------------------------------------------------------------
     // Adaptive Testing — GetNextQuestionAsync

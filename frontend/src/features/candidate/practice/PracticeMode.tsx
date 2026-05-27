@@ -57,7 +57,15 @@ export default function PracticeMode() {
       <div className={styles.listCard}>
         <div className={styles.listHeader}><h2 className={styles.listTitle}>Available Practice Assessments</h2></div>
         <div className={styles.testList}>
-          {assessments.length === 0 && <div className={styles.emptyState}>No practice assessments available.</div>}
+          {assessments.length === 0 && (
+            <div className={styles.emptyState}>
+              <div style={{ fontSize: "2rem", marginBottom: "8px" }}>📋</div>
+              <strong>No practice assessments yet</strong>
+              <p style={{ marginTop: "4px", color: "var(--zinc-500)", fontSize: "var(--text-sm)" }}>
+                Practice assessments are created and published by the platform admin. Check back soon!
+              </p>
+            </div>
+          )}
           {assessments.map(a => {
             const diff = DIFF_STYLE[a.difficulty] ?? DIFF_STYLE.Medium;
             const pastAttempt = history.find(h => h.assessmentName === a.name);

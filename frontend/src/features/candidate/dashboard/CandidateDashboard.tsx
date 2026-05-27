@@ -8,11 +8,17 @@ import { ENDPOINTS } from "../../../services/endpoints";
 import { useAuth } from "../../../context/AuthContext";
 import styles from "./CandidateDashboard.module.css";
 
-interface ReadinessDto { overallScore: number; technicalScore: number; softSkillsScore: number; }
+interface ReadinessDto { overallReadinessPercentage: number; technicalReadiness: number; softSkillsReadiness: number; }
 interface Application { id: string; campaignId: string; campaignTitle: string; companyName: string; status: string; submittedAt: string; }
-interface ProgressSnapshot { id: string; takenAt: string; overallScore: number; }
-interface CandidateProfile { firstName: string; lastName: string; profileCompletionPercentage: number; }
+interface ProgressSnapshot { attemptId: string; recordedAt: string; overallScore: number; }
+interface CandidateProfile { firstName: string; lastName: string; phone?: string; location?: string; professionalSummary?: string; skillLevel?: string; gitHubUrl?: string; portfolioUrl?: string; skills?: unknown[]; }
 interface AvailableAssessment { id: string; name: string; description?: string; durationMinutes: number; difficulty: string; status: string; isReusable: boolean; createdAt: string; sections: unknown[]; }
+
+function computeCompletion(p?: CandidateProfile): number {
+  if (!p) return 0;
+  const checks = [!!p.firstName, !!p.lastName, !!p.phone, !!p.location, !!p.professionalSummary, !!p.skillLevel, !!(p.gitHubUrl || p.portfolioUrl), (p.skills?.length ?? 0) > 0];
+  return Math.round(checks.filter(Boolean).length / checks.length * 100);
+}
 
 export default function CandidateDashboard() {
   const { user } = useAuth();
@@ -30,7 +36,7 @@ export default function CandidateDashboard() {
   const firstName = profile?.firstName ?? user?.fullName?.split(" ")[0] ?? "there";
   const pendingAssessments = applications.filter(a => a.status === "AssessmentPending").length;
   const chartData = history.slice().reverse().map(h => ({
-    date: new Date(h.takenAt).toLocaleDateString("en", { month: "short", day: "numeric" }),
+    date: new Date(h.recordedAt).toLocaleDateString("en", { month: "short", day: "numeric" }),
     score: h.overallScore,
   }));
 
@@ -50,7 +56,7 @@ export default function CandidateDashboard() {
         </div>
         <div className={styles.statCard}>
           <div className={`${styles.statIcon} ${styles.iconGreen}`}><TargetIcon size={20} /></div>
-          <div><div className={styles.statNum}>{readiness?.overallScore?.toFixed(0) ?? 0}%</div><div className={styles.statLabel}>Readiness Score</div></div>
+          <div><div className={styles.statNum}>{readiness?.overallReadinessPercentage?.toFixed(0) ?? 0}%</div><div className={styles.statLabel}>Readiness Score</div></div>
         </div>
         <div className={styles.statCard}>
           <div className={`${styles.statIcon} ${styles.iconAmber}`}><TrendingUpIcon size={20} /></div>
@@ -58,7 +64,7 @@ export default function CandidateDashboard() {
         </div>
         <div className={styles.statCard}>
           <div className={`${styles.statIcon} ${styles.iconPurple}`}><StarIcon size={20} /></div>
-          <div><div className={styles.statNum}>{profile?.profileCompletionPercentage ?? 0}%</div><div className={styles.statLabel}>Profile Complete</div></div>
+          <div><div className={styles.statNum}>{computeCompletion(profile)}%</div><div className={styles.statLabel}>Profile Complete</div></div>
         </div>
       </div>
 
@@ -91,7 +97,7 @@ export default function CandidateDashboard() {
                     <div className={styles.assessmentName}>{a.name}</div>
                     <div className={styles.assessmentCampaign}>{a.durationMinutes} min · {a.difficulty}</div>
                   </div>
-                  <Link to={`/candidate/assessment/${a.id}/take`} className={styles.takeBtn}>Start</Link>
+                  <Link to={`/candidate/assessment/${a.id}`} className={styles.takeBtn}>Start</Link>
                 </div>
               ))}
             </div>

@@ -5,6 +5,7 @@ using SmartHire.Application.Common;
 using SmartHire.Application.Common.Exceptions;
 using SmartHire.Application.Dtos.Campaigns;
 using SmartHire.Domain.Entities.Hiring;
+using SmartHire.Domain.Entities.Assessments;
 using SmartHire.Domain.Enums;
 using System;
 using System.Collections.Generic;
@@ -84,7 +85,8 @@ namespace SmartHire.Application.Services.Applications
             await _uow.SaveChangesAsync();
             return new JobApplicationDto(
             application.Id, campaignId, campaign.Title,
-            campaign.Company.Name, application.Status, application.SubmittedAt);
+            campaign.Company.Name, application.Status, application.SubmittedAt,
+            null, null);
         }
         // The WithdrawAsync function should perform the following steps:
         // 1. Retrieve the application by ID and ensure it belongs to the current candidate.
@@ -109,15 +111,28 @@ namespace SmartHire.Application.Services.Applications
         int page, int size)
         {
             var query = _uow.Applications.Query()
-            .Where(a => a.CandidateProfileId == _cu.CandidateProfileId)
-            .Include(a => a.Campaign).ThenInclude(c => c.Company);
+            .Where(a => a.CandidateProfileId == _cu.CandidateProfileId);
             var total = await query.CountAsync();
             var items = await query
             .OrderByDescending(a => a.SubmittedAt)
             .Skip((page - 1) * size).Take(size)
             .Select(a => new JobApplicationDto(
             a.Id, a.CampaignId, a.Campaign.Title,
-            a.Campaign.Company.Name, a.Status, a.SubmittedAt))
+            a.Campaign.Company.Name, a.Status, a.SubmittedAt,
+            a.Attempts
+                .Where(at => at.Mode == AttemptMode.Real)
+                .OrderByDescending(at => at.StartedAt)
+                .Select(at => (Guid?)at.Id)
+                .FirstOrDefault(),
+            a.Attempts
+                .Where(at => at.Mode == AttemptMode.Real)
+                .OrderByDescending(at => at.StartedAt)
+                .Select(at => (Guid?)at.AssessmentId)
+                .FirstOrDefault()
+                ?? a.Campaign.CampaignAssessments
+                    .Select(ca => (Guid?)ca.AssessmentId)
+                    .FirstOrDefault()
+            ))
             .ToListAsync();
             return PagedResult<JobApplicationDto>.Create(items, total, page, size);
         }

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BriefcaseIcon, CheckCircle2Icon, XCircleIcon, TrendingUpIcon } from "../../../components/Icons";
+import { BriefcaseIcon, CheckCircle2Icon, XCircleIcon, TrendingUpIcon, ArrowRightIcon } from "../../../components/Icons";
 import { useApiData } from "../../../hooks/useApiData";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
@@ -17,7 +17,7 @@ const STATUS_CFG: Record<ApplicationStatus, { label: string; Icon: typeof CheckC
   Shortlisted:         { label: "Shortlisted",          Icon: CheckCircle2Icon,   cls: styles.statusPurple   },
   Rejected:            { label: "Not Selected",         Icon: XCircleIcon,        cls: styles.statusRed      },
   Hired:               { label: "Hired 🎉",             Icon: CheckCircle2Icon,   cls: styles.statusGreen    },
-  Withdrawn:           { label: "Withdrawn",           Icon: XCircleIcon,        cls: styles.statusRed      },
+  Withdrawn:           { label: "Withdrawn",            Icon: XCircleIcon,        cls: styles.statusRed      },
 };
 
 export default function MyApplications() {
@@ -42,6 +42,7 @@ export default function MyApplications() {
       <div className={styles.appsList}>
         {applications.map(app => {
           const cfg = STATUS_CFG[app.status] ?? STATUS_CFG.Submitted;
+          const hasResults = !!app.attemptId && ["AssessmentCompleted", "Qualified", "Shortlisted", "Rejected", "Hired"].includes(app.status);
           return (
             <div key={app.id} className={`${styles.appCard} ${cfg.cls}`}>
               <div className={styles.appCardTop}>
@@ -50,12 +51,24 @@ export default function MyApplications() {
               </div>
               <div className={styles.appCardBottom}>
                 <span className={styles.metaItem}>Applied {new Date(app.submittedAt).toLocaleDateString()}</span>
-                {app.status === "AssessmentPending" && (
-                  <Link to="/candidate" className={styles.takeAssessBtn}>View Assessment →</Link>
-                )}
-                {app.status === "Submitted" && (
-                  <button onClick={() => handleWithdraw(app.id)} className={styles.withdrawBtn}>Withdraw</button>
-                )}
+                <div className={styles.actions}>
+                  {app.status === "AssessmentPending" && app.assessmentId && (
+                    <Link to={`/candidate/assessment/${app.assessmentId}`} className={styles.takeAssessBtn}>
+                      Take Assessment <ArrowRightIcon size={14} />
+                    </Link>
+                  )}
+                  {app.status === "AssessmentPending" && !app.assessmentId && (
+                    <Link to="/candidate" className={styles.takeAssessBtn}>View Assessment →</Link>
+                  )}
+                  {hasResults && (
+                    <Link to={`/candidate/results/${app.attemptId}`} className={styles.viewResultsBtn}>
+                      View Results <ArrowRightIcon size={14} />
+                    </Link>
+                  )}
+                  {app.status === "Submitted" && (
+                    <button onClick={() => handleWithdraw(app.id)} className={styles.withdrawBtn}>Withdraw</button>
+                  )}
+                </div>
               </div>
             </div>
           );

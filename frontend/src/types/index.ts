@@ -226,6 +226,8 @@ export interface CandidateApplication {
   companyName: string;
   status: ApplicationStatus;
   submittedAt: string;
+  attemptId?: string;
+  assessmentId?: string;
 }
 
 // ─── Company ──────────────────────────────────────────────────

@@ -1,15 +1,27 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { useToast } from "../components/Toast";
+import { authApi } from "../../services/authApi";
 
 export default function ForgotPassword() {
+  const { showToast } = useToast();
   const [email, setEmail] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email) {
+    if (!email) return;
+    setIsLoading(true);
+    try {
+      await authApi.forgotPassword({ email });
       setIsSubmitted(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to send reset link";
+      showToast(msg, "error");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -67,9 +79,10 @@ export default function ForgotPassword() {
 
             <button
               type="submit"
-              className="w-full py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              disabled={isLoading}
+              className="w-full py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
             >
-              Send Reset Link
+              {isLoading ? "Sending..." : "Send Reset Link"}
             </button>
           </form>
 

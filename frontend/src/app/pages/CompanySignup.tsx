@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, User, Eye, EyeOff, Building2, Globe, FileText, Upload, ArrowLeft } from "lucide-react";
 import { useToast } from "../components/Toast";
+import { useAuth } from "../../context/AuthContext";
+import { authApi } from "../../services/authApi";
 
 const INDUSTRIES = [
   "Technology",
@@ -28,6 +30,7 @@ const COMPANY_SIZES = [
 export default function CompanySignup() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { login } = useAuth();
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -46,21 +49,45 @@ export default function CompanySignup() {
     logo: null as File | null,
   });
 
-  const handleContinueStep1 = async () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      setStep(2);
-    }, 500);
+  const handleContinueStep1 = () => {
+    if (!formData.fullName || !formData.workEmail || !formData.password) {
+      showToast("Please fill in all required fields", "error");
+      return;
+    }
+    if (formData.password !== formData.confirmPassword) {
+      showToast("Passwords do not match", "error");
+      return;
+    }
+    setStep(2);
   };
 
   const handleFinish = async () => {
+    if (!formData.companyName || !formData.industry || !formData.companySize) {
+      showToast("Please fill in all required company fields", "error");
+      return;
+    }
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const response = await authApi.registerCompany({
+        fullName: formData.fullName,
+        email: formData.workEmail,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        companyName: formData.companyName,
+        industry: formData.industry,
+        companySize: formData.companySize,
+        website: formData.website || undefined,
+        description: formData.description || undefined,
+      });
+      login(response);
       showToast("Company account created successfully!", "success");
-      navigate("/hr");
-    }, 800);
+      navigate("/hr", { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Registration failed";
+      showToast(msg, "error");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

@@ -2,6 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle2, ArrowLeft, Upload } from "lucide-react";
 import { useToast } from "../components/Toast";
+import { useAuth } from "../../context/AuthContext";
+import { authApi } from "../../services/authApi";
+import { api } from "../../services/api";
+import { ENDPOINTS } from "../../services/endpoints";
 
 const INTERESTS = [
   "Frontend Development",
@@ -19,6 +23,7 @@ const SKILL_LEVELS = ["Beginner", "Intermediate", "Advanced"];
 export default function CandidateSignup() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { login } = useAuth();
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -37,12 +42,16 @@ export default function CandidateSignup() {
     portfolio: "",
   });
 
-  const handleContinueStep1 = async () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      setStep(2);
-    }, 500);
+  const handleContinueStep1 = () => {
+    if (!formData.fullName || !formData.email || !formData.password) {
+      showToast("Please fill in all required fields", "error");
+      return;
+    }
+    if (formData.password !== formData.confirmPassword) {
+      showToast("Passwords do not match", "error");
+      return;
+    }
+    setStep(2);
   };
 
   const handleContinueStep2 = () => {
@@ -51,22 +60,43 @@ export default function CandidateSignup() {
 
   const handleFinish = async () => {
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const skillsList = formData.skills
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+
+      const response = await authApi.registerCandidate({
+        fullName: formData.fullName,
+        email: formData.email,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        skillLevel: formData.skillLevel,
+        skills: skillsList.length > 0 ? skillsList : undefined,
+        githubUrl: formData.github || undefined,
+        portfolioUrl: formData.portfolio || undefined,
+      });
+      login(response);
+
+      // Optional: upload CV if provided
+      if (formData.cv) {
+        try {
+          const fd = new FormData();
+          fd.append("file", formData.cv);
+          await api.upload(ENDPOINTS.CANDIDATE.UPLOAD_CV, fd);
+        } catch (cvErr) {
+          console.warn("CV upload failed (account still created):", cvErr);
+        }
+      }
+
       showToast("Account created successfully!", "success");
-
-      localStorage.setItem(
-        "candidateProfile",
-        JSON.stringify({
-          name: formData.fullName,
-          interests: formData.interests,
-          skillLevel: formData.skillLevel,
-          skills: formData.skills,
-        })
-      );
-
-      navigate("/candidate");
-    }, 800);
+      navigate("/candidate", { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Registration failed";
+      showToast(msg, "error");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSkip = () => {

@@ -2,11 +2,13 @@ import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Building2, Briefcase, BarChart3, AlertTriangle, LogOut, Layout, ShieldCheck, Menu, X, FileText, Bell } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../Toast";
+import { useAuth } from "../../../context/AuthContext";
 
 export default function HRLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -14,10 +16,9 @@ export default function HRLayout() {
 
   const handleSignOut = () => {
     setShowLogoutConfirm(false);
+    logout();
     showToast("You have been signed out successfully", "success");
-    setTimeout(() => {
-      navigate("/login");
-    }, 500);
+    navigate("/login", { replace: true });
   };
 
   const navigation = [

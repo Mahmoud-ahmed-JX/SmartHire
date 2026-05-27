@@ -1,68 +1,65 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Briefcase, Target, TrendingUp, Clock, Star, ArrowRight, Lock, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
+import { Briefcase, Target, TrendingUp, Clock, Star, ArrowRight, CheckCircle2, Calendar } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { useApiData } from "../../../hooks/useApiData";
+import { ENDPOINTS } from "../../../services/endpoints";
+import { useAuth } from "../../../context/AuthContext";
+import type { Job, CandidateApplication, ReadinessScore, ProgressSnapshot } from "../../../types";
 
-const progressData = [
-  { date: "Week 1", score: 65 },
-  { date: "Week 2", score: 72 },
-  { date: "Week 3", score: 78 },
-  { date: "Week 4", score: 85 },
-];
+type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
 
-const recentJobs = [
-  { id: 1, title: "Senior Frontend Developer", company: "TechCorp Inc.", location: "San Francisco, CA", posted: "2 days ago" },
-  { id: 2, title: "React Developer", company: "StartupXYZ", location: "Remote", posted: "3 days ago" },
-  { id: 3, title: "Full Stack Engineer", company: "InnovateLabs", location: "New York, NY", posted: "1 week ago" },
-];
+interface AvailableAssessment {
+  id: string;
+  assessmentId?: string;
+  title: string;
+  campaignTitle?: string;
+  status: string;
+  availableFrom?: string;
+  availableUntil?: string;
+  score?: number;
+  attemptId?: string;
+}
 
-const recentAssessments = [
-  {
-    id: 1,
-    title: "Frontend Development",
-    score: 88,
-    campaign: "Senior Frontend Developer",
-    status: "completed",
-    statusText: "Completed",
-    availableFrom: "2026-04-10 09:00",
-    availableUntil: "2026-04-10 18:00",
-  },
-  {
-    id: 2,
-    title: "React Assessment",
-    score: null,
-    campaign: "React Developer",
-    status: "available",
-    statusText: "Available Now",
-    availableFrom: "2026-04-23 09:00",
-    availableUntil: "2026-04-25 23:59",
-  },
-  {
-    id: 3,
-    title: "Full Stack Assessment",
-    score: null,
-    campaign: "Full Stack Engineer",
-    status: "scheduled",
-    statusText: "Scheduled",
-    availableFrom: "2026-04-25 10:00",
-    availableUntil: "2026-04-27 18:00",
-  },
-  {
-    id: 4,
-    title: "Backend Assessment",
-    score: null,
-    campaign: "Backend Engineer",
-    status: "expired",
-    statusText: "Expired",
-    availableFrom: "2026-04-15 09:00",
-    availableUntil: "2026-04-20 18:00",
-  },
-];
+function toArray<T>(d: PagedOrArray<T> | undefined): T[] {
+  if (!d) return [];
+  return Array.isArray(d) ? d : d.items ?? [];
+}
 
 export default function CandidateDashboard() {
+  const { user } = useAuth();
+  const firstName = user?.fullName?.split(" ")[0] ?? "there";
+
+  const { data: applicationsRaw } = useApiData<PagedOrArray<CandidateApplication>>(ENDPOINTS.CANDIDATE.APPLICATIONS);
+  const { data: recommendedRaw } = useApiData<PagedOrArray<Job>>(ENDPOINTS.JOBS.RECOMMENDED);
+  const { data: readiness } = useApiData<ReadinessScore>(ENDPOINTS.CANDIDATE.READINESS_SCORE);
+  const { data: progressRaw } = useApiData<PagedOrArray<ProgressSnapshot>>(ENDPOINTS.CANDIDATE.PROGRESS_HISTORY);
+  const { data: availableRaw } = useApiData<PagedOrArray<AvailableAssessment>>(ENDPOINTS.CANDIDATE.AVAILABLE_ASSESSMENTS);
+  const { data: practiceHistoryRaw } = useApiData<PagedOrArray<ProgressSnapshot>>(ENDPOINTS.CANDIDATE.PRACTICE_HISTORY);
+
+  const applications = toArray(applicationsRaw);
+  const recommendedJobs = toArray(recommendedRaw).slice(0, 3);
+  const progress = toArray(progressRaw);
+  const availableAssessments = toArray(availableRaw).slice(0, 4);
+  const practiceHistory = toArray(practiceHistoryRaw);
+
+  const progressData = useMemo(() => {
+    return progress.slice(-6).map((p, i) => ({
+      date: `W${i + 1}`,
+      score: Math.round(p.overallScore),
+    }));
+  }, [progress]);
+
+  const avgAssessmentScore = useMemo(() => {
+    const scores = progress.map((p) => p.overallScore);
+    if (scores.length === 0) return 0;
+    return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+  }, [progress]);
+
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <div className="mb-6 sm:mb-8">
-        <h1 className="text-xl sm:text-2xl text-zinc-900">Welcome back, Alex!</h1>
+        <h1 className="text-xl sm:text-2xl text-zinc-900">Welcome back, {firstName}!</h1>
         <p className="text-sm sm:text-base text-zinc-600 mt-1">Here's your progress and latest opportunities</p>
       </div>
 
@@ -73,7 +70,7 @@ export default function CandidateDashboard() {
               <Briefcase className="w-5 h-5 text-blue-600" />
             </div>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">8</div>
+          <div className="text-3xl text-zinc-900 mb-1">{applications.length}</div>
           <div className="text-sm text-zinc-600">Applications Submitted</div>
         </div>
 
@@ -82,9 +79,10 @@ export default function CandidateDashboard() {
             <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-green-600" />
             </div>
-            <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded">+12%</span>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">85%</div>
+          <div className="text-3xl text-zinc-900 mb-1">
+            {readiness ? `${Math.round(readiness.overallReadinessPercentage)}%` : "—"}
+          </div>
           <div className="text-sm text-zinc-600">Readiness Score</div>
         </div>
 
@@ -94,7 +92,7 @@ export default function CandidateDashboard() {
               <Target className="w-5 h-5 text-indigo-600" />
             </div>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">12</div>
+          <div className="text-3xl text-zinc-900 mb-1">{practiceHistory.length}</div>
           <div className="text-sm text-zinc-600">Practice Tests Taken</div>
         </div>
 
@@ -104,7 +102,7 @@ export default function CandidateDashboard() {
               <Star className="w-5 h-5 text-purple-600" />
             </div>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">88%</div>
+          <div className="text-3xl text-zinc-900 mb-1">{avgAssessmentScore > 0 ? `${avgAssessmentScore}%` : "—"}</div>
           <div className="text-sm text-zinc-600">Avg Assessment Score</div>
         </div>
       </div>
@@ -114,21 +112,27 @@ export default function CandidateDashboard() {
           <div className="flex items-center justify-between mb-4 sm:mb-6">
             <div>
               <h2 className="text-base sm:text-lg text-zinc-900">Your Progress</h2>
-              <p className="text-xs sm:text-sm text-zinc-600">Last 4 weeks</p>
+              <p className="text-xs sm:text-sm text-zinc-600">Recent assessment scores</p>
             </div>
             <Link to="/candidate/progress" className="text-sm text-blue-600 hover:text-blue-700">
               View details
             </Link>
           </div>
-          <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={progressData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
-              <XAxis dataKey="date" stroke="#71717a" tick={{ fontSize: 12 }} />
-              <YAxis stroke="#71717a" domain={[0, 100]} tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Line type="monotone" dataKey="score" stroke="#3b82f6" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
+          {progressData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={250}>
+              <LineChart data={progressData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
+                <XAxis dataKey="date" stroke="#71717a" tick={{ fontSize: 12 }} />
+                <YAxis stroke="#71717a" domain={[0, 100]} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Line type="monotone" dataKey="score" stroke="#3b82f6" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[250px] flex items-center justify-center text-sm text-zinc-500">
+              No assessment results yet. Take a practice test to see your progress.
+            </div>
+          )}
         </div>
 
         <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
@@ -140,7 +144,9 @@ export default function CandidateDashboard() {
               className="block px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               <div className="text-sm">Browse Jobs</div>
-              <div className="text-xs opacity-90 mt-1">24 new matches</div>
+              <div className="text-xs opacity-90 mt-1">
+                {recommendedJobs.length > 0 ? `${recommendedJobs.length} recommended` : "Find your next role"}
+              </div>
             </Link>
             <Link
               to="/candidate/practice"
@@ -169,124 +175,94 @@ export default function CandidateDashboard() {
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          <div className="space-y-3 sm:space-y-4">
-            {recentJobs.map((job) => (
-              <Link
-                key={job.id}
-                to={`/candidate/jobs/${job.id}`}
-                className="block p-4 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <h3 className="text-sm text-zinc-900">{job.title}</h3>
-                    <p className="text-xs text-zinc-600 mt-1">{job.company}</p>
+          {recommendedJobs.length === 0 ? (
+            <p className="text-sm text-zinc-500 py-8 text-center">No recommendations yet. Complete your profile to get matched.</p>
+          ) : (
+            <div className="space-y-3 sm:space-y-4">
+              {recommendedJobs.map((job) => (
+                <Link
+                  key={job.id}
+                  to={`/candidate/jobs/${job.id}`}
+                  className="block p-4 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <h3 className="text-sm text-zinc-900">{job.title}</h3>
+                      <p className="text-xs text-zinc-600 mt-1">{job.companyName}</p>
+                    </div>
                   </div>
-                  <span className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded">New</span>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-zinc-600">
-                  <span>{job.location}</span>
-                  <span>•</span>
-                  <span>{job.posted}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
+                  <div className="flex items-center gap-3 text-xs text-zinc-600">
+                    <span>{job.location}</span>
+                    <span>•</span>
+                    <span>{job.workMode}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
           <div className="flex items-center justify-between mb-4 sm:mb-6">
             <h2 className="text-base sm:text-lg text-zinc-900">My Assessments</h2>
-            <Link to="/candidate/progress" className="text-xs sm:text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1">
+            <Link to="/candidate/applications" className="text-xs sm:text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1">
               View all
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          <div className="space-y-3 sm:space-y-4">
-            {recentAssessments.map((assessment) => (
-              <div
-                key={assessment.id}
-                className={`p-4 rounded-lg border ${
-                  assessment.status === "completed"
-                    ? "border-green-200 bg-green-50/30"
-                    : assessment.status === "available"
-                    ? "border-blue-200 bg-blue-50/30"
-                    : assessment.status === "scheduled"
-                    ? "border-amber-200 bg-amber-50/30"
-                    : "border-zinc-300 bg-zinc-50"
-                }`}
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="text-sm text-zinc-900">{assessment.title}</h3>
-                      {assessment.status === "completed" && <CheckCircle2 className="w-4 h-4 text-green-600" />}
-                      {assessment.status === "available" && <Clock className="w-4 h-4 text-blue-600" />}
-                      {assessment.status === "scheduled" && <Calendar className="w-4 h-4 text-amber-600" />}
-                      {assessment.status === "expired" && <Lock className="w-4 h-4 text-zinc-500" />}
+          {availableAssessments.length === 0 ? (
+            <p className="text-sm text-zinc-500 py-8 text-center">No assessments scheduled.</p>
+          ) : (
+            <div className="space-y-3 sm:space-y-4">
+              {availableAssessments.map((a) => {
+                const isCompleted = a.status === "Completed" || a.status === "completed";
+                const isAvailable = a.status === "Available" || a.status === "available";
+                return (
+                  <div
+                    key={a.id}
+                    className={`p-4 rounded-lg border ${
+                      isCompleted ? "border-green-200 bg-green-50/30" : isAvailable ? "border-blue-200 bg-blue-50/30" : "border-amber-200 bg-amber-50/30"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="text-sm text-zinc-900">{a.title}</h3>
+                          {isCompleted && <CheckCircle2 className="w-4 h-4 text-green-600" />}
+                          {isAvailable && <Clock className="w-4 h-4 text-blue-600" />}
+                          {!isCompleted && !isAvailable && <Calendar className="w-4 h-4 text-amber-600" />}
+                        </div>
+                        {a.campaignTitle && <p className="text-xs text-zinc-600">{a.campaignTitle}</p>}
+                      </div>
+                      {isCompleted && a.score !== undefined && (
+                        <div className="text-right">
+                          <div className="text-lg text-zinc-900 font-semibold">{Math.round(a.score)}%</div>
+                        </div>
+                      )}
                     </div>
-                    <p className="text-xs text-zinc-600">{assessment.campaign}</p>
-                  </div>
-                  {assessment.status === "completed" ? (
-                    <div className="text-right">
-                      <div className="text-lg text-zinc-900 font-semibold">{assessment.score}%</div>
-                      <span className="text-xs text-green-600">Completed</span>
+                    <div className="flex items-center justify-end">
+                      {isAvailable && (
+                        <Link
+                          to={`/candidate/assessment/${a.assessmentId ?? a.id}`}
+                          className="text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                        >
+                          Start Assessment
+                        </Link>
+                      )}
+                      {isCompleted && a.attemptId && (
+                        <Link
+                          to={`/candidate/results/${a.attemptId}`}
+                          className="text-xs px-3 py-1.5 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50"
+                        >
+                          View Results
+                        </Link>
+                      )}
                     </div>
-                  ) : null}
-                </div>
-
-                <div className="flex items-center justify-between text-xs">
-                  <div className="text-zinc-600">
-                    {assessment.status === "available" && (
-                      <span>Available until {assessment.availableUntil.split(" ")[0]}</span>
-                    )}
-                    {assessment.status === "scheduled" && (
-                      <span>Available from {assessment.availableFrom.split(" ")[0]}</span>
-                    )}
-                    {assessment.status === "expired" && (
-                      <span className="text-red-600">Expired on {assessment.availableUntil.split(" ")[0]}</span>
-                    )}
-                    {assessment.status === "completed" && (
-                      <span>Completed on {assessment.availableFrom.split(" ")[0]}</span>
-                    )}
                   </div>
-
-                  {assessment.status === "available" && (
-                    <Link
-                      to={`/candidate/assessment/${assessment.id}`}
-                      className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                    >
-                      Start Assessment
-                    </Link>
-                  )}
-                  {assessment.status === "scheduled" && (
-                    <button
-                      disabled
-                      className="px-3 py-1.5 bg-zinc-200 text-zinc-500 rounded-lg cursor-not-allowed flex items-center gap-1"
-                    >
-                      <Lock className="w-3 h-3" />
-                      Locked
-                    </button>
-                  )}
-                  {assessment.status === "expired" && (
-                    <button
-                      disabled
-                      className="px-3 py-1.5 bg-zinc-200 text-zinc-500 rounded-lg cursor-not-allowed"
-                    >
-                      Expired
-                    </button>
-                  )}
-                  {assessment.status === "completed" && (
-                    <Link
-                      to={`/candidate/results/${assessment.id}`}
-                      className="px-3 py-1.5 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50"
-                    >
-                      View Results
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

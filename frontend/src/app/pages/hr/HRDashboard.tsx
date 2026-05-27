@@ -1,32 +1,82 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Briefcase, Users, TrendingUp, Clock, BarChart3, Plus, FileText } from "lucide-react";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { useApiData } from "../../../hooks/useApiData";
+import { api } from "../../../services/api";
+import { ENDPOINTS } from "../../../services/endpoints";
 
-const applicationTrend = [
-  { month: "Jan", applications: 45 },
-  { month: "Feb", applications: 52 },
-  { month: "Mar", applications: 61 },
-  { month: "Apr", applications: 73 },
-  { month: "May", applications: 68 },
-  { month: "Jun", applications: 82 },
-];
+interface HROverview {
+  totalCampaigns: number;
+  activeCampaigns: number;
+  totalApplicants: number;
+  overallPassRate: number;
+  overallCompletionRate: number;
+  averageOverallScore: number;
+}
+interface DashboardDto {
+  totalCampaigns: number;
+  activeCampaigns: number;
+  totalApplicants: number;
+  pendingReview: number;
+  overallPassRate: number;
+}
+interface CampaignStat {
+  campaignId: string;
+  campaignTitle: string;
+  totalApplicants: number;
+  completionRate: number;
+  passRate: number;
+  averageScore: number;
+}
 
-const campaignPerformance = [
-  { name: "Senior Frontend Dev", applicants: 124, qualified: 18 },
-  { name: "Product Manager", applicants: 89, qualified: 12 },
-  { name: "Data Analyst", applicants: 67, qualified: 23 },
-  { name: "UX Designer", applicants: 156, qualified: 31 },
-];
-
-const recentApplications = [
-  { id: 1, name: "Sarah Johnson", role: "Senior Frontend Developer", score: 92, time: "2 hours ago", status: "qualified" },
-  { id: 2, name: "Michael Chen", role: "Product Manager", score: 78, time: "4 hours ago", status: "review" },
-  { id: 3, name: "Emily Rodriguez", role: "Data Analyst", score: 88, time: "6 hours ago", status: "qualified" },
-  { id: 4, name: "David Kim", role: "UX Designer", score: 95, time: "8 hours ago", status: "qualified" },
-  { id: 5, name: "Jessica Taylor", role: "Senior Frontend Developer", score: 64, time: "10 hours ago", status: "rejected" },
-];
+interface RecentApplicant {
+  id: string;
+  candidateName: string;
+  role: string;
+  score: number;
+  status: "qualified" | "review" | "rejected" | string;
+  time: string;
+}
 
 export default function HRDashboard() {
+  const { data: overview } = useApiData<HROverview>(ENDPOINTS.HR.ANALYTICS_OVERVIEW);
+  const { data: dashboard } = useApiData<DashboardDto>(ENDPOINTS.HR.DASHBOARD);
+
+  const [campaignStats, setCampaignStats] = useState<CampaignStat[]>([]);
+  const [recent, setRecent] = useState<RecentApplicant[]>([]);
+
+  useEffect(() => {
+    api.get<CampaignStat[] | { items: CampaignStat[] }>(ENDPOINTS.HR.ANALYTICS_CAMPAIGNS)
+      .then((d) => {
+        const arr = Array.isArray(d) ? d : (d as { items?: CampaignStat[] })?.items ?? [];
+        setCampaignStats(arr);
+      })
+      .catch(() => setCampaignStats([]));
+  }, []);
+
+  // Recent applications: pull the first campaign's recent applicants if backend gives a flat endpoint.
+  // No dedicated endpoint exists yet; if backend adds /hr/recent-applicants, swap in here.
+  useEffect(() => {
+    setRecent([]);
+  }, []);
+
+  const applicationTrend = campaignStats.slice(0, 6).map((c, i) => ({
+    month: c.campaignTitle?.slice(0, 8) ?? `Camp ${i + 1}`,
+    applications: c.totalApplicants,
+  }));
+
+  const campaignPerformance = campaignStats.slice(0, 6).map((c) => ({
+    name: c.campaignTitle ?? "—",
+    applicants: c.totalApplicants,
+    qualified: Math.round((c.totalApplicants * c.passRate) / 100),
+  }));
+
+  const activeCampaigns = overview?.activeCampaigns ?? dashboard?.activeCampaigns ?? 0;
+  const totalApplicants = overview?.totalApplicants ?? dashboard?.totalApplicants ?? 0;
+  const qualifiedCount = Math.round(((overview?.totalApplicants ?? 0) * (overview?.overallPassRate ?? 0)) / 100);
+  const pendingReview = dashboard?.pendingReview ?? 0;
+
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
@@ -49,9 +99,8 @@ export default function HRDashboard() {
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
               <Briefcase className="w-5 h-5 text-blue-600" />
             </div>
-            <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded">+12%</span>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">24</div>
+          <div className="text-3xl text-zinc-900 mb-1">{activeCampaigns}</div>
           <div className="text-sm text-zinc-600">Active Campaigns</div>
         </div>
 
@@ -60,9 +109,8 @@ export default function HRDashboard() {
             <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
               <Users className="w-5 h-5 text-indigo-600" />
             </div>
-            <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded">+8%</span>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">1,247</div>
+          <div className="text-3xl text-zinc-900 mb-1">{totalApplicants.toLocaleString()}</div>
           <div className="text-sm text-zinc-600">Total Applicants</div>
         </div>
 
@@ -71,9 +119,8 @@ export default function HRDashboard() {
             <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-green-600" />
             </div>
-            <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded">+23%</span>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">186</div>
+          <div className="text-3xl text-zinc-900 mb-1">{qualifiedCount}</div>
           <div className="text-sm text-zinc-600">Qualified Candidates</div>
         </div>
 
@@ -82,10 +129,9 @@ export default function HRDashboard() {
             <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
               <Clock className="w-5 h-5 text-amber-600" />
             </div>
-            <span className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded">-15%</span>
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">12.4</div>
-          <div className="text-sm text-zinc-600">Avg. Days to Hire</div>
+          <div className="text-3xl text-zinc-900 mb-1">{pendingReview}</div>
+          <div className="text-sm text-zinc-600">Pending Review</div>
         </div>
       </div>
 
@@ -94,19 +140,23 @@ export default function HRDashboard() {
           <div className="flex items-center justify-between mb-4 sm:mb-6">
             <div>
               <h2 className="text-base sm:text-lg text-zinc-900">Application Trend</h2>
-              <p className="text-xs sm:text-sm text-zinc-600">Applications over the last 6 months</p>
+              <p className="text-xs sm:text-sm text-zinc-600">Applicants per campaign</p>
             </div>
             <BarChart3 className="w-5 h-5 text-zinc-400" />
           </div>
-          <ResponsiveContainer width="100%" height={250}>
-            <AreaChart data={applicationTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
-              <XAxis dataKey="month" stroke="#71717a" tick={{ fontSize: 12 }} />
-              <YAxis stroke="#71717a" tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Area type="monotone" dataKey="applications" stroke="#2563eb" fill="#3b82f6" fillOpacity={0.2} id="area-applications" />
-            </AreaChart>
-          </ResponsiveContainer>
+          {applicationTrend.length > 0 ? (
+            <ResponsiveContainer width="100%" height={250}>
+              <AreaChart data={applicationTrend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
+                <XAxis dataKey="month" stroke="#71717a" tick={{ fontSize: 12 }} />
+                <YAxis stroke="#71717a" tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Area type="monotone" dataKey="applications" stroke="#2563eb" fill="#3b82f6" fillOpacity={0.2} id="area-applications" />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[250px] flex items-center justify-center text-sm text-zinc-500">No campaign data yet</div>
+          )}
         </div>
 
         <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
@@ -151,20 +201,24 @@ export default function HRDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
           <h2 className="text-base sm:text-lg text-zinc-900 mb-4 sm:mb-6">Campaign Performance</h2>
-          <div className="overflow-x-auto -mx-4 sm:mx-0">
-            <div className="min-w-[400px] px-4 sm:px-0">
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={campaignPerformance}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
-                  <XAxis dataKey="name" stroke="#71717a" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" height={80} />
-                  <YAxis stroke="#71717a" tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Bar dataKey="applicants" fill="#3b82f6" radius={[4, 4, 0, 0]} id="bar-applicants" />
-                  <Bar dataKey="qualified" fill="#22c55e" radius={[4, 4, 0, 0]} id="bar-qualified" />
-                </BarChart>
-              </ResponsiveContainer>
+          {campaignPerformance.length > 0 ? (
+            <div className="overflow-x-auto -mx-4 sm:mx-0">
+              <div className="min-w-[400px] px-4 sm:px-0">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={campaignPerformance}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
+                    <XAxis dataKey="name" stroke="#71717a" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" height={80} />
+                    <YAxis stroke="#71717a" tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Bar dataKey="applicants" fill="#3b82f6" radius={[4, 4, 0, 0]} id="bar-applicants" />
+                    <Bar dataKey="qualified" fill="#22c55e" radius={[4, 4, 0, 0]} id="bar-qualified" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="h-[250px] flex items-center justify-center text-sm text-zinc-500">No campaign data yet</div>
+          )}
         </div>
 
         <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
@@ -174,30 +228,36 @@ export default function HRDashboard() {
               View all
             </Link>
           </div>
-          <div className="space-y-3">
-            {recentApplications.map((app) => (
-              <div key={app.id} className="flex items-center justify-between py-3 border-b border-zinc-100 last:border-0">
-                <div className="flex-1">
-                  <div className="text-sm text-zinc-900">{app.name}</div>
-                  <div className="text-xs text-zinc-500">{app.role}</div>
+          {recent.length > 0 ? (
+            <div className="space-y-3">
+              {recent.map((app) => (
+                <div key={app.id} className="flex items-center justify-between py-3 border-b border-zinc-100 last:border-0">
+                  <div className="flex-1">
+                    <div className="text-sm text-zinc-900">{app.candidateName}</div>
+                    <div className="text-xs text-zinc-500">{app.role}</div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-sm text-zinc-900">{app.score}%</div>
+                    <span
+                      className={`px-2 py-1 text-xs rounded ${
+                        app.status === "qualified"
+                          ? "bg-green-50 text-green-700"
+                          : app.status === "review"
+                          ? "bg-amber-50 text-amber-700"
+                          : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {app.status}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="text-sm text-zinc-900">{app.score}%</div>
-                  <span
-                    className={`px-2 py-1 text-xs rounded ${
-                      app.status === "qualified"
-                        ? "bg-green-50 text-green-700"
-                        : app.status === "review"
-                        ? "bg-amber-50 text-amber-700"
-                        : "bg-red-50 text-red-700"
-                    }`}
-                  >
-                    {app.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="h-[180px] flex items-center justify-center text-sm text-zinc-500 text-center px-4">
+              No recent-applications endpoint yet. See GAPS.md.
+            </div>
+          )}
         </div>
       </div>
     </div>

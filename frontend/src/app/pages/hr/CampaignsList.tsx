@@ -1,70 +1,71 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Search, Filter, MoreVertical, Users, Calendar, TrendingUp } from "lucide-react";
+import { useApiData } from "../../../hooks/useApiData";
+import { ENDPOINTS } from "../../../services/endpoints";
 
-const campaigns = [
-  {
-    id: 1,
-    title: "Senior Frontend Developer",
-    department: "Engineering",
-    posted: "2026-03-15",
-    deadline: "2026-04-30",
-    applicants: 124,
-    qualified: 18,
-    status: "active",
-  },
-  {
-    id: 2,
-    title: "Product Manager",
-    department: "Product",
-    posted: "2026-03-20",
-    deadline: "2026-05-15",
-    applicants: 89,
-    qualified: 12,
-    status: "active",
-  },
-  {
-    id: 3,
-    title: "Data Analyst",
-    department: "Analytics",
-    posted: "2026-03-10",
-    deadline: "2026-04-20",
-    applicants: 67,
-    qualified: 23,
-    status: "active",
-  },
-  {
-    id: 4,
-    title: "UX Designer",
-    department: "Design",
-    posted: "2026-02-28",
-    deadline: "2026-04-15",
-    applicants: 156,
-    qualified: 31,
-    status: "active",
-  },
-  {
-    id: 5,
-    title: "Backend Engineer",
-    department: "Engineering",
-    posted: "2026-02-15",
-    deadline: "2026-03-31",
-    applicants: 203,
-    qualified: 42,
-    status: "closed",
-  },
-  {
-    id: 6,
-    title: "Marketing Specialist",
-    department: "Marketing",
-    posted: "2026-04-01",
-    deadline: "2026-05-20",
-    applicants: 34,
-    qualified: 8,
-    status: "draft",
-  },
-];
+interface CampaignListItem {
+  id: string;
+  title: string;
+  department?: string;
+  status: "Draft" | "Published" | "Closed" | "Archived";
+  applicationDeadline: string;
+  createdAt?: string;
+  postedAt?: string;
+  totalApplicants?: number;
+  qualifiedApplicants?: number;
+}
+
+type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
+
+const STATUS_LABEL: Record<string, string> = {
+  Published: "active",
+  Draft: "draft",
+  Closed: "closed",
+  Archived: "archived",
+};
+
+function statusClass(status: string): string {
+  const s = STATUS_LABEL[status] ?? status.toLowerCase();
+  if (s === "active") return "bg-green-50 text-green-700";
+  if (s === "draft") return "bg-amber-50 text-amber-700";
+  return "bg-zinc-100 text-zinc-600";
+}
 
 export default function CampaignsList() {
+  const { data, loading, error } = useApiData<PagedOrArray<CampaignListItem>>(ENDPOINTS.HR.CAMPAIGNS);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "Published" | "Draft" | "Closed">("all");
+
+  const campaigns: CampaignListItem[] = useMemo(() => {
+    if (!data) return [];
+    return Array.isArray(data) ? data : data.items ?? [];
+  }, [data]);
+
+  const counts = useMemo(() => {
+    const c = { all: campaigns.length, Published: 0, Draft: 0, Closed: 0 };
+    campaigns.forEach((x) => {
+      if (x.status === "Published") c.Published++;
+      else if (x.status === "Draft") c.Draft++;
+      else if (x.status === "Closed" || x.status === "Archived") c.Closed++;
+    });
+    return c;
+  }, [campaigns]);
+
+  const filtered = useMemo(() => {
+    return campaigns.filter((c) => {
+      if (filter !== "all" && c.status !== filter) {
+        if (!(filter === "Closed" && c.status === "Archived")) return false;
+      }
+      if (search && !c.title.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    });
+  }, [campaigns, filter, search]);
+
+  const totalApplicants = campaigns.reduce((sum, c) => sum + (c.totalApplicants ?? 0), 0);
+  const totalQualified = campaigns.reduce((sum, c) => sum + (c.qualifiedApplicants ?? 0), 0);
+  const qualRate = totalApplicants > 0 ? ((totalQualified / totalApplicants) * 100).toFixed(1) : "0.0";
+
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
@@ -87,6 +88,8 @@ export default function CampaignsList() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
             <input
               type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search campaigns..."
               className="w-full pl-10 pr-4 py-2 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
@@ -98,79 +101,97 @@ export default function CampaignsList() {
         </div>
 
         <div className="p-4 flex items-center gap-2 border-b border-zinc-200 overflow-x-auto">
-          <button className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-sm">
-            All (24)
+          <button
+            onClick={() => setFilter("all")}
+            className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap ${filter === "all" ? "bg-blue-50 text-blue-600" : "text-zinc-700 hover:bg-zinc-50"}`}
+          >
+            All ({counts.all})
           </button>
-          <button className="px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 rounded-lg text-sm">
-            Active (18)
+          <button
+            onClick={() => setFilter("Published")}
+            className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap ${filter === "Published" ? "bg-blue-50 text-blue-600" : "text-zinc-700 hover:bg-zinc-50"}`}
+          >
+            Active ({counts.Published})
           </button>
-          <button className="px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 rounded-lg text-sm">
-            Draft (3)
+          <button
+            onClick={() => setFilter("Draft")}
+            className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap ${filter === "Draft" ? "bg-blue-50 text-blue-600" : "text-zinc-700 hover:bg-zinc-50"}`}
+          >
+            Draft ({counts.Draft})
           </button>
-          <button className="px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 rounded-lg text-sm">
-            Closed (3)
+          <button
+            onClick={() => setFilter("Closed")}
+            className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap ${filter === "Closed" ? "bg-blue-50 text-blue-600" : "text-zinc-700 hover:bg-zinc-50"}`}
+          >
+            Closed ({counts.Closed})
           </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px]">
-            <thead className="border-b border-zinc-200">
-              <tr>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Campaign</th>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Department</th>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Posted</th>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Deadline</th>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Applicants</th>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Qualified</th>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Status</th>
-                <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {campaigns.map((campaign) => (
-                <tr key={campaign.id} className="border-b border-zinc-100 hover:bg-zinc-50">
-                  <td className="px-4 sm:px-6 py-4">
-                    <Link to={`/hr/campaigns/${campaign.id}`} className="text-xs sm:text-sm text-zinc-900 hover:text-blue-600">
-                      {campaign.title}
-                    </Link>
-                  </td>
-                  <td className="px-4 sm:px-6 py-4 text-xs sm:text-sm text-zinc-600">{campaign.department}</td>
-                  <td className="px-4 sm:px-6 py-4 text-xs sm:text-sm text-zinc-600">{campaign.posted}</td>
-                  <td className="px-4 sm:px-6 py-4 text-xs sm:text-sm text-zinc-600">{campaign.deadline}</td>
-                  <td className="px-4 sm:px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4 text-zinc-400" />
-                      <span className="text-xs sm:text-sm text-zinc-900">{campaign.applicants}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 sm:px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-green-600" />
-                      <span className="text-xs sm:text-sm text-zinc-900">{campaign.qualified}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 sm:px-6 py-4">
-                    <span
-                      className={`px-2 py-1 text-xs rounded whitespace-nowrap ${
-                        campaign.status === "active"
-                          ? "bg-green-50 text-green-700"
-                          : campaign.status === "draft"
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-zinc-100 text-zinc-600"
-                      }`}
-                    >
-                      {campaign.status}
-                    </span>
-                  </td>
-                  <td className="px-4 sm:px-6 py-4">
-                    <button className="p-1 hover:bg-zinc-100 rounded">
-                      <MoreVertical className="w-4 h-4 text-zinc-400" />
-                    </button>
-                  </td>
+          {loading ? (
+            <div className="p-10 text-center text-sm text-zinc-500">Loading campaigns…</div>
+          ) : error ? (
+            <div className="p-10 text-center text-sm text-red-600">{error}</div>
+          ) : filtered.length === 0 ? (
+            <div className="p-10 text-center text-sm text-zinc-500">
+              {campaigns.length === 0 ? "No campaigns yet. Create one to get started." : "No campaigns match your filters."}
+            </div>
+          ) : (
+            <table className="w-full min-w-[800px]">
+              <thead className="border-b border-zinc-200">
+                <tr>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Campaign</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Department</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Posted</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Deadline</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Applicants</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Qualified</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600">Status</th>
+                  <th className="text-left px-4 sm:px-6 py-3 text-xs sm:text-sm text-zinc-600"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map((campaign) => (
+                  <tr key={campaign.id} className="border-b border-zinc-100 hover:bg-zinc-50">
+                    <td className="px-4 sm:px-6 py-4">
+                      <Link to={`/hr/campaigns/${campaign.id}`} className="text-xs sm:text-sm text-zinc-900 hover:text-blue-600">
+                        {campaign.title}
+                      </Link>
+                    </td>
+                    <td className="px-4 sm:px-6 py-4 text-xs sm:text-sm text-zinc-600">{campaign.department ?? "—"}</td>
+                    <td className="px-4 sm:px-6 py-4 text-xs sm:text-sm text-zinc-600">
+                      {(campaign.postedAt ?? campaign.createdAt ?? "").slice(0, 10) || "—"}
+                    </td>
+                    <td className="px-4 sm:px-6 py-4 text-xs sm:text-sm text-zinc-600">
+                      {campaign.applicationDeadline?.slice(0, 10) ?? "—"}
+                    </td>
+                    <td className="px-4 sm:px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-zinc-400" />
+                        <span className="text-xs sm:text-sm text-zinc-900">{campaign.totalApplicants ?? 0}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 sm:px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-green-600" />
+                        <span className="text-xs sm:text-sm text-zinc-900">{campaign.qualifiedApplicants ?? 0}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 sm:px-6 py-4">
+                      <span className={`px-2 py-1 text-xs rounded whitespace-nowrap ${statusClass(campaign.status)}`}>
+                        {STATUS_LABEL[campaign.status] ?? campaign.status.toLowerCase()}
+                      </span>
+                    </td>
+                    <td className="px-4 sm:px-6 py-4">
+                      <button className="p-1 hover:bg-zinc-100 rounded">
+                        <MoreVertical className="w-4 h-4 text-zinc-400" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
 
@@ -181,11 +202,10 @@ export default function CampaignsList() {
               <Calendar className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <div className="text-2xl text-zinc-900">24</div>
+              <div className="text-2xl text-zinc-900">{campaigns.length}</div>
               <div className="text-sm text-zinc-600">Total Campaigns</div>
             </div>
           </div>
-          <div className="text-xs text-green-600">+3 this month</div>
         </div>
 
         <div className="bg-white p-6 rounded-xl border border-zinc-200">
@@ -194,11 +214,10 @@ export default function CampaignsList() {
               <Users className="w-5 h-5 text-green-600" />
             </div>
             <div>
-              <div className="text-2xl text-zinc-900">1,247</div>
+              <div className="text-2xl text-zinc-900">{totalApplicants.toLocaleString()}</div>
               <div className="text-sm text-zinc-600">Total Applicants</div>
             </div>
           </div>
-          <div className="text-xs text-green-600">+156 this week</div>
         </div>
 
         <div className="bg-white p-6 rounded-xl border border-zinc-200">
@@ -207,11 +226,10 @@ export default function CampaignsList() {
               <TrendingUp className="w-5 h-5 text-indigo-600" />
             </div>
             <div>
-              <div className="text-2xl text-zinc-900">14.9%</div>
+              <div className="text-2xl text-zinc-900">{qualRate}%</div>
               <div className="text-sm text-zinc-600">Qualification Rate</div>
             </div>
           </div>
-          <div className="text-xs text-red-600">-2.3% vs last month</div>
         </div>
       </div>
     </div>

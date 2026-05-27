@@ -1,30 +1,53 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Lock, CheckCircle2 } from "lucide-react";
 import { useToast } from "../components/Toast";
+import { authApi } from "../../services/authApi";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const token = searchParams.get("token") ?? "";
+  const email = searchParams.get("email") ?? "";
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (password !== confirmPassword) {
       showToast("Passwords do not match", "error");
       return;
     }
-
     if (password.length < 8) {
       showToast("Password must be at least 8 characters", "error");
       return;
     }
+    if (!token || !email) {
+      showToast("Invalid or missing reset link", "error");
+      return;
+    }
 
-    setIsSubmitted(true);
-    showToast("Password reset successfully!", "success");
+    setIsLoading(true);
+    try {
+      await authApi.resetPassword({
+        token,
+        email,
+        newPassword: password,
+        confirmPassword,
+      });
+      setIsSubmitted(true);
+      showToast("Password reset successfully!", "success");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Reset failed";
+      showToast(msg, "error");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   if (isSubmitted) {
@@ -94,9 +117,10 @@ export default function ResetPassword() {
 
             <button
               type="submit"
-              className="w-full py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              disabled={isLoading}
+              className="w-full py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
             >
-              Reset Password
+              {isLoading ? "Resetting..." : "Reset Password"}
             </button>
           </form>
 

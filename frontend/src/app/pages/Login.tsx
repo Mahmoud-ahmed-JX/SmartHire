@@ -2,23 +2,38 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useToast } from "../components/Toast";
+import { useAuth } from "../../context/AuthContext";
+import { authApi } from "../../services/authApi";
+
+const ROLE_HOME: Record<string, string> = {
+  Candidate: "/candidate",
+  HR: "/hr",
+  Admin: "/admin",
+};
 
 export default function Login() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      const response = await authApi.login({ email, password });
+      login(response);
+      showToast(`Welcome back, ${response.user.fullName}!`, "success");
+      navigate(ROLE_HOME[response.user.role] ?? "/", { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Login failed";
+      showToast(msg, "error");
+    } finally {
       setIsLoading(false);
-      showToast("Welcome back!", "success");
-      navigate("/role-selection");
-    }, 800);
+    }
   };
 
   return (

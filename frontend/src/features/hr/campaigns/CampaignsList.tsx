@@ -14,20 +14,21 @@ type Filter = "all" | CampaignStatus;
 
 export default function CampaignsList() {
   const { data: campsData, loading, error, refetch } = useApiData<HiringCampaign[] | { items: HiringCampaign[] }>(ENDPOINTS.HR.CAMPAIGNS);
-  const campaigns = Array.isArray(campsData) ? campsData : (campsData as any)?.items ?? [];
+  const campaigns: HiringCampaign[] = Array.isArray(campsData) ? campsData : (campsData as any)?.items ?? [];
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
 
-  const counts = {
+  const counts: Record<string, number> = {
     all:       campaigns.length,
-    Published: campaigns.filter(c => c.status === "Published").length,
-    Draft:     campaigns.filter(c => c.status === "Draft").length,
-    Closed:    campaigns.filter(c => c.status === "Closed").length,
+    Published: campaigns.filter((c: HiringCampaign) => c.status === "Published").length,
+    Draft:     campaigns.filter((c: HiringCampaign) => c.status === "Draft").length,
+    Closed:    campaigns.filter((c: HiringCampaign) => c.status === "Closed").length,
+    Archived:  campaigns.filter((c: HiringCampaign) => c.status === "Archived").length,
   };
 
   const visible = campaigns
-    .filter(c => filter === "all" || c.status === filter)
-    .filter(c => c.title.toLowerCase().includes(search.toLowerCase()));
+    .filter((c: HiringCampaign) => filter === "all" || c.status === filter)
+    .filter((c: HiringCampaign) => c.title.toLowerCase().includes(search.toLowerCase()));
 
   async function handleClose(id: string) {
     try { await api.post(ENDPOINTS.HR.CLOSE(id)); refetch(); } catch {}

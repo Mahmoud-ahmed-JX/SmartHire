@@ -70,17 +70,17 @@ export default function JobDetails() {
             </div>
           )}
 
-          {job.requiredSkills?.length > 0 && (
+          {(job.requiredSkills?.length ?? 0) > 0 && (
             <div className={styles.card}>
               <h2 className={styles.sectionTitle}>Required Skills</h2>
-              <div className={styles.tags}>{job.requiredSkills.map((s, i) => <span key={s.id ?? i} className={styles.tag}>{s.skillName}</span>)}</div>
+              <div className={styles.tags}>{job.requiredSkills?.map((s, i) => <span key={s.id ?? i} className={styles.tag}>{s.skillName}</span>)}</div>
             </div>
           )}
 
-          {job.preferredSkills?.length > 0 && (
+          {(job.preferredSkills?.length ?? 0) > 0 && (
             <div className={styles.card}>
               <h2 className={styles.sectionTitle}>Preferred Skills</h2>
-              <div className={styles.tags}>{job.preferredSkills.map((s, i) => <span key={s.id ?? i} className={`${styles.tag} ${styles.tagMuted}`}>{s.skillName}</span>)}</div>
+              <div className={styles.tags}>{job.preferredSkills?.map((s, i) => <span key={s.id ?? i} className={`${styles.tag} ${styles.tagMuted}`}>{s.skillName}</span>)}</div>
             </div>
           )}
         </div>

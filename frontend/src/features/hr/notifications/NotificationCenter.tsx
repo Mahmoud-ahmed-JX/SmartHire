@@ -13,7 +13,7 @@ type FilterType = "all" | "unread";
 
 export default function NotificationCenter() {
   const { data: notifData, loading, error, refetch } = useApiData<Notification[] | { items: Notification[] }>(ENDPOINTS.NOTIFICATIONS.LIST);
-  const notifications = Array.isArray(notifData) ? notifData : (notifData as any)?.items ?? [];
+  const notifications: Notification[] = Array.isArray(notifData) ? notifData : (notifData as any)?.items ?? [];
   const [filter, setFilter] = useState<FilterType>("all");
 
   const visible = filter === "unread" ? notifications.filter(n => !n.isRead) : notifications;

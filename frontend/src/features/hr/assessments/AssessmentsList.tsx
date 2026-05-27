@@ -16,7 +16,7 @@ const EyeIcon  = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="non
 export default function AssessmentsList() {
   const navigate = useNavigate();
   const { data: assData, loading, error, refetch } = useApiData<Assessment[] | { items: Assessment[] }>(ENDPOINTS.HR.ASSESSMENTS);
-  const assessments = Array.isArray(assData) ? assData : (assData as any)?.items ?? [];
+  const assessments: Assessment[] = Array.isArray(assData) ? assData : (assData as any)?.items ?? [];
   const [filter, setFilter]       = useState<"all"|"Published"|"Draft">("all");
   const [search, setSearch]       = useState("");
   const [showModal, setShowModal] = useState(false);
@@ -48,7 +48,7 @@ export default function AssessmentsList() {
   const stats = {
     total:     assessments.length,
     published: assessments.filter(a => a.status === "Published").length,
-    linked:    assessments.filter(a => a.campaignId).length,
+    draft:     assessments.filter(a => a.status === "Draft").length,
   };
 
   return (
@@ -62,9 +62,9 @@ export default function AssessmentsList() {
 
       <div className={styles.statsGrid}>
         {[
-          { Icon: FileTextIcon,  cls: styles.iconBlue,   inner: styles.iconBlueInner,   val: stats.total,     label: "Total"     },
-          { Icon: CheckCircle2Icon,cls: styles.iconGreen, inner: styles.iconGreenInner,  val: stats.published, label: "Published" },
-          { Icon: TrendingUpIcon, cls: styles.iconPurple, inner: styles.iconPurpleInner, val: stats.linked,    label: "Linked to Campaigns" },
+          { Icon: FileTextIcon,    cls: styles.iconBlue,   inner: styles.iconBlueInner,  val: stats.total,     label: "Total"     },
+          { Icon: CheckCircle2Icon, cls: styles.iconGreen, inner: styles.iconGreenInner, val: stats.published, label: "Published" },
+          { Icon: TrendingUpIcon,  cls: styles.iconPurple, inner: styles.iconPurpleInner,val: stats.draft,     label: "Draft"     },
         ].map(s => (
           <div key={s.label} className={styles.statCard}>
             <div className={`${styles.statIcon} ${s.cls}`}><s.Icon size={20} className={s.inner} /></div>

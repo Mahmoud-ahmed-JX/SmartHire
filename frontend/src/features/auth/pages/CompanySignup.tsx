@@ -46,7 +46,7 @@ export default function CompanySignup() {
     else if (!/[0-9]/.test(form.password)) e.password = "Password must contain at least one number";
     else if (!/[^A-Za-z0-9]/.test(form.password)) e.password = "Password must contain at least one special character";
     if (form.password !== form.confirmPassword) e.confirmPassword = "Passwords do not match";
-    setErrors(e);
+    setErrors(prev => ({ ...prev, ...e }));
     return !Object.values(e).some(Boolean);
   }
 

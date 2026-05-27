@@ -14,6 +14,7 @@ export const APPLICATION_STATUS_LABEL: Record<ApplicationStatus, string> = {
   Shortlisted:          "Shortlisted",
   Rejected:             "Rejected",
   Hired:                "Hired",
+  Withdrawn:            "Withdrawn",
 };
 
 export const CAMPAIGN_STATUS_LABEL: Record<CampaignStatus, string> = {

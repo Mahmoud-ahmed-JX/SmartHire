@@ -14,11 +14,13 @@ interface HROverview {
   totalCampaigns: number; activeCampaigns: number; totalApplicants: number;
   overallPassRate: number; overallCompletionRate: number; averageOverallScore: number;
 }
+interface DashboardDto { totalCampaigns: number; activeCampaigns: number; totalApplicants: number; pendingReview: number; overallPassRate: number; }
 interface MonthlyPoint { month: string; applications: number; assessed: number; qualified: number; hired: number; }
 interface RecentApplicant { id: string; candidateName: string; campaign: string; score: number; status: string; date: string; }
 
 export default function HRDashboard() {
   const { data: overview, loading, error, refetch } = useApiData<HROverview>(ENDPOINTS.HR.ANALYTICS_OVERVIEW);
+  const { data: dashboard, loading: ld } = useApiData<DashboardDto>(ENDPOINTS.HR.DASHBOARD);
 
   const [trend, setTrend]   = useState<MonthlyPoint[]>([]);
   const [recent, setRecent] = useState<RecentApplicant[]>([]);
@@ -36,8 +38,8 @@ export default function HRDashboard() {
       }).catch(() => {});
   }, []);
 
-  if (loading) return <DashboardSkeleton />;
-  if (error)   return <ApiError message={error} onRetry={refetch} />;
+  if (loading || ld) return <DashboardSkeleton />;
+  if (error)         return <ApiError message={error} onRetry={refetch} />;
 
   const stats = {
     activeCampaigns:     { value: overview?.activeCampaigns ?? 0,    change: "" },
@@ -76,8 +78,8 @@ export default function HRDashboard() {
         </div>
         <div className={styles.statCard}>
           <div className={styles.statTop}><div className={`${styles.statIcon} ${styles.iconAmber}`}><ClockIcon size={20} className={styles.iconAmberInner} /></div></div>
-          <div className={styles.statNum}>{overview?.overallCompletionRate?.toFixed(1) ?? 0}%</div>
-          <div className={styles.statLabel}>Completion Rate</div>
+          <div className={styles.statNum}>{dashboard?.pendingReview ?? 0}</div>
+          <div className={styles.statLabel}>Pending Review</div>
         </div>
       </div>
 

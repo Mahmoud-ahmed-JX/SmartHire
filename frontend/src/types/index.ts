@@ -222,12 +222,10 @@ export interface Job {
 export interface CandidateApplication {
   id: string;
   campaignId: string;
-  campaignTitle: string;            // backend: CampaignTitle (not jobTitle)
+  campaignTitle: string;
   companyName: string;
   status: ApplicationStatus;
   submittedAt: string;
-  assessmentStatus?: string;
-  attemptId?: string;
 }
 
 // ─── Company ──────────────────────────────────────────────────

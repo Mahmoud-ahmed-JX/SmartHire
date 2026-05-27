@@ -25,9 +25,10 @@ interface PracticeHistory {
 }
 
 const DIFF_STYLE = {
-  Easy:   { label: "Easy",   cls: styles.diffEasy   },
-  Medium: { label: "Medium", cls: styles.diffMed    },
-  Hard:   { label: "Hard",   cls: styles.diffHard   },
+  Easy:   { label: "Easy",   cls: styles.diffEasy },
+  Medium: { label: "Medium", cls: styles.diffMed  },
+  Hard:   { label: "Hard",   cls: styles.diffHard },
+  Mixed:  { label: "Mixed",  cls: styles.diffMed  },
 };
 
 export default function PracticeMode() {

@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Briefcase, DollarSign, Clock, Building2, Bookmark } from "lucide-react";
 import { useApiData } from "../../../hooks/useApiData";
 import { ENDPOINTS } from "../../../services/endpoints";
+import { useData } from "../../../context/DataContext";
 import type { Job } from "../../../types";
 
 function formatSalary(min?: number, max?: number): string {
@@ -27,6 +28,7 @@ function relativeTime(dateStr?: string): string {
 export default function JobDetails() {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { toggleSaveJob, isJobSaved } = useData();
   const { data: job, loading, error } = useApiData<Job>(ENDPOINTS.JOBS.DETAIL(id));
 
   if (loading) return <div className="p-8 text-center text-sm text-zinc-500">Loading job…</div>;
@@ -46,8 +48,12 @@ export default function JobDetails() {
             <p className="text-base sm:text-lg text-zinc-600 mt-1">{job.companyName}</p>
           </div>
           <div className="flex items-center gap-3">
-            <button className="p-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors">
-              <Bookmark className="w-5 h-5 text-zinc-600" />
+            <button
+              onClick={() => toggleSaveJob(id)}
+              className="p-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors"
+              title={isJobSaved(id) ? "Remove from saved" : "Save job"}
+            >
+              <Bookmark className={`w-5 h-5 ${isJobSaved(id) ? "text-blue-600 fill-blue-600" : "text-zinc-600"}`} />
             </button>
             <button
               onClick={() => navigate(`/candidate/jobs/${id}/apply`)}

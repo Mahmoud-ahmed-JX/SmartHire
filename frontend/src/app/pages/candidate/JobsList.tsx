@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Filter, MapPin, Briefcase, Clock, Building2, Star, TrendingUp } from "lucide-react";
+import { Search, Filter, MapPin, Briefcase, Clock, Building2, Star, TrendingUp, Bookmark } from "lucide-react";
 import { useApiData } from "../../../hooks/useApiData";
 import { ENDPOINTS } from "../../../services/endpoints";
+import { useData } from "../../../context/DataContext";
 import type { Job } from "../../../types";
 
 type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
@@ -31,6 +32,7 @@ export default function JobsList() {
   const { data: allJobsRaw, loading: loadingAll, error: errorAll } =
     useApiData<PagedOrArray<Job>>(ENDPOINTS.JOBS.LIST);
   const { data: recommendedRaw } = useApiData<PagedOrArray<Job>>(ENDPOINTS.JOBS.RECOMMENDED);
+  const { savedJobIds, toggleSaveJob } = useData();
   const [search, setSearch] = useState("");
 
   const allJobs: Job[] = useMemo(() => {
@@ -87,6 +89,9 @@ export default function JobsList() {
           <button className="px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 rounded-lg text-xs sm:text-sm whitespace-nowrap">
             Recommended ({recommendedJobs.length})
           </button>
+          <Link to="/candidate/jobs/saved" className="px-3 py-1.5 text-zinc-700 hover:bg-zinc-50 rounded-lg text-xs sm:text-sm whitespace-nowrap">
+            Saved ({savedJobIds.size})
+          </Link>
         </div>
       </div>
 
@@ -193,12 +198,21 @@ export default function JobsList() {
                       </div>
                     </div>
                   </div>
-                  <Link
-                    to={`/candidate/jobs/${job.id}/apply`}
-                    className="w-full sm:w-auto text-center px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-                  >
-                    Apply Now
-                  </Link>
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <button
+                      onClick={(e) => { e.preventDefault(); toggleSaveJob(job.id); }}
+                      className="p-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors flex-shrink-0"
+                      title={savedJobIds.has(job.id) ? "Remove from saved" : "Save job"}
+                    >
+                      <Bookmark className={`w-5 h-5 ${savedJobIds.has(job.id) ? "text-blue-600 fill-blue-600" : "text-zinc-500"}`} />
+                    </button>
+                    <Link
+                      to={`/candidate/jobs/${job.id}/apply`}
+                      className="flex-1 sm:w-auto text-center px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+                    >
+                      Apply Now
+                    </Link>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-zinc-600 mb-4">

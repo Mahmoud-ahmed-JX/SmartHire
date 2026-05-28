@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Check, Plus, GripVertical, Trash2, Edit2, X, Upload, FileText, Loader } from "lucide-react";
 import { useToast } from "../../components/Toast";
 import { api } from "../../../services/api";
@@ -118,8 +118,31 @@ function mapDifficulty(d: string): string {
 export default function AssessmentBuilderImproved() {
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { id: editId } = useParams<{ id: string }>();
   const isEdit = Boolean(editId);
+
+  // The same builder serves HR assessments and Admin practice assessments.
+  const isAdmin = location.pathname.startsWith("/admin");
+  const EP = isAdmin
+    ? {
+        list: ENDPOINTS.ADMIN.PRACTICE_ASSESSMENTS,
+        detail: ENDPOINTS.ADMIN.PRACTICE_ASSESSMENT,
+        sections: ENDPOINTS.ADMIN.PRACTICE_SECTIONS,
+        section: ENDPOINTS.ADMIN.PRACTICE_SECTION,
+        questions: ENDPOINTS.ADMIN.PRACTICE_QUESTIONS,
+        publish: ENDPOINTS.ADMIN.PUBLISH_PRACTICE,
+        backTo: "/admin/practice-assessments",
+      }
+    : {
+        list: ENDPOINTS.HR.ASSESSMENTS,
+        detail: ENDPOINTS.HR.ASSESSMENT,
+        sections: ENDPOINTS.HR.SECTIONS,
+        section: ENDPOINTS.HR.SECTION,
+        questions: ENDPOINTS.HR.QUESTIONS,
+        publish: ENDPOINTS.HR.PUBLISH_ASSESSMENT,
+        backTo: "/hr/assessments",
+      };
 
   const [currentStep, setCurrentStep] = useState(1);
   const [assessmentName, setAssessmentName] = useState("");
@@ -141,7 +164,7 @@ export default function AssessmentBuilderImproved() {
   // ── Edit mode: load the existing assessment ─────────────────
   useEffect(() => {
     if (!editId) return;
-    api.get<BackendAssessment>(ENDPOINTS.HR.ASSESSMENT(editId))
+    api.get<BackendAssessment>(EP.detail(editId))
       .then((a) => {
         setAssessmentName(a.name ?? "");
         setDescription(a.description ?? "");
@@ -183,22 +206,22 @@ export default function AssessmentBuilderImproved() {
         difficulty: "Mixed",
       };
       if (isEdit && editId) {
-        await api.put<BackendAssessment>(ENDPOINTS.HR.ASSESSMENT(editId), shell);
+        await api.put<BackendAssessment>(EP.detail(editId), shell);
         assessmentId = editId;
         // Replace sections: delete existing then recreate (simplest correct path)
-        const existing = await api.get<BackendAssessment>(ENDPOINTS.HR.ASSESSMENT(editId));
+        const existing = await api.get<BackendAssessment>(EP.detail(editId));
         for (const s of existing.sections ?? []) {
-          await api.delete(ENDPOINTS.HR.SECTION(s.id)).catch(() => {});
+          await api.delete(EP.section(s.id)).catch(() => {});
         }
       } else {
-        const created = await api.post<BackendAssessment>(ENDPOINTS.HR.ASSESSMENTS, shell);
+        const created = await api.post<BackendAssessment>(EP.list, shell);
         assessmentId = created.id;
       }
 
       // 2) Create sections and their questions
       let order = 0;
       for (const s of sections) {
-        const createdSection = await api.post<{ id: string }>(ENDPOINTS.HR.SECTIONS(assessmentId), {
+        const createdSection = await api.post<{ id: string }>(EP.sections(assessmentId), {
           name: s.name,
           type: SECTION_TYPE_MAP[s.type] ?? "General",
           weightPercentage: s.weight,
@@ -212,7 +235,7 @@ export default function AssessmentBuilderImproved() {
             isCorrect: o.isCorrect,
             orderIndex: i,
           }));
-          await api.post(ENDPOINTS.HR.QUESTIONS(createdSection.id), {
+          await api.post(EP.questions(createdSection.id), {
             text: q.text,
             type: QUESTION_TYPE_MAP[q.type] ?? "SingleChoice",
             category: CATEGORY_FOR_SECTION[s.type] ?? "General",
@@ -229,11 +252,11 @@ export default function AssessmentBuilderImproved() {
 
       // 3) Optionally publish
       if (publish) {
-        await api.post(ENDPOINTS.HR.PUBLISH_ASSESSMENT(assessmentId));
+        await api.post(EP.publish(assessmentId));
       }
 
       showToast(publish ? "Assessment published!" : "Assessment saved as draft", "success");
-      navigate("/hr/assessments");
+      navigate(EP.backTo);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Save failed", "error");
     } finally {
@@ -453,7 +476,7 @@ export default function AssessmentBuilderImproved() {
       <div className="bg-white border-b border-zinc-200">
         <div className="px-4 sm:px-6 lg:px-8 py-4">
           <Link
-            to="/hr/assessments"
+            to={EP.backTo}
             className="flex items-center gap-2 text-zinc-600 hover:text-zinc-900 mb-3 text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -829,18 +852,19 @@ export default function AssessmentBuilderImproved() {
               </button>
               <div className="flex gap-3">
                 <button
-                  onClick={() => showToast("Assessment saved as draft", "success")}
-                  className="px-6 py-2 text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50"
+                  onClick={() => persist(false)}
+                  disabled={saving}
+                  className="px-6 py-2 text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50 disabled:opacity-50"
                 >
-                  Save Draft
+                  {saving ? "Saving…" : "Save Draft"}
                 </button>
-                <Link
-                  to="/hr/assessments"
-                  onClick={() => showToast("Assessment published successfully!", "success")}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                <button
+                  onClick={() => persist(true)}
+                  disabled={saving}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
                 >
-                  Publish Assessment
-                </Link>
+                  {saving ? "Publishing…" : "Publish Assessment"}
+                </button>
               </div>
             </div>
           </div>

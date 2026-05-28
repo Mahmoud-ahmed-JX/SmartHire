@@ -192,7 +192,7 @@ export default function AssessmentsListImproved() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <Link to={`/hr/assessments/${assessment.id}`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="View">
+                      <Link to={`/hr/assessments/${assessment.id}/preview`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Preview">
                         <Eye className="w-4 h-4 text-zinc-600" />
                       </Link>
                       <Link to={`/hr/assessments/${assessment.id}/edit`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Edit">

@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, User, Briefcase, Target, TrendingUp, BookOpen, History, Settings, LogOut, Layout, Menu, X, Bell, FileCheck } from "lucide-react";
+import { LayoutDashboard, User, Briefcase, Target, TrendingUp, BookOpen, History, Settings, LogOut, Layout, Menu, X, Bell, FileCheck, Bookmark } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../Toast";
 import { useAuth } from "../../../context/AuthContext";
@@ -24,12 +24,14 @@ export default function CandidateLayout() {
   const navigation = [
     { name: "Dashboard", href: "/candidate", icon: LayoutDashboard },
     { name: "Browse Jobs", href: "/candidate/jobs", icon: Briefcase },
+    { name: "Saved Jobs", href: "/candidate/jobs/saved", icon: Bookmark },
     { name: "My Applications", href: "/candidate/applications", icon: FileCheck },
     { name: "Practice Mode", href: "/candidate/practice", icon: Target },
     { name: "Readiness Score", href: "/candidate/readiness", icon: TrendingUp },
     { name: "Skill Gaps", href: "/candidate/skill-gaps", icon: BookOpen },
     { name: "Recommendations", href: "/candidate/recommendations", icon: BookOpen },
     { name: "Progress", href: "/candidate/progress", icon: History },
+    { name: "Notifications", href: "/candidate/notifications", icon: Bell },
     { name: "Profile", href: "/candidate/profile", icon: User },
     { name: "Settings", href: "/candidate/settings", icon: Settings },
   ];
@@ -107,6 +109,15 @@ export default function CandidateLayout() {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="p-3 border-t border-zinc-200">
+              <Link
+                to="/candidate/notifications"
+                onClick={() => setShowNotifications(false)}
+                className="block text-center text-xs text-blue-600 hover:text-blue-700"
+              >
+                View all notifications
+              </Link>
             </div>
           </div>
         </>

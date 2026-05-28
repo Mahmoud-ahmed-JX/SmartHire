@@ -11,9 +11,6 @@ import CompanySignup from "./pages/CompanySignup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import RoleSelection from "./pages/RoleSelection";
-import FeatureOverview from "./pages/FeatureOverview";
-import NavigationGuide from "./pages/NavigationGuide";
-import SystemArchitecture from "./pages/SystemArchitecture";
 
 // Layouts
 import HRLayout from "./components/layouts/HRLayout";
@@ -66,9 +63,6 @@ import ForbiddenPage from "../components/ForbiddenPage";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Landing },
-  { path: "/features", Component: FeatureOverview },
-  { path: "/navigation-guide", Component: NavigationGuide },
-  { path: "/system-architecture", Component: SystemArchitecture },
   { path: "/role-selection", Component: RoleSelection },
 
   // Auth pages — bounce logged-in users to their dashboard

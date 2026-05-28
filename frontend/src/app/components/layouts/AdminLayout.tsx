@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, FileText, LogOut, Layout, Menu, X } from "lucide-react";
+import { LayoutDashboard, FileText, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../Toast";
 import { useAuth } from "../../../context/AuthContext";
@@ -77,17 +77,6 @@ export default function AdminLayout() {
               </Link>
             );
           })}
-
-          <div className="pt-4 mt-4 border-t border-zinc-200">
-            <Link
-              to="/features"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 px-3 py-2 rounded-lg text-zinc-700 hover:bg-zinc-100 transition-colors"
-            >
-              <Layout className="w-5 h-5" />
-              <span className="text-sm">All Features</span>
-            </Link>
-          </div>
         </nav>
 
         <div className="p-4 border-t border-zinc-200">

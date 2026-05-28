@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Target, Users, TrendingUp, Shield, ArrowRight, CheckCircle2, Layout } from "lucide-react";
+import { Target, Users, TrendingUp, Shield, ArrowRight, CheckCircle2 } from "lucide-react";
 
 export default function Landing() {
   return (
@@ -8,11 +8,6 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <h1 className="text-lg sm:text-xl text-zinc-900">SmartHire</h1>
           <div className="flex items-center gap-2 sm:gap-4">
-            <Link to="/features" className="text-sm text-zinc-700 hover:text-zinc-900 hidden sm:flex items-center gap-2">
-              <Layout className="w-4 h-4" />
-              <span className="hidden md:inline">View All Features</span>
-              <span className="md:hidden">Features</span>
-            </Link>
             <Link to="/login" className="text-sm text-zinc-700 hover:text-zinc-900">
               Sign In
             </Link>
@@ -40,17 +35,17 @@ export default function Landing() {
             </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 mt-6 sm:mt-8">
               <Link
-                to="/features"
+                to="/register"
                 className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
               >
-                View All Features
+                Get Started
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/login"
                 className="px-6 py-3 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-center"
               >
-                View Demo
+                Sign In
               </Link>
             </div>
           </div>

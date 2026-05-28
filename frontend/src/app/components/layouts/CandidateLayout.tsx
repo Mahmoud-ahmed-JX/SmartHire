@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, User, Briefcase, Target, TrendingUp, BookOpen, History, Settings, LogOut, Layout, Menu, X, Bell, FileCheck, Bookmark } from "lucide-react";
+import { LayoutDashboard, User, Briefcase, Target, TrendingUp, BookOpen, History, Settings, LogOut, Menu, X, Bell, FileCheck, Bookmark } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../Toast";
 import { useAuth } from "../../../context/AuthContext";
@@ -136,10 +136,16 @@ export default function CandidateLayout() {
         </div>
 
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto mt-16 lg:mt-0">
-          {navigation.map((item) => {
+          {(() => {
+            // Longest matching nav href wins, so overlapping prefixes
+            // (e.g. /candidate/jobs vs /candidate/jobs/saved) don't both highlight.
+            const matches = navigation
+              .filter((i) => location.pathname === i.href || location.pathname.startsWith(i.href + "/"))
+              .map((i) => i.href);
+            const activeHref = matches.sort((a, b) => b.length - a.length)[0];
+            return navigation.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.href ||
-              (item.href !== "/candidate" && location.pathname.startsWith(item.href));
+            const isActive = item.href === activeHref;
 
             return (
               <Link
@@ -156,18 +162,8 @@ export default function CandidateLayout() {
                 <span className="text-sm">{item.name}</span>
               </Link>
             );
-          })}
-
-          <div className="pt-4 mt-4 border-t border-zinc-200">
-            <Link
-              to="/features"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 px-3 py-2 rounded-lg text-zinc-700 hover:bg-zinc-100 transition-colors"
-            >
-              <Layout className="w-5 h-5" />
-              <span className="text-sm">All Features</span>
-            </Link>
-          </div>
+            });
+          })()}
         </nav>
 
         <div className="p-4 border-t border-zinc-200">

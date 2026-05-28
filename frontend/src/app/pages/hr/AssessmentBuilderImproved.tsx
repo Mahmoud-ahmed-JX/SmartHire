@@ -1,7 +1,14 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Plus, GripVertical, Trash2, Edit2, X, Upload, FileText, Loader } from "lucide-react";
 import { useToast } from "../../components/Toast";
+import { api } from "../../../services/api";
+import { ENDPOINTS } from "../../../services/endpoints";
+
+interface QuestionOption {
+  text: string;
+  isCorrect: boolean;
+}
 
 interface Question {
   id: string;
@@ -9,6 +16,7 @@ interface Question {
   type: string;
   score: number;
   difficulty: string;
+  options?: QuestionOption[];
 }
 
 interface Section {
@@ -19,6 +27,39 @@ interface Section {
   questions: Question[];
 }
 
+// Draft question returned by the PDF extraction job
+interface ExtractedDraft {
+  id: string;
+  questionText: string;
+  questionType: string;
+  difficulty: string;
+  category: string;
+  suggestedOptionsJson?: string;
+}
+
+// Shape returned by the backend AssessmentDto
+interface BackendAssessment {
+  id: string;
+  name: string;
+  description?: string;
+  durationMinutes: number;
+  difficulty: string;
+  sections?: {
+    id: string;
+    name: string;
+    type: string;
+    weightPercentage: number;
+    questions?: {
+      id: string;
+      text: string;
+      type: string;
+      scorePoints: number;
+      difficulty: string;
+      options?: { text: string; isCorrect: boolean }[];
+    }[];
+  }[];
+}
+
 const STEPS = [
   { id: 1, name: "Basic Info", key: "basic" },
   { id: 2, name: "Sections", key: "sections" },
@@ -26,10 +67,64 @@ const STEPS = [
   { id: 4, name: "Review", key: "review" },
 ];
 
+// ── Local ↔ backend enum mapping ───────────────────────────────
+const SECTION_TYPE_MAP: Record<string, string> = {
+  technical: "Technical",
+  "soft-skills": "SoftSkills",
+  softskills: "SoftSkills",
+  behavioral: "Behavioral",
+  coding: "Coding",
+  general: "General",
+};
+const SECTION_TYPE_REVERSE: Record<string, string> = {
+  Technical: "technical",
+  SoftSkills: "soft-skills",
+  Behavioral: "behavioral",
+  Coding: "coding",
+  General: "general",
+};
+const QUESTION_TYPE_MAP: Record<string, string> = {
+  MCQ: "SingleChoice",
+  "Single Choice": "SingleChoice",
+  "Multiple Choice": "MultipleChoice",
+  Scenario: "Scenario",
+  Coding: "Coding",
+  "Open Ended": "OpenEnded",
+  OpenEnded: "OpenEnded",
+};
+const QUESTION_TYPE_REVERSE: Record<string, string> = {
+  SingleChoice: "MCQ",
+  MultipleChoice: "Multiple Choice",
+  Scenario: "Scenario",
+  Coding: "Coding",
+  OpenEnded: "Open Ended",
+};
+const CATEGORY_FOR_SECTION: Record<string, string> = {
+  technical: "Technical",
+  "soft-skills": "SoftSkills",
+  behavioral: "Behavioral",
+  coding: "Technical",
+  general: "General",
+};
+
+function mapDifficulty(d: string): string {
+  const v = (d || "").toLowerCase();
+  if (v === "easy") return "Easy";
+  if (v === "hard") return "Hard";
+  if (v === "mixed") return "Mixed";
+  return "Medium";
+}
+
 export default function AssessmentBuilderImproved() {
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const { id: editId } = useParams<{ id: string }>();
+  const isEdit = Boolean(editId);
+
   const [currentStep, setCurrentStep] = useState(1);
   const [assessmentName, setAssessmentName] = useState("");
+  const [description, setDescription] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState(60);
   const [sections, setSections] = useState<Section[]>([]);
   const [showPDFImport, setShowPDFImport] = useState(false);
   const [showNewQuestionModal, setShowNewQuestionModal] = useState(false);
@@ -41,6 +136,110 @@ export default function AssessmentBuilderImproved() {
   const [isFullExamUploading, setIsFullExamUploading] = useState(false);
   const [extractedExam, setExtractedExam] = useState<{ name: string; sections: Section[] } | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ type: 'section' | 'question'; id: string; sectionId?: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // ── Edit mode: load the existing assessment ─────────────────
+  useEffect(() => {
+    if (!editId) return;
+    api.get<BackendAssessment>(ENDPOINTS.HR.ASSESSMENT(editId))
+      .then((a) => {
+        setAssessmentName(a.name ?? "");
+        setDescription(a.description ?? "");
+        setDurationMinutes(a.durationMinutes ?? 60);
+        setSections((a.sections ?? []).map((s) => ({
+          id: s.id,
+          name: s.name,
+          type: SECTION_TYPE_REVERSE[s.type] ?? "general",
+          weight: Number(s.weightPercentage) || 0,
+          questions: (s.questions ?? []).map((q) => ({
+            id: q.id,
+            text: q.text,
+            type: QUESTION_TYPE_REVERSE[q.type] ?? "MCQ",
+            score: q.scorePoints ?? 10,
+            difficulty: mapDifficulty(q.difficulty),
+            options: (q.options ?? []).map((o) => ({ text: o.text, isCorrect: o.isCorrect })),
+          })),
+        })));
+      })
+      .catch((err) => showToast(err instanceof Error ? err.message : "Failed to load assessment", "error"));
+  }, [editId, showToast]);
+
+  // ── Persist the whole assessment (create or update) ─────────
+  const persist = async (publish: boolean) => {
+    if (!assessmentName.trim()) {
+      showToast("Please enter an assessment name", "error");
+      setCurrentStep(1);
+      return;
+    }
+    setSaving(true);
+    try {
+      // 1) Create or update the assessment shell
+      let assessmentId = editId ?? "";
+      const shell = {
+        name: assessmentName,
+        description: description || undefined,
+        instructions: undefined,
+        durationMinutes,
+        difficulty: "Mixed",
+      };
+      if (isEdit && editId) {
+        await api.put<BackendAssessment>(ENDPOINTS.HR.ASSESSMENT(editId), shell);
+        assessmentId = editId;
+        // Replace sections: delete existing then recreate (simplest correct path)
+        const existing = await api.get<BackendAssessment>(ENDPOINTS.HR.ASSESSMENT(editId));
+        for (const s of existing.sections ?? []) {
+          await api.delete(ENDPOINTS.HR.SECTION(s.id)).catch(() => {});
+        }
+      } else {
+        const created = await api.post<BackendAssessment>(ENDPOINTS.HR.ASSESSMENTS, shell);
+        assessmentId = created.id;
+      }
+
+      // 2) Create sections and their questions
+      let order = 0;
+      for (const s of sections) {
+        const createdSection = await api.post<{ id: string }>(ENDPOINTS.HR.SECTIONS(assessmentId), {
+          name: s.name,
+          type: SECTION_TYPE_MAP[s.type] ?? "General",
+          weightPercentage: s.weight,
+          timeLimitMinutes: null,
+          difficulty: "Mixed",
+          orderIndex: order++,
+        });
+        for (const q of s.questions) {
+          const opts = (q.options ?? []).map((o, i) => ({
+            text: o.text,
+            isCorrect: o.isCorrect,
+            orderIndex: i,
+          }));
+          await api.post(ENDPOINTS.HR.QUESTIONS(createdSection.id), {
+            text: q.text,
+            type: QUESTION_TYPE_MAP[q.type] ?? "SingleChoice",
+            category: CATEGORY_FOR_SECTION[s.type] ?? "General",
+            topic: undefined,
+            difficulty: mapDifficulty(q.difficulty),
+            scorePoints: q.score,
+            codeSnippet: undefined,
+            imageUrl: undefined,
+            explanation: undefined,
+            options: opts,
+          });
+        }
+      }
+
+      // 3) Optionally publish
+      if (publish) {
+        await api.post(ENDPOINTS.HR.PUBLISH_ASSESSMENT(assessmentId));
+      }
+
+      showToast(publish ? "Assessment published!" : "Assessment saved as draft", "success");
+      navigate("/hr/assessments");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Save failed", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const addSection = (preset?: { name: string; type: string }) => {
     const newSection: Section = {
@@ -64,42 +263,62 @@ export default function AssessmentBuilderImproved() {
     setShowNewQuestionModal(true);
   };
 
-  const handlePDFUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const pollPdfJob = async (jobId: string): Promise<void> => {
+    // Poll the extraction job until it completes or fails (max ~60s).
+    for (let i = 0; i < 30; i++) {
+      const job = await api.get<{ id: string; status: string; draftCount: number; errorMessage?: string }>(
+        ENDPOINTS.HR.PDF_STATUS(jobId)
+      );
+      if (job.status === "Completed") return;
+      if (job.status === "Failed") {
+        throw new Error(job.errorMessage || "PDF extraction failed.");
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    throw new Error("PDF extraction timed out. Try again.");
+  };
+
+  const handlePDFUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     setIsPDFUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const job = await api.upload<{ id: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      await pollPdfJob(job.id);
+      const drafts = await api.get<ExtractedDraft[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
 
-    // Simulate PDF extraction
-    setTimeout(() => {
-      const mockExtractedQuestions: Question[] = [
-        {
-          id: `extracted-${Date.now()}-1`,
-          text: "What is the difference between let, const, and var in JavaScript?",
-          type: "MCQ",
+      const mapped: Question[] = drafts.map((d) => {
+        let options: QuestionOption[] = [];
+        if (d.suggestedOptionsJson) {
+          try {
+            const parsed = JSON.parse(d.suggestedOptionsJson) as Array<string | { text: string; isCorrect?: boolean }>;
+            options = parsed.map((o) =>
+              typeof o === "string" ? { text: o, isCorrect: false } : { text: o.text, isCorrect: Boolean(o.isCorrect) }
+            );
+          } catch {
+            options = [];
+          }
+        }
+        return {
+          id: d.id,
+          text: d.questionText,
+          type: QUESTION_TYPE_REVERSE[d.questionType] ?? "MCQ",
           score: 10,
-          difficulty: "Easy",
-        },
-        {
-          id: `extracted-${Date.now()}-2`,
-          text: "Explain the concept of closures in JavaScript",
-          type: "Scenario",
-          score: 15,
-          difficulty: "Medium",
-        },
-        {
-          id: `extracted-${Date.now()}-3`,
-          text: "How do React Hooks improve functional components?",
-          type: "Scenario",
-          score: 15,
-          difficulty: "Medium",
-        },
-      ];
+          difficulty: mapDifficulty(d.difficulty),
+          options,
+        };
+      });
 
-      setExtractedQuestions(mockExtractedQuestions);
+      setExtractedQuestions(mapped);
+      showToast(`PDF processed — ${mapped.length} question(s) found. Select which to import.`, "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "PDF processing failed", "error");
+    } finally {
       setIsPDFUploading(false);
-      showToast("PDF processed successfully! Review and select questions to import.", "success");
-    }, 2000);
+    }
   };
 
   const importExtractedQuestions = () => {
@@ -121,7 +340,7 @@ export default function AssessmentBuilderImproved() {
     showToast(`${questionsToAdd.length} question(s) imported successfully!`, "success");
   };
 
-  const createNewQuestion = (questionData: { text: string; type: string; difficulty: string; score: number }) => {
+  const createNewQuestion = (questionData: { text: string; type: string; difficulty: string; score: number; options?: QuestionOption[] }) => {
     if (!currentSectionId) return;
 
     const newQuestion: Question = {
@@ -140,75 +359,63 @@ export default function AssessmentBuilderImproved() {
     showToast("Question added successfully!", "success");
   };
 
-  const handleFullExamUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFullExamUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     setIsFullExamUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const job = await api.upload<{ id: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      await pollPdfJob(job.id);
+      const drafts = await api.get<ExtractedDraft[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
 
-    // Simulate full exam extraction
-    setTimeout(() => {
-      const mockExtractedExam = {
-        name: "Frontend Developer Assessment",
-        sections: [
-          {
-            id: `section-${Date.now()}-1`,
-            name: "Technical Skills",
-            type: "technical",
-            weight: 60,
-            questions: [
-              {
-                id: `q-${Date.now()}-1`,
-                text: "What is the difference between let, const, and var in JavaScript?",
-                type: "MCQ",
-                score: 10,
-                difficulty: "Easy",
-              },
-              {
-                id: `q-${Date.now()}-2`,
-                text: "Explain the concept of closures in JavaScript",
-                type: "Scenario",
-                score: 15,
-                difficulty: "Medium",
-              },
-              {
-                id: `q-${Date.now()}-3`,
-                text: "How do React Hooks improve functional components?",
-                type: "Scenario",
-                score: 15,
-                difficulty: "Medium",
-              },
-            ],
-          },
-          {
-            id: `section-${Date.now()}-2`,
-            name: "Soft Skills",
-            type: "soft-skills",
-            weight: 40,
-            questions: [
-              {
-                id: `q-${Date.now()}-4`,
-                text: "Describe a situation where you had to work with a difficult team member",
-                type: "Scenario",
-                score: 20,
-                difficulty: "Medium",
-              },
-              {
-                id: `q-${Date.now()}-5`,
-                text: "How do you prioritize tasks when dealing with multiple deadlines?",
-                type: "Scenario",
-                score: 15,
-                difficulty: "Easy",
-              },
-            ],
-          },
-        ],
+      // Group the extracted drafts into sections by their category.
+      const byCategory = new Map<string, Question[]>();
+      for (const d of drafts) {
+        let options: QuestionOption[] = [];
+        if (d.suggestedOptionsJson) {
+          try {
+            const parsed = JSON.parse(d.suggestedOptionsJson) as Array<string | { text: string; isCorrect?: boolean }>;
+            options = parsed.map((o) =>
+              typeof o === "string" ? { text: o, isCorrect: false } : { text: o.text, isCorrect: Boolean(o.isCorrect) }
+            );
+          } catch {
+            options = [];
+          }
+        }
+        const localType = SECTION_TYPE_REVERSE[d.category] ?? "general";
+        const q: Question = {
+          id: d.id,
+          text: d.questionText,
+          type: QUESTION_TYPE_REVERSE[d.questionType] ?? "MCQ",
+          score: 10,
+          difficulty: mapDifficulty(d.difficulty),
+          options,
+        };
+        if (!byCategory.has(localType)) byCategory.set(localType, []);
+        byCategory.get(localType)!.push(q);
+      }
+
+      const exam = {
+        name: file.name.replace(/\.pdf$/i, ""),
+        sections: Array.from(byCategory.entries()).map(([type, questions], idx) => ({
+          id: `section-${Date.now()}-${idx}`,
+          name: type === "soft-skills" ? "Soft Skills" : type.charAt(0).toUpperCase() + type.slice(1),
+          type,
+          weight: Math.round(100 / byCategory.size),
+          questions,
+        })),
       };
 
-      setExtractedExam(mockExtractedExam);
+      setExtractedExam(exam);
+      showToast(`Full exam extracted — ${drafts.length} question(s). Review before importing.`, "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Full exam extraction failed", "error");
+    } finally {
       setIsFullExamUploading(false);
-      showToast("Full exam extracted successfully! Review and customize before importing.", "success");
-    }, 2500);
+    }
   };
 
   const importFullExam = () => {
@@ -258,21 +465,23 @@ export default function AssessmentBuilderImproved() {
                 {assessmentName || "New Assessment"}
               </h1>
               <p className="text-xs sm:text-sm text-zinc-600 mt-1">
-                Auto-saved 2 minutes ago
+                {isEdit ? "Editing assessment" : "Draft — not yet saved"}
               </p>
             </div>
             <div className="flex items-center gap-3">
               <button
-                onClick={() => showToast("Assessment saved as draft", "success")}
-                className="px-4 py-2 text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50 text-sm"
+                onClick={() => persist(false)}
+                disabled={saving}
+                className="px-4 py-2 text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50 text-sm disabled:opacity-50"
               >
-                Save Draft
+                {saving ? "Saving…" : "Save Draft"}
               </button>
               <button
-                onClick={() => showToast("Assessment published successfully!", "success")}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
+                onClick={() => persist(true)}
+                disabled={saving}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm disabled:opacity-50"
               >
-                Publish
+                {saving ? "Publishing…" : "Publish"}
               </button>
             </div>
           </div>
@@ -347,6 +556,8 @@ export default function AssessmentBuilderImproved() {
                 <label className="block text-sm text-zinc-700 mb-2">Description</label>
                 <textarea
                   rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
                   placeholder="Brief description of this assessment"
                   className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
@@ -356,17 +567,11 @@ export default function AssessmentBuilderImproved() {
                   <label className="block text-sm text-zinc-700 mb-2">Duration (minutes)</label>
                   <input
                     type="number"
-                    defaultValue={60}
+                    value={durationMinutes}
+                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                    min={1}
                     className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                </div>
-                <div>
-                  <label className="block text-sm text-zinc-700 mb-2">Difficulty</label>
-                  <select className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option>Easy</option>
-                    <option>Medium</option>
-                    <option>Hard</option>
-                  </select>
                 </div>
               </div>
             </div>
@@ -978,27 +1183,51 @@ function NewQuestionModal({
   onCreate,
 }: {
   onClose: () => void;
-  onCreate: (data: { text: string; type: string; difficulty: string; score: number }) => void;
+  onCreate: (data: { text: string; type: string; difficulty: string; score: number; options?: QuestionOption[] }) => void;
 }) {
   const [questionText, setQuestionText] = useState("");
   const [questionType, setQuestionType] = useState("MCQ");
   const [difficulty, setDifficulty] = useState("Medium");
   const [score, setScore] = useState(10);
+  const [options, setOptions] = useState<QuestionOption[]>([
+    { text: "", isCorrect: true },
+    { text: "", isCorrect: false },
+  ]);
+
+  const isChoice = questionType === "MCQ" || questionType === "Multiple Choice";
+
+  const setOptionText = (i: number, text: string) =>
+    setOptions((prev) => prev.map((o, idx) => (idx === i ? { ...o, text } : o)));
+  const setCorrect = (i: number) =>
+    setOptions((prev) => prev.map((o, idx) =>
+      questionType === "MCQ"
+        ? { ...o, isCorrect: idx === i }            // single-correct
+        : idx === i ? { ...o, isCorrect: !o.isCorrect } : o // multi-correct
+    ));
+  const addOption = () => setOptions((prev) => [...prev, { text: "", isCorrect: false }]);
+  const removeOption = (i: number) => setOptions((prev) => prev.filter((_, idx) => idx !== i));
 
   const handleCreate = () => {
     if (!questionText.trim()) return;
+    const cleanOptions = isChoice
+      ? options.filter((o) => o.text.trim()).map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect }))
+      : [];
+    if (isChoice && cleanOptions.length < 2) return;
+    if (isChoice && !cleanOptions.some((o) => o.isCorrect)) return;
 
     onCreate({
       text: questionText,
       type: questionType,
       difficulty,
       score,
+      options: cleanOptions,
     });
 
     setQuestionText("");
     setQuestionType("MCQ");
     setDifficulty("Medium");
     setScore(10);
+    setOptions([{ text: "", isCorrect: true }, { text: "", isCorrect: false }]);
   };
 
   return (
@@ -1063,6 +1292,59 @@ function NewQuestionModal({
               />
             </div>
           </div>
+
+          {isChoice && (
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm text-zinc-700">
+                  Answer Options{" "}
+                  <span className="text-xs text-zinc-500">
+                    ({questionType === "MCQ" ? "select one correct" : "select all correct"})
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={addOption}
+                  className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add option
+                </button>
+              </div>
+              <div className="space-y-2">
+                {options.map((opt, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <input
+                      type={questionType === "MCQ" ? "radio" : "checkbox"}
+                      checked={opt.isCorrect}
+                      onChange={() => setCorrect(i)}
+                      className="flex-shrink-0"
+                      title="Mark as correct"
+                    />
+                    <input
+                      type="text"
+                      value={opt.text}
+                      onChange={(e) => setOptionText(i, e.target.value)}
+                      placeholder={`Option ${i + 1}`}
+                      className="flex-1 px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    {options.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => removeOption(i)}
+                        className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-zinc-500 mt-2">
+                Provide at least 2 options and mark the correct answer{questionType === "Multiple Choice" ? "(s)" : ""}.
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="p-6 border-t border-zinc-200 flex justify-end gap-3">

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ShieldCheck, ShieldAlert, Eye, Shuffle, Clock, Copy,
+  ShieldCheck, ShieldAlert, Eye, Shuffle, Clock,
   Monitor, ToggleLeft, ToggleRight, Save, Info, AlertTriangle,
-  CheckCircle2, Settings2, Camera, Video
+  Settings2, Camera, Video
 } from "lucide-react";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
@@ -49,15 +49,12 @@ export default function AntiCheatConfig() {
   const [rules, setRules] = useState({
     questionRandomization: { enabled: true } as RuleConfig,
     answerRandomization: { enabled: true } as RuleConfig,
-    cameraMonitoring: { enabled: true, severity: "high" as Severity } as RuleConfig,
+    cameraMonitoring: { enabled: true, value: 3, severity: "high" as Severity } as RuleConfig,
     tabSwitching: { enabled: true, value: 3, severity: "high" as Severity } as RuleConfig,
     focusLoss: { enabled: true, value: 2, severity: "high" as Severity } as RuleConfig,
-    copyPaste: { enabled: true, severity: "disqualify" as Severity } as RuleConfig,
-    screenRecording: { enabled: false } as RuleConfig,
-    ipTracking: { enabled: true } as RuleConfig,
     timeEnforcement: { enabled: true, value: 60 } as RuleConfig,
-    suspiciousTyping: { enabled: true, severity: "medium" as Severity } as RuleConfig,
-    deviceLock: { enabled: false } as RuleConfig,
+    trackTimePerQuestion: { enabled: true } as RuleConfig,
+    trackAnswerChanges: { enabled: true } as RuleConfig,
   });
 
   useEffect(() => {
@@ -71,6 +68,8 @@ export default function AntiCheatConfig() {
           tabSwitching: { enabled: dto.tabSwitchDetection, value: dto.maxTabSwitches, severity: prev.tabSwitching.severity },
           focusLoss: { enabled: dto.focusLossDetection, value: dto.maxFocusLosses, severity: prev.focusLoss.severity },
           timeEnforcement: { enabled: dto.timerEnforcement, value: prev.timeEnforcement.value },
+          trackTimePerQuestion: { enabled: dto.trackTimePerQuestion },
+          trackAnswerChanges: { enabled: dto.trackAnswerChanges },
         }));
       })
       .catch(() => {})
@@ -101,8 +100,8 @@ export default function AntiCheatConfig() {
         randomizeAnswers: rules.answerRandomization.enabled,
         tabSwitchDetection: rules.tabSwitching.enabled,
         focusLossDetection: rules.focusLoss.enabled,
-        trackTimePerQuestion: true,
-        trackAnswerChanges: true,
+        trackTimePerQuestion: rules.trackTimePerQuestion.enabled,
+        trackAnswerChanges: rules.trackAnswerChanges.enabled,
         maxTabSwitches: rules.tabSwitching.value ?? 3,
         maxFocusLosses: rules.focusLoss.value ?? 2,
         autoSubmitOnViolation: rules.tabSwitching.severity === "disqualify" || rules.focusLoss.severity === "disqualify",
@@ -269,25 +268,25 @@ export default function AntiCheatConfig() {
 
       {/* ── Status Banner ──────────────────────────────────────── */}
       <div className={`flex items-center gap-4 p-4 rounded-xl border mb-8 ${
-        enabledCount >= 7 ? "bg-green-50 border-green-200" :
-        enabledCount >= 4 ? "bg-amber-50 border-amber-200" :
+        enabledCount >= 6 ? "bg-green-50 border-green-200" :
+        enabledCount >= 3 ? "bg-amber-50 border-amber-200" :
         "bg-red-50 border-red-200"
       }`}>
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-          enabledCount >= 7 ? "bg-green-600" : enabledCount >= 4 ? "bg-amber-500" : "bg-red-500"
+          enabledCount >= 6 ? "bg-green-600" : enabledCount >= 3 ? "bg-amber-500" : "bg-red-500"
         }`}>
-          {enabledCount >= 7
+          {enabledCount >= 6
             ? <ShieldCheck className="w-5 h-5 text-white" />
             : <ShieldAlert className="w-5 h-5 text-white" />
           }
         </div>
         <div className="flex-1">
-          <div className={`text-sm ${enabledCount >= 7 ? "text-green-900" : enabledCount >= 4 ? "text-amber-900" : "text-red-900"}`}>
+          <div className={`text-sm ${enabledCount >= 6 ? "text-green-900" : enabledCount >= 3 ? "text-amber-900" : "text-red-900"}`}>
             <span className="font-medium">
-              {enabledCount >= 7 ? "Strong Protection" : enabledCount >= 4 ? "Moderate Protection" : "Low Protection"}
+              {enabledCount >= 6 ? "Strong Protection" : enabledCount >= 3 ? "Moderate Protection" : "Low Protection"}
             </span>
             {" — "}{enabledCount} of {totalCount} rules are active.{" "}
-            {enabledCount < 7 && "Enable more rules to improve assessment integrity."}
+            {enabledCount < 6 && "Enable more rules to improve assessment integrity."}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -334,6 +333,9 @@ export default function AntiCheatConfig() {
             title="Camera Monitoring"
             description="Candidate camera will be used during the assessment for monitoring. Camera access is required to start the assessment. Helps verify candidate identity and detect external assistance."
             ruleKey="cameraMonitoring"
+            showThreshold
+            thresholdLabel="Max violations"
+            thresholdUnit="events"
             showSeverity
             color="purple"
             tag="VERY IMPORTANT"
@@ -367,50 +369,11 @@ export default function AntiCheatConfig() {
             showSeverity
             color="amber"
           />
-          <RuleCard
-            icon={Monitor}
-            title="Screen & Session Recording"
-            description="Records the candidate's screen session during the assessment. Requires candidate consent per data protection regulations."
-            ruleKey="screenRecording"
-            color="purple"
-            tag="Enterprise"
-          />
         </div>
 
         {/* ── Right Column ───────────────────────────────────── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 mb-4">
-            <ShieldAlert className="w-4 h-4 text-zinc-500" />
-            <h2 className="text-base text-zinc-700">Content & Input Protection</h2>
-          </div>
-
-          <RuleCard
-            icon={Copy}
-            title="Copy-Paste Detection"
-            description="Detects clipboard paste events within text-based questions. Critical for preventing candidates from pasting pre-written answers."
-            ruleKey="copyPaste"
-            showSeverity
-            color="red"
-            tag="Recommended"
-          />
-          <RuleCard
-            icon={Settings2}
-            title="Suspicious Typing Pattern Detection"
-            description="Identifies unusually fast typing that may indicate the candidate is pasting text using keyboard shortcuts or macros."
-            ruleKey="suspiciousTyping"
-            showSeverity
-            color="amber"
-          />
-          <RuleCard
-            icon={Monitor}
-            title="Device Lock (Single-Device Enforcement)"
-            description="Prevents the same assessment link from being opened on multiple devices simultaneously. Stops account sharing between candidates."
-            ruleKey="deviceLock"
-            color="purple"
-            tag="Enterprise"
-          />
-
-          <div className="flex items-center gap-2 mb-4 mt-6">
             <Clock className="w-4 h-4 text-zinc-500" />
             <h2 className="text-base text-zinc-700">Timer & Session Control</h2>
           </div>
@@ -426,12 +389,25 @@ export default function AntiCheatConfig() {
             color="green"
             tag="Recommended"
           />
+
+          <div className="flex items-center gap-2 mb-4 mt-6">
+            <Settings2 className="w-4 h-4 text-zinc-500" />
+            <h2 className="text-base text-zinc-700">Activity Tracking</h2>
+          </div>
+
           <RuleCard
-            icon={Eye}
-            title="IP Address Tracking"
-            description="Logs the IP address used during the assessment. Helps identify duplicate submissions or suspicious geographic patterns."
-            ruleKey="ipTracking"
-            color="zinc"
+            icon={Clock}
+            title="Track Time Per Question"
+            description="Records how long the candidate spends on each question. Surfaces unusually fast answers in the behavioral report."
+            ruleKey="trackTimePerQuestion"
+            color="blue"
+          />
+          <RuleCard
+            icon={Settings2}
+            title="Track Answer Changes"
+            description="Counts how often the candidate revises an answer. Frequent revisions can indicate uncertainty or external assistance."
+            ruleKey="trackAnswerChanges"
+            color="amber"
           />
         </div>
       </div>

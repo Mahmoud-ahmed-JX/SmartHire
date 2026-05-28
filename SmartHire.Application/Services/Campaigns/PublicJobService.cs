@@ -30,7 +30,8 @@ namespace SmartHire.Application.Services.Campaigns
             var query = _uow.Campaigns.Query()
             .Where(c => c.Status == CampaignStatus.Published &&
             c.ApplicationDeadline > DateTime.UtcNow)
-            .Include(c => c.Company).AsQueryable();
+            .Include(c => c.Company)
+            .Include(c => c.Applications).AsQueryable();
             if (!string.IsNullOrWhiteSpace(q.Search))
                 query = query.Where(c => c.Title.Contains(q.Search) ||
                 c.Description.Contains(q.Search));
@@ -52,6 +53,8 @@ namespace SmartHire.Application.Services.Campaigns
             var c = await _uow.Campaigns.Query()
             .Where(x => x.Id == id && x.Status == CampaignStatus.Published)
             .Include(x => x.Company).Include(x => x.Skills)
+            .Include(x => x.LinkedAssessments).ThenInclude(la => la.Assessment)
+            .Include(x => x.Applications)
             .FirstOrDefaultAsync()
             ?? throw new NotFoundException("Campaign", id);
             return _mapper.Map<CampaignDetailDto>(c);
@@ -70,6 +73,7 @@ namespace SmartHire.Application.Services.Campaigns
             .Where(c => c.Status == CampaignStatus.Published &&
             c.ApplicationDeadline > DateTime.UtcNow)
             .Include(c => c.Company).Include(c => c.Skills)
+            .Include(c => c.Applications)
             .ToListAsync();
             return campaigns
             .Select(c => new

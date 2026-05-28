@@ -136,5 +136,88 @@ namespace SmartHire.Application.Services.Applications
             .ToListAsync();
             return PagedResult<JobApplicationDto>.Create(items, total, page, size);
         }
+
+        public async Task<List<ApplicationTimelineEventDto>> GetTimelineAsync(Guid applicationId)
+        {
+            // Ownership: the candidate may only see their own timelines; HR users
+            // belonging to the campaign's company may also see them.
+            var app = await _uow.Applications.Query()
+                .Include(a => a.Campaign)
+                .FirstOrDefaultAsync(a => a.Id == applicationId)
+                ?? throw new NotFoundException("Application", applicationId);
+
+            if (_cu.CandidateProfileId.HasValue &&
+                app.CandidateProfileId != _cu.CandidateProfileId.Value &&
+                (!_cu.CompanyId.HasValue || app.Campaign.CompanyId != _cu.CompanyId.Value))
+            {
+                throw new ForbiddenException("You cannot view this application's timeline.");
+            }
+
+            var history = await _uow.StatusHistory.Query()
+                .Where(h => h.JobApplicationId == applicationId)
+                .OrderBy(h => h.ChangedAt)
+                .ToListAsync();
+
+            var events = new List<ApplicationTimelineEventDto>
+            {
+                new(
+                    "Application Submitted",
+                    "Your application was received.",
+                    app.SubmittedAt,
+                    "info")
+            };
+
+            foreach (var h in history)
+            {
+                var (title, desc, type) = MapStatusEvent(h.FromStatus, h.ToStatus, h.Reason);
+                events.Add(new ApplicationTimelineEventDto(title, desc, h.ChangedAt, type));
+            }
+
+            return events;
+        }
+
+        private static (string Title, string Description, string Type) MapStatusEvent(
+            ApplicationStatus from, ApplicationStatus to, string? reason)
+        {
+            return to switch
+            {
+                ApplicationStatus.Submitted => (
+                    "Under Review",
+                    "HR is reviewing your application.",
+                    "info"),
+                ApplicationStatus.AssessmentPending => (
+                    "Assessment Scheduled",
+                    reason ?? "Your assessment is available — complete it to continue.",
+                    "info"),
+                ApplicationStatus.AssessmentCompleted => (
+                    "Assessment Completed",
+                    reason ?? "Your assessment has been submitted.",
+                    "success"),
+                ApplicationStatus.Qualified => (
+                    "Application Qualified",
+                    reason ?? "Congratulations — you passed the assessment threshold.",
+                    "success"),
+                ApplicationStatus.Shortlisted => (
+                    "Shortlisted",
+                    reason ?? "You have been shortlisted.",
+                    "success"),
+                ApplicationStatus.Hired => (
+                    "Hired",
+                    reason ?? "Congratulations — you have been hired.",
+                    "success"),
+                ApplicationStatus.Rejected => (
+                    "Application Not Selected",
+                    reason ?? "Thank you for your interest.",
+                    "error"),
+                ApplicationStatus.Withdrawn => (
+                    "Application Withdrawn",
+                    reason ?? "You withdrew this application.",
+                    "warning"),
+                _ => (
+                    to.ToString(),
+                    reason ?? $"Status changed to {to}.",
+                    "info"),
+            };
+        }
     }
 }

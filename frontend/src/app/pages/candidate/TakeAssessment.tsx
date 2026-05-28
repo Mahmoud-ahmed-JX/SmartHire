@@ -8,8 +8,10 @@ import type { AssessmentAttempt, AttemptQuestion } from "../../../types";
 
 interface BehaviorEventPayload {
   eventType: string;
+  questionId: string | null;
+  metadataJson: string | null;
   occurredAt: string;
-  metadata?: Record<string, unknown>;
+  severity: "Low" | "Medium" | "High";
 }
 
 export default function TakeAssessment() {
@@ -60,12 +62,18 @@ export default function TakeAssessment() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsRemaining]);
 
-  const logBehavior = async (eventType: string, metadata?: Record<string, unknown>) => {
+  const logBehavior = async (
+    eventType: string,
+    metadata?: Record<string, unknown>,
+    severity: "Low" | "Medium" | "High" = "Low"
+  ) => {
     if (!attempt) return;
     const payload: BehaviorEventPayload = {
       eventType,
+      questionId: null,
+      metadataJson: metadata ? JSON.stringify(metadata) : null,
       occurredAt: new Date().toISOString(),
-      metadata,
+      severity,
     };
     try {
       await api.post(ENDPOINTS.CANDIDATE.BEHAVIOR_EVENT(attempt.attemptId), payload);

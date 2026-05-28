@@ -33,9 +33,19 @@ public class AntiCheatController : ControllerBase
         => Ok(ApiResponse<AntiCheatConfigDto>.Ok(
             await _svc.UpsertAsync(_cu.CompanyId!.Value, dto)));
 
-    // GET api/hr/campaigns/{campaignId}/behavioral-flags
+    // GET api/hr/campaigns/{campaignId}/behavioral-flags  (aggregated per attempt)
     [HttpGet("campaigns/{campaignId:guid}/behavioral-flags")]
-    public async Task<ActionResult<ApiResponse<PagedResult<BehavioralFlagDto>>>> Flags(
+    public async Task<ActionResult<ApiResponse<PagedResult<BehavioralFlagSummaryDto>>>> Flags(
+        Guid campaignId,
+        [FromQuery] int page = 1,
+        [FromQuery] int size = 20)
+        => Ok(ApiResponse<PagedResult<BehavioralFlagSummaryDto>>.Ok(
+            await _svc.GetFlagSummariesAsync(
+                campaignId, _cu.CompanyId!.Value, page, size)));
+
+    // GET api/hr/campaigns/{campaignId}/behavioral-flags/raw  (per-flag legacy)
+    [HttpGet("campaigns/{campaignId:guid}/behavioral-flags/raw")]
+    public async Task<ActionResult<ApiResponse<PagedResult<BehavioralFlagDto>>>> RawFlags(
         Guid campaignId,
         [FromQuery] int page = 1,
         [FromQuery] int size = 20)
@@ -56,6 +66,26 @@ public class AntiCheatController : ControllerBase
     {
         await _svc.ResolveFlagAsync(
             flagId, _cu.HRProfileId!.Value, _cu.CompanyId!.Value);
+        return Ok(ApiResponse<bool>.Ok(true));
+    }
+
+    // POST api/hr/behavioral-flags/{id}/resolve
+    // The frontend's BehavioralFlags page passes a candidate-summary id (=
+    // attempt id) to resolve every flag on that attempt at once. Falls back
+    // to per-flag resolution if the id is actually a flag id.
+    [HttpPost("behavioral-flags/{id:guid}/resolve")]
+    public async Task<ActionResult<ApiResponse<bool>>> ResolvePost(Guid id)
+    {
+        try
+        {
+            await _svc.ResolveFlagAsync(
+                id, _cu.HRProfileId!.Value, _cu.CompanyId!.Value);
+        }
+        catch (SmartHire.Application.Common.Exceptions.NotFoundException)
+        {
+            await _svc.ResolveAttemptFlagsAsync(
+                id, _cu.HRProfileId!.Value, _cu.CompanyId!.Value);
+        }
         return Ok(ApiResponse<bool>.Ok(true));
     }
 }

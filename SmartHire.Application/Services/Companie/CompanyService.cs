@@ -31,7 +31,8 @@ namespace SmartHire.Application.Services.Companie
             return new CompanyProfileDto(
             c.Id, c.Name, c.Industry, c.CompanySize,
             c.Website, c.Description,
-            c.Logo != null ? _files.GetPublicUrl(c.Logo.FilePath) : null);
+            c.Logo != null ? _files.GetPublicUrl(c.Logo.FilePath) : null,
+            c.ContactEmail, c.Address);
         }
         public async Task<CompanyProfileDto> UpdateProfileAsync(
         Guid companyId, UpdateCompanyProfileDto dto)
@@ -44,6 +45,8 @@ namespace SmartHire.Application.Services.Companie
             c.CompanySize = dto.CompanySize;
             c.Website = dto.Website;
             c.Description = dto.Description;
+            c.ContactEmail = dto.ContactEmail;
+            c.Address = dto.Address;
             await _uow.SaveChangesAsync();
             return await GetProfileAsync(companyId);
         }
@@ -115,6 +118,35 @@ file, FileOwnerType.CompanyLogo, userId);
                 PendingReview: pending,
                 OverallPassRate: submitted == 0 ? 0
                                    : Math.Round(100m * passed / submitted, 2));
+        }
+
+        public async Task<List<SmartHire.Application.Dtos.Campaigns.RecentApplicantDto>>
+            GetRecentApplicantsAsync(Guid companyId, int limit = 5)
+        {
+            if (limit <= 0) limit = 5;
+            if (limit > 50) limit = 50;
+
+            return await _uow.Applications.Query()
+                .Where(a => a.Campaign.CompanyId == companyId)
+                .OrderByDescending(a => a.SubmittedAt)
+                .Take(limit)
+                .Select(a => new SmartHire.Application.Dtos.Campaigns.RecentApplicantDto(
+                    a.Id,
+                    a.CandidateProfileId,
+                    a.CandidateProfile.FirstName + " " + a.CandidateProfile.LastName,
+                    a.Campaign.Title,
+                    a.CampaignId,
+                    a.RankingResult != null ? (int)Math.Round(a.RankingResult.OverallScore) : 0,
+                    a.Status == ApplicationStatus.Qualified ||
+                    a.Status == ApplicationStatus.Shortlisted ||
+                    a.Status == ApplicationStatus.Hired
+                        ? "qualified"
+                        : a.Status == ApplicationStatus.Rejected ||
+                          a.Status == ApplicationStatus.Withdrawn
+                            ? "rejected"
+                            : "review",
+                    a.SubmittedAt))
+                .ToListAsync();
         }
     }
 }

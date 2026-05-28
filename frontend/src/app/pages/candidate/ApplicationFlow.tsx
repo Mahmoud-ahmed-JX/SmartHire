@@ -69,7 +69,7 @@ export default function ApplicationFlow() {
     try {
       const res = await api.post<ApplyResponse | CandidateApplication>(ENDPOINTS.JOBS.APPLY(campaignId), {
         cvDocumentId: selectedDocId,
-        coverLetter: coverLetter || undefined,
+        coverLetterText: coverLetter || undefined,
       });
       setResult(res as ApplyResponse);
       setStep(4);

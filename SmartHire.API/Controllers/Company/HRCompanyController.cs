@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SmartHire.Application.Abstractions;
 using SmartHire.Application.Abstractions.IServices;
 using SmartHire.Application.Common;
+using SmartHire.Application.Dtos.Campaigns;
 using SmartHire.Application.Dtos.Companies;
 
 namespace SmartHire.API.Controllers.Company
@@ -40,5 +41,12 @@ namespace SmartHire.API.Controllers.Company
         public async Task<ActionResult<ApiResponse<DashboardDto>>> Dashboard()
         => Ok(ApiResponse<DashboardDto>.Ok(
         await _company.GetDashboardAsync(_cu.CompanyId!.Value)));
+
+        // GET /api/hr/recent-applicants?limit=5
+        [HttpGet("recent-applicants")]
+        public async Task<ActionResult<ApiResponse<List<RecentApplicantDto>>>> RecentApplicants(
+            [FromQuery] int limit = 5)
+        => Ok(ApiResponse<List<RecentApplicantDto>>.Ok(
+            await _company.GetRecentApplicantsAsync(_cu.CompanyId!.Value, limit)));
     }
 }

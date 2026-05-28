@@ -29,6 +29,8 @@ namespace SmartHire.Application.Services.Candidate
             var p = await _uow.Candidates.Query()
             .Where(c => c.Id == candidateId)
             .Include(c => c.User).Include(c => c.Skills)
+            .Include(c => c.Experience)
+            .Include(c => c.Education)
             .FirstOrDefaultAsync()
             ?? throw new NotFoundException("CandidateProfile", candidateId);
             return _mapper.Map<CandidateProfileDto>(p);

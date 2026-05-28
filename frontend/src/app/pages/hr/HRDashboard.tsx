@@ -32,11 +32,13 @@ interface CampaignStat {
 
 interface RecentApplicant {
   id: string;
+  candidateId: string;
   candidateName: string;
   role: string;
+  campaignId: string;
   score: number;
   status: "qualified" | "review" | "rejected" | string;
-  time: string;
+  submittedAt: string;
 }
 
 export default function HRDashboard() {
@@ -55,10 +57,13 @@ export default function HRDashboard() {
       .catch(() => setCampaignStats([]));
   }, []);
 
-  // Recent applications: pull the first campaign's recent applicants if backend gives a flat endpoint.
-  // No dedicated endpoint exists yet; if backend adds /hr/recent-applicants, swap in here.
   useEffect(() => {
-    setRecent([]);
+    api.get<RecentApplicant[] | { items: RecentApplicant[] }>(ENDPOINTS.HR.RECENT_APPLICANTS + "?limit=5")
+      .then((d) => {
+        const arr = Array.isArray(d) ? d : (d as { items?: RecentApplicant[] })?.items ?? [];
+        setRecent(arr);
+      })
+      .catch(() => setRecent([]));
   }, []);
 
   const applicationTrend = campaignStats.slice(0, 6).map((c, i) => ({
@@ -231,7 +236,11 @@ export default function HRDashboard() {
           {recent.length > 0 ? (
             <div className="space-y-3">
               {recent.map((app) => (
-                <div key={app.id} className="flex items-center justify-between py-3 border-b border-zinc-100 last:border-0">
+                <Link
+                  key={app.id}
+                  to={`/hr/campaigns/${app.campaignId}/applicants/${app.id}`}
+                  className="flex items-center justify-between py-3 border-b border-zinc-100 last:border-0 hover:bg-zinc-50 -mx-2 px-2 rounded"
+                >
                   <div className="flex-1">
                     <div className="text-sm text-zinc-900">{app.candidateName}</div>
                     <div className="text-xs text-zinc-500">{app.role}</div>
@@ -250,12 +259,12 @@ export default function HRDashboard() {
                       {app.status}
                     </span>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           ) : (
             <div className="h-[180px] flex items-center justify-center text-sm text-zinc-500 text-center px-4">
-              No recent-applications endpoint yet. See GAPS.md.
+              No recent applications yet.
             </div>
           )}
         </div>

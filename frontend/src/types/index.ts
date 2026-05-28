@@ -239,6 +239,8 @@ export interface Company {
   website?: string;
   description?: string;
   logoUrl?: string;
+  contactEmail?: string;
+  address?: string;
 }
 
 // ─── Campaigns ────────────────────────────────────────────────

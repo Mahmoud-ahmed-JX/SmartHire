@@ -16,6 +16,7 @@ interface HROverview {
   overallPassRate: number;
   overallCompletionRate: number;
   averageOverallScore: number;
+  averageTimeToHireDays?: number | null;
 }
 
 interface CampaignStat {
@@ -143,7 +144,14 @@ export default function HRAnalytics() {
         <KpiCard icon={TrendingUp} bg="bg-green-100" color="text-green-600" val={overview ? `${overview.overallCompletionRate.toFixed(1)}%` : "—"} label="Completion Rate" />
         <KpiCard icon={Target} bg="bg-indigo-100" color="text-indigo-600" val={overview ? `${overview.overallPassRate.toFixed(1)}%` : "—"} label="Pass Rate" />
         <KpiCard icon={Award} bg="bg-purple-100" color="text-purple-600" val={overview ? `${overview.averageOverallScore.toFixed(1)}%` : "—"} label="Avg Score" />
-        <KpiCard icon={Clock} bg="bg-amber-100" color="text-amber-600" val="—" label="Time to Hire" sub="(see GAPS.md)" />
+        <KpiCard
+          icon={Clock}
+          bg="bg-amber-100"
+          color="text-amber-600"
+          val={overview?.averageTimeToHireDays != null ? `${overview.averageTimeToHireDays.toFixed(1)} days` : "—"}
+          label="Time to Hire"
+          sub={overview?.averageTimeToHireDays == null ? "No hires yet" : "Avg per hire"}
+        />
         <KpiCard icon={BarChart3} bg="bg-red-100" color="text-red-600" val={behavioral?.totalFlaggedCandidates?.toString() ?? "—"} label="Flagged Candidates" />
       </div>
 

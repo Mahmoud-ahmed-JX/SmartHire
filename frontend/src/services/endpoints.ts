@@ -26,6 +26,7 @@ export const ENDPOINTS = {
     SET_DEFAULT_DOCUMENT: (id: string) => `/candidate/documents/${id}/set-default`,
     APPLICATIONS:                 "/candidate/applications",
     APPLICATION:        (id: string) => `/candidate/applications/${id}`,
+    APPLICATION_TIMELINE: (id: string) => `/candidate/applications/${id}/timeline`,
     WITHDRAW:           (id: string) => `/candidate/applications/${id}/withdraw`,
     AVAILABLE_ASSESSMENTS:        "/candidate/assessments/available",
     START_ASSESSMENT:   (id: string) => `/candidate/assessments/${id}/start`,
@@ -54,9 +55,10 @@ export const ENDPOINTS = {
   },
 
   HR: {
-    DASHBOARD:   "/hr/dashboard",
-    COMPANY:     "/hr/company",
-    UPLOAD_LOGO: "/hr/company/logo",
+    DASHBOARD:         "/hr/dashboard",
+    RECENT_APPLICANTS: "/hr/recent-applicants",
+    COMPANY:           "/hr/company",
+    UPLOAD_LOGO:       "/hr/company/logo",
 
     CAMPAIGNS:            "/hr/campaigns",
     CAMPAIGN:    (id: string) => `/hr/campaigns/${id}`,

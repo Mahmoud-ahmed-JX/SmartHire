@@ -66,6 +66,22 @@ public class HRAnalyticsService : IHRAnalyticsService
                     campaignIds.Contains(r.Attempt.CampaignId!.Value))
                 .AverageAsync(r => (decimal?)r.OverallScore) ?? 0m;
 
+        // Average days-to-hire: time between application submission and the
+        // moment the candidate moved to the Hired status (via status history)
+        var hiredPairs = await _uow.StatusHistory.Query()
+            .Where(h =>
+                h.ToStatus == ApplicationStatus.Hired &&
+                campaignIds.Contains(h.JobApplication.CampaignId))
+            .Select(h => new
+            {
+                Submitted = h.JobApplication.SubmittedAt,
+                Hired = h.ChangedAt
+            })
+            .ToListAsync();
+        double? avgDaysToHire = hiredPairs.Count == 0
+            ? null
+            : Math.Round(hiredPairs.Average(p => (p.Hired - p.Submitted).TotalDays), 2);
+
         return new HROverviewDto(
             TotalCampaigns: campaignIds.Count,
             ActiveCampaigns: activeCampaigns,
@@ -74,7 +90,8 @@ public class HRAnalyticsService : IHRAnalyticsService
                                    Math.Round(100m * passed / submitted, 2),
             OverallCompletionRate: attempts.Count == 0 ? 0 :
                                    Math.Round(100m * submitted / attempts.Count, 2),
-            AverageOverallScore: Math.Round(avgScore, 2));
+            AverageOverallScore: Math.Round(avgScore, 2),
+            AverageTimeToHireDays: avgDaysToHire);
     }
 
     // ── Per-campaign analytics ────────────────────────────────────────────────

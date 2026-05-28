@@ -7,9 +7,20 @@ using System.Threading.Tasks;
 
 namespace SmartHire.Application.Dtos.Campaigns
 {
+    // Frontend (ApplicantsPipeline.tsx) reads: id, candidateId, candidateName,
+    // email, appliedAt, status, overallScore, technicalScore, softSkillsScore,
+    // experienceYears, finalRank.
     public record ApplicantDto(
-Guid ApplicationId, Guid CandidateProfileId, string FullName, string Email,
-ApplicationStatus Status, DateTime SubmittedAt,
-decimal? OverallScore, int? FinalRank
-);
+        Guid Id,
+        Guid CandidateId,
+        string CandidateName,
+        string Email,
+        ApplicationStatus Status,
+        DateTime AppliedAt,
+        decimal? OverallScore,
+        decimal? TechnicalScore,
+        decimal? SoftSkillsScore,
+        int? ExperienceYears,
+        int? FinalRank
+    );
 }

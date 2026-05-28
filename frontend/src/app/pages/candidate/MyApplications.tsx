@@ -1,9 +1,17 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Briefcase, Clock, CheckCircle2, XCircle, Calendar, FileText, TrendingUp, AlertCircle } from "lucide-react";
+import { Briefcase, Clock, CheckCircle2, XCircle, Calendar, FileText, TrendingUp, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApiData } from "../../../hooks/useApiData";
+import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
 import type { CandidateApplication, ApplicationStatus } from "../../../types";
+
+interface TimelineEvent {
+  title: string;
+  description: string;
+  timestamp: string;
+  type: "info" | "success" | "warning" | "error";
+}
 
 type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
 
@@ -26,11 +34,26 @@ const STATUS_CONFIG: Record<ApplicationStatus, {
 
 export default function MyApplications() {
   const { data, loading, error } = useApiData<PagedOrArray<CandidateApplication>>(ENDPOINTS.CANDIDATE.APPLICATIONS);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [timelines, setTimelines] = useState<Record<string, TimelineEvent[]>>({});
 
   const applications: CandidateApplication[] = useMemo(() => {
     if (!data) return [];
     return Array.isArray(data) ? data : data.items ?? [];
   }, [data]);
+
+  const toggleTimeline = async (appId: string) => {
+    const next = !expanded[appId];
+    setExpanded((prev) => ({ ...prev, [appId]: next }));
+    if (next && !timelines[appId]) {
+      try {
+        const events = await api.get<TimelineEvent[]>(ENDPOINTS.CANDIDATE.APPLICATION_TIMELINE(appId));
+        setTimelines((prev) => ({ ...prev, [appId]: events }));
+      } catch {
+        setTimelines((prev) => ({ ...prev, [appId]: [] }));
+      }
+    }
+  };
 
   const stats = useMemo(() => {
     const s = { total: applications.length, underReview: 0, accepted: 0, pendingAssessment: 0 };
@@ -141,19 +164,60 @@ export default function MyApplications() {
                       </Link>
                     </div>
                   )}
+
+                  <button
+                    onClick={() => toggleTimeline(app.id)}
+                    className="mt-4 flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700"
+                  >
+                    {expanded[app.id] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    {expanded[app.id] ? "Hide timeline" : "View timeline"}
+                  </button>
                 </div>
+
+                {expanded[app.id] && (
+                  <div className="p-4 sm:p-6 bg-zinc-50 border-t border-zinc-200">
+                    <h4 className="text-sm font-medium text-zinc-900 mb-4">Application Timeline</h4>
+                    {timelines[app.id] === undefined ? (
+                      <div className="text-sm text-zinc-500">Loading timeline…</div>
+                    ) : timelines[app.id].length === 0 ? (
+                      <div className="text-sm text-zinc-500">No events recorded yet.</div>
+                    ) : (
+                      <div className="space-y-4">
+                        {timelines[app.id].map((event, idx) => (
+                          <div key={idx} className="flex gap-4">
+                            <div className="flex flex-col items-center">
+                              <div className={`w-2 h-2 rounded-full ${
+                                event.type === "success" ? "bg-green-600" :
+                                event.type === "error" ? "bg-red-600" :
+                                event.type === "warning" ? "bg-amber-600" :
+                                "bg-blue-600"
+                              }`} />
+                              {idx < timelines[app.id].length - 1 && (
+                                <div className="w-0.5 h-full bg-zinc-200 mt-1 min-h-[40px]" />
+                              )}
+                            </div>
+                            <div className="flex-1 pb-4">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <h5 className="text-sm text-zinc-900 font-medium">{event.title}</h5>
+                                  <p className="text-xs text-zinc-600 mt-1">{event.description}</p>
+                                </div>
+                                <span className="text-xs text-zinc-500 whitespace-nowrap">
+                                  {new Date(event.timestamp).toLocaleString()}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
-
-      <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-3">
-        <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-amber-900">
-          Per-application timelines are not yet exposed by the backend. See GAPS.md for the proposed endpoint.
-        </p>
-      </div>
     </div>
   );
 }

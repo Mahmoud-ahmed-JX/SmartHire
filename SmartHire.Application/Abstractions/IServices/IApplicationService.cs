@@ -13,5 +13,6 @@ namespace SmartHire.Application.Abstractions.IServices
         Task<JobApplicationDto> ApplyAsync(Guid campaignId, ApplyToCampaignDto dto);
         Task<bool> WithdrawAsync(Guid applicationId);
         Task<PagedResult<JobApplicationDto>> GetMyApplicationsAsync(int page, int size);
+        Task<List<ApplicationTimelineEventDto>> GetTimelineAsync(Guid applicationId);
     }
 }

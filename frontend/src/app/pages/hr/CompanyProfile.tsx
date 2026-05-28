@@ -20,7 +20,7 @@ interface CompanyForm {
 }
 
 export default function CompanyProfile() {
-  const { data, loading, error, refetch } = useApiData<Company & { email?: string; address?: string }>(ENDPOINTS.HR.COMPANY);
+  const { data, loading, error, refetch } = useApiData<Company & { contactEmail?: string; address?: string }>(ENDPOINTS.HR.COMPANY);
   const { showToast } = useToast();
   const [form, setForm] = useState<CompanyForm>({
     name: "",
@@ -41,7 +41,7 @@ export default function CompanyProfile() {
         companySize: data.companySize ?? SIZES[0],
         description: data.description ?? "",
         website: data.website ?? "",
-        email: data.email ?? "",
+        email: data.contactEmail ?? "",
         address: data.address ?? "",
       });
     }
@@ -56,6 +56,8 @@ export default function CompanyProfile() {
         companySize: form.companySize,
         description: form.description,
         website: form.website || undefined,
+        contactEmail: form.email || undefined,
+        address: form.address || undefined,
       });
       showToast("Company profile updated", "success");
       refetch();
@@ -151,9 +153,6 @@ export default function CompanyProfile() {
 
           <div className="bg-white p-6 rounded-xl border border-zinc-200">
             <h2 className="text-lg text-zinc-900 mb-6">Contact Information</h2>
-            <p className="text-xs text-zinc-500 mb-4">
-              Note: contact email/address aren't yet persisted on the company DTO (see GAPS.md). Filled values reset on refresh.
-            </p>
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

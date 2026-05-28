@@ -53,6 +53,21 @@ export default function RankedShortlist() {
     }
   };
 
+  const exportCsv = () => {
+    const header = ["Rank", "Name", "Email", "Overall", "Technical", "SoftSkills", "Experience"];
+    const rows = shortlist.map((c) => [
+      c.rank, c.candidateName, c.email, Math.round(c.overallScore),
+      Math.round(c.technicalScore ?? 0), Math.round(c.softSkillsScore ?? 0), c.experienceYears ?? "",
+    ]);
+    const csv = [header, ...rows].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `shortlist-${id}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <div className="mb-8">
@@ -72,14 +87,17 @@ export default function RankedShortlist() {
             <button onClick={handleGenerate} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
               Regenerate
             </button>
-            <button className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
+            <button onClick={exportCsv} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
               <Download className="w-4 h-4" />
               Export
             </button>
-            <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm">
+            <a
+              href={`mailto:?bcc=${encodeURIComponent(shortlist.map((c) => c.email).filter(Boolean).join(","))}&subject=${encodeURIComponent("Interview Invitation")}`}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+            >
               <Mail className="w-4 h-4" />
               Send Invites
-            </button>
+            </a>
           </div>
         </div>
       </div>

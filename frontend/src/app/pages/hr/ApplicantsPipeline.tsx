@@ -72,6 +72,21 @@ export default function ApplicantsPipeline() {
     });
   }, [applicants, statusFilter, search]);
 
+  const exportCsv = () => {
+    const header = ["Name", "Email", "Status", "Applied", "Overall", "Technical", "SoftSkills", "ExperienceYears"];
+    const rows = filtered.map((a) => [
+      a.candidateName, a.email, a.status, a.appliedAt?.slice(0, 10) ?? "",
+      Math.round(a.overallScore ?? 0), Math.round(a.technicalScore ?? 0), Math.round(a.softSkillsScore ?? 0), a.experienceYears ?? "",
+    ]);
+    const csv = [header, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `applicants-${campaignId}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <div className="mb-8">
@@ -87,14 +102,17 @@ export default function ApplicantsPipeline() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <button className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors">
+            <button onClick={exportCsv} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors">
               <Download className="w-4 h-4" />
               Export
             </button>
-            <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+            <a
+              href={`mailto:?bcc=${encodeURIComponent(filtered.map((a) => a.email).join(","))}&subject=${encodeURIComponent("Regarding your application — " + (campaign?.title ?? ""))}`}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
               <Mail className="w-4 h-4" />
               Send Email
-            </button>
+            </a>
           </div>
         </div>
       </div>

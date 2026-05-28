@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Search, MoreVertical, Copy, Edit2, Eye, FileText, Briefcase, CheckCircle2, TrendingUp, Layout } from "lucide-react";
+import { Plus, Search, MoreVertical, Copy, Edit2, Eye, FileText, Briefcase, CheckCircle2, TrendingUp, Layout, Archive, Trash2 } from "lucide-react";
 import { useApiData } from "../../../hooks/useApiData";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
@@ -15,6 +15,7 @@ export default function AssessmentsListImproved() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "Published" | "Draft">("all");
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   const assessments: Assessment[] = useMemo(() => {
     if (!data) return [];
@@ -44,6 +45,29 @@ export default function AssessmentsListImproved() {
       refetch();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Duplicate failed", "error");
+    }
+  };
+
+  const handleArchive = async (id: string) => {
+    setOpenMenu(null);
+    try {
+      await api.post(ENDPOINTS.HR.ARCHIVE_ASSESSMENT(id));
+      showToast("Assessment archived", "success");
+      refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Archive failed", "error");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setOpenMenu(null);
+    if (!window.confirm("Delete this assessment?")) return;
+    try {
+      await api.delete(ENDPOINTS.HR.ASSESSMENT(id));
+      showToast("Assessment deleted", "success");
+      refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Delete failed", "error");
     }
   };
 
@@ -201,9 +225,24 @@ export default function AssessmentsListImproved() {
                       <button onClick={() => handleDuplicate(assessment.id)} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Duplicate">
                         <Copy className="w-4 h-4 text-zinc-600" />
                       </button>
-                      <button className="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
-                        <MoreVertical className="w-4 h-4 text-zinc-400" />
-                      </button>
+                      <div className="relative">
+                        <button onClick={() => setOpenMenu(openMenu === assessment.id ? null : assessment.id)} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
+                          <MoreVertical className="w-4 h-4 text-zinc-400" />
+                        </button>
+                        {openMenu === assessment.id && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setOpenMenu(null)} />
+                            <div className="absolute right-0 mt-1 w-40 bg-white border border-zinc-200 rounded-lg shadow-lg z-20 py-1">
+                              <button onClick={() => handleArchive(assessment.id)} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">
+                                <Archive className="w-4 h-4" /> Archive
+                              </button>
+                              <button onClick={() => handleDelete(assessment.id)} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50">
+                                <Trash2 className="w-4 h-4" /> Delete
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -242,12 +281,12 @@ export default function AssessmentsListImproved() {
                 <p className="text-xs text-zinc-600">Start with a pre-built structure</p>
               </Link>
 
-              <button className="p-6 border-2 border-zinc-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all group text-left">
+              <button onClick={() => setShowCreateModal(false)} className="p-6 border-2 border-zinc-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all group text-left">
                 <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-green-600 transition-colors">
                   <Copy className="w-6 h-6 text-green-600 group-hover:text-white" />
                 </div>
                 <h3 className="text-sm text-zinc-900 mb-2">Duplicate Existing</h3>
-                <p className="text-xs text-zinc-600">Copy and modify an assessment</p>
+                <p className="text-xs text-zinc-600">Close this dialog, then use the copy icon on any assessment below.</p>
               </button>
             </div>
 

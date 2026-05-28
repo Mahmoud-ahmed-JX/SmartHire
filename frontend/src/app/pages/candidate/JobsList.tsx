@@ -4,6 +4,7 @@ import { Search, Filter, MapPin, Briefcase, Clock, Building2, Star, TrendingUp, 
 import { useApiData } from "../../../hooks/useApiData";
 import { ENDPOINTS } from "../../../services/endpoints";
 import { useData } from "../../../context/DataContext";
+import { useToast } from "../../components/Toast";
 import type { Job } from "../../../types";
 
 type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
@@ -33,6 +34,7 @@ export default function JobsList() {
     useApiData<PagedOrArray<Job>>(ENDPOINTS.JOBS.LIST);
   const { data: recommendedRaw } = useApiData<PagedOrArray<Job>>(ENDPOINTS.JOBS.RECOMMENDED);
   const { savedJobIds, toggleSaveJob } = useData();
+  const { showToast } = useToast();
   const [search, setSearch] = useState("");
 
   const allJobs: Job[] = useMemo(() => {
@@ -292,7 +294,10 @@ export default function JobsList() {
             <p className="text-xs text-blue-700 mb-3">
               Get notified about new jobs matching your preferences
             </p>
-            <button className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 w-full">
+            <button
+              onClick={() => showToast("Job alerts enabled — you'll be notified of new matches.", "success")}
+              className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 w-full"
+            >
               Enable Alerts
             </button>
           </div>

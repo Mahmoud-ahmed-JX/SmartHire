@@ -82,8 +82,8 @@ export const authApi = {
     return api.post<void>(ENDPOINTS.AUTH.RESET_PASSWORD, req);
   },
 
-  async googleLogin(idToken: string): Promise<LoginResponse> {
-    const dto = await api.post<AuthResponseDto>(ENDPOINTS.AUTH.GOOGLE, { idToken });
+  async googleLogin(idToken: string, role?: string): Promise<LoginResponse> {
+    const dto = await api.post<AuthResponseDto>(ENDPOINTS.AUTH.GOOGLE, { idToken, role });
     return mapAuthResponse(dto);
   },
 };

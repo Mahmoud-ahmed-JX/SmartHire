@@ -138,9 +138,9 @@ export default function CampaignDetails() {
                   {campaign.linkedAssessmentName ?? "View assessment"}
                 </Link>
               </div>
-              <button className="px-4 py-2 text-sm border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors whitespace-nowrap">
+              <Link to={`/hr/assessments?campaignId=${id}`} className="px-4 py-2 text-sm border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors whitespace-nowrap">
                 Change Assessment
-              </button>
+              </Link>
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-2">

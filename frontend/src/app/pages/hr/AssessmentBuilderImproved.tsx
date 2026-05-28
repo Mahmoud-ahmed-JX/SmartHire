@@ -133,6 +133,9 @@ export default function AssessmentBuilderImproved() {
         questions: ENDPOINTS.ADMIN.PRACTICE_QUESTIONS,
         publish: ENDPOINTS.ADMIN.PUBLISH_PRACTICE,
         backTo: "/admin/practice-assessments",
+        pdfUpload: ENDPOINTS.ADMIN.PDF_UPLOAD,
+        pdfStatus: ENDPOINTS.ADMIN.PDF_STATUS,
+        pdfQuestions: ENDPOINTS.ADMIN.PDF_QUESTIONS,
       }
     : {
         list: ENDPOINTS.HR.ASSESSMENTS,
@@ -142,6 +145,9 @@ export default function AssessmentBuilderImproved() {
         questions: ENDPOINTS.HR.QUESTIONS,
         publish: ENDPOINTS.HR.PUBLISH_ASSESSMENT,
         backTo: "/hr/assessments",
+        pdfUpload: ENDPOINTS.HR.PDF_UPLOAD,
+        pdfStatus: ENDPOINTS.HR.PDF_STATUS,
+        pdfQuestions: ENDPOINTS.HR.PDF_QUESTIONS,
       };
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -290,7 +296,7 @@ export default function AssessmentBuilderImproved() {
     // Poll the extraction job until it completes or fails (max ~60s).
     for (let i = 0; i < 30; i++) {
       const job = await api.get<{ id: string; status: string; draftCount: number; errorMessage?: string }>(
-        ENDPOINTS.HR.PDF_STATUS(jobId)
+        EP.pdfStatus(jobId)
       );
       if (job.status === "Completed") return;
       if (job.status === "Failed") {
@@ -309,9 +315,9 @@ export default function AssessmentBuilderImproved() {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const job = await api.upload<{ id: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      const job = await api.upload<{ id: string }>(EP.pdfUpload, fd);
       await pollPdfJob(job.id);
-      const drafts = await api.get<ExtractedDraft[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
+      const drafts = await api.get<ExtractedDraft[]>(EP.pdfQuestions(job.id));
 
       const mapped: Question[] = drafts.map((d) => {
         let options: QuestionOption[] = [];
@@ -390,9 +396,9 @@ export default function AssessmentBuilderImproved() {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const job = await api.upload<{ id: string }>(ENDPOINTS.HR.PDF_UPLOAD, fd);
+      const job = await api.upload<{ id: string }>(EP.pdfUpload, fd);
       await pollPdfJob(job.id);
-      const drafts = await api.get<ExtractedDraft[]>(ENDPOINTS.HR.PDF_QUESTIONS(job.id));
+      const drafts = await api.get<ExtractedDraft[]>(EP.pdfQuestions(job.id));
 
       // Group the extracted drafts into sections by their category.
       const byCategory = new Map<string, Question[]>();

@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Plus, Search, Filter, MoreVertical, Users, Calendar, TrendingUp } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Plus, Search, Filter, MoreVertical, Users, Calendar, TrendingUp, Eye, Edit2, Trash2 } from "lucide-react";
 import { useApiData } from "../../../hooks/useApiData";
+import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
+import { useToast } from "../../components/Toast";
 
 interface CampaignListItem {
   id: string;
@@ -33,9 +35,24 @@ function statusClass(status: string): string {
 }
 
 export default function CampaignsList() {
-  const { data, loading, error } = useApiData<PagedOrArray<CampaignListItem>>(ENDPOINTS.HR.CAMPAIGNS);
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const { data, loading, error, refetch } = useApiData<PagedOrArray<CampaignListItem>>(ENDPOINTS.HR.CAMPAIGNS);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "Published" | "Draft" | "Closed">("all");
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+
+  const handleDelete = async (id: string) => {
+    setOpenMenu(null);
+    if (!window.confirm("Delete this campaign? Draft campaigns only.")) return;
+    try {
+      await api.delete(ENDPOINTS.HR.CAMPAIGN(id));
+      showToast("Campaign deleted", "success");
+      refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Delete failed", "error");
+    }
+  };
 
   const campaigns: CampaignListItem[] = useMemo(() => {
     if (!data) return [];
@@ -183,9 +200,30 @@ export default function CampaignsList() {
                       </span>
                     </td>
                     <td className="px-4 sm:px-6 py-4">
-                      <button className="p-1 hover:bg-zinc-100 rounded">
-                        <MoreVertical className="w-4 h-4 text-zinc-400" />
-                      </button>
+                      <div className="relative">
+                        <button
+                          onClick={() => setOpenMenu(openMenu === campaign.id ? null : campaign.id)}
+                          className="p-1 hover:bg-zinc-100 rounded"
+                        >
+                          <MoreVertical className="w-4 h-4 text-zinc-400" />
+                        </button>
+                        {openMenu === campaign.id && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setOpenMenu(null)} />
+                            <div className="absolute right-0 mt-1 w-40 bg-white border border-zinc-200 rounded-lg shadow-lg z-20 py-1">
+                              <button onClick={() => { setOpenMenu(null); navigate(`/hr/campaigns/${campaign.id}`); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">
+                                <Eye className="w-4 h-4" /> View
+                              </button>
+                              <button onClick={() => { setOpenMenu(null); navigate(`/hr/campaigns/${campaign.id}/edit`); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">
+                                <Edit2 className="w-4 h-4" /> Edit
+                              </button>
+                              <button onClick={() => handleDelete(campaign.id)} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50">
+                                <Trash2 className="w-4 h-4" /> Delete
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -1,228 +1,138 @@
+import { useMemo } from "react";
 import { Calendar, TrendingUp, Target, Award } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { useApiData } from "../../../hooks/useApiData";
+import { ENDPOINTS } from "../../../services/endpoints";
+import type { ProgressSnapshot } from "../../../types";
 
-const progressData = [
-  { date: "Jan 1", score: 62 },
-  { date: "Jan 15", score: 65 },
-  { date: "Feb 1", score: 68 },
-  { date: "Feb 15", score: 72 },
-  { date: "Mar 1", score: 74 },
-  { date: "Mar 15", score: 78 },
-  { date: "Apr 1", score: 82 },
-  { date: "Apr 15", score: 85 },
-];
-
-const assessmentHistory = [
-  {
-    id: 1,
-    title: "React & Modern JavaScript",
-    date: "2026-04-12",
-    score: 92,
-    type: "practice",
-    duration: 45,
-  },
-  {
-    id: 2,
-    title: "Frontend Development Fundamentals",
-    date: "2026-04-10",
-    score: 88,
-    type: "practice",
-    duration: 30,
-  },
-  {
-    id: 3,
-    title: "Senior Frontend Developer Assessment",
-    date: "2026-04-08",
-    score: 85,
-    type: "job-application",
-    duration: 50,
-    company: "TechCorp Inc.",
-  },
-  {
-    id: 4,
-    title: "Problem Solving & Algorithms",
-    date: "2026-04-05",
-    score: 85,
-    type: "practice",
-    duration: 40,
-  },
-  {
-    id: 5,
-    title: "TypeScript Mastery",
-    date: "2026-03-28",
-    score: 78,
-    type: "practice",
-    duration: 35,
-  },
-  {
-    id: 6,
-    title: "React Engineer Assessment",
-    date: "2026-03-25",
-    score: 82,
-    type: "job-application",
-    duration: 42,
-    company: "StartupXYZ",
-  },
-];
-
-const milestones = [
-  { date: "2026-04-12", title: "Reached 85% readiness score", type: "achievement" },
-  { date: "2026-04-08", title: "Completed 10th practice assessment", type: "achievement" },
-  { date: "2026-03-15", title: "Improved by 10% in one month", type: "progress" },
-  { date: "2026-02-20", title: "First job application submitted", type: "milestone" },
-];
+type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
+function toArray<T>(d: PagedOrArray<T> | undefined): T[] {
+  if (!d) return [];
+  return Array.isArray(d) ? d : d.items ?? [];
+}
 
 export default function ProgressHistory() {
+  const { data, loading, error } = useApiData<PagedOrArray<ProgressSnapshot>>(ENDPOINTS.CANDIDATE.PROGRESS_HISTORY);
+  const { data: practiceRaw } = useApiData<PagedOrArray<ProgressSnapshot>>(ENDPOINTS.CANDIDATE.PRACTICE_HISTORY);
+
+  const snapshots = toArray(data);
+  const practice = toArray(practiceRaw);
+
+  const chartData = useMemo(() => {
+    return snapshots.slice(-20).map((s) => ({
+      date: new Date(s.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      overall: Math.round(s.overallScore),
+      technical: Math.round(s.technicalScore),
+      soft: Math.round(s.softSkillsScore),
+    }));
+  }, [snapshots]);
+
+  const stats = useMemo(() => {
+    if (snapshots.length === 0) return { latest: 0, best: 0, avg: 0, improvement: 0 };
+    const scores = snapshots.map((s) => s.overallScore);
+    const latest = Math.round(scores[scores.length - 1]);
+    const best = Math.round(Math.max(...scores));
+    const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const first = scores[0];
+    const improvement = Math.round(latest - first);
+    return { latest, best, avg, improvement };
+  }, [snapshots]);
+
+  if (loading) return <div className="p-8 text-center text-sm text-zinc-500">Loading progress…</div>;
+  if (error) return <div className="p-8 text-center text-sm text-red-600">{error}</div>;
+
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
       <div className="mb-8">
-        <h1 className="text-2xl text-zinc-900">Progress & History</h1>
+        <h1 className="text-2xl text-zinc-900">Progress &amp; History</h1>
         <p className="text-zinc-600 mt-1">Track your improvement journey over time</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-              <Target className="w-5 h-5 text-blue-600" />
-            </div>
-            <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded">+23%</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="bg-white p-5 rounded-xl border border-zinc-200">
+          <div className="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center mb-3">
+            <TrendingUp className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">85%</div>
-          <div className="text-sm text-zinc-600">Current Score</div>
+          <div className="text-2xl text-zinc-900">{stats.latest}%</div>
+          <div className="text-xs text-zinc-500">Latest Score</div>
         </div>
-
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-green-600" />
-            </div>
+        <div className="bg-white p-5 rounded-xl border border-zinc-200">
+          <div className="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center mb-3">
+            <Award className="w-4 h-4 text-green-600" />
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">12</div>
-          <div className="text-sm text-zinc-600">Assessments Taken</div>
+          <div className="text-2xl text-zinc-900">{stats.best}%</div>
+          <div className="text-xs text-zinc-500">Best Score</div>
         </div>
-
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
-              <Calendar className="w-5 h-5 text-indigo-600" />
-            </div>
+        <div className="bg-white p-5 rounded-xl border border-zinc-200">
+          <div className="w-9 h-9 bg-indigo-100 rounded-lg flex items-center justify-center mb-3">
+            <Target className="w-4 h-4 text-indigo-600" />
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">8.5</div>
-          <div className="text-sm text-zinc-600">Hours Practiced</div>
+          <div className="text-2xl text-zinc-900">{stats.avg}%</div>
+          <div className="text-xs text-zinc-500">Average Score</div>
         </div>
-
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-              <Award className="w-5 h-5 text-purple-600" />
-            </div>
+        <div className="bg-white p-5 rounded-xl border border-zinc-200">
+          <div className="w-9 h-9 bg-amber-100 rounded-lg flex items-center justify-center mb-3">
+            <Calendar className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="text-3xl text-zinc-900 mb-1">4</div>
-          <div className="text-sm text-zinc-600">Milestones Reached</div>
+          <div className="text-2xl text-zinc-900">
+            {stats.improvement >= 0 ? "+" : ""}{stats.improvement}
+          </div>
+          <div className="text-xs text-zinc-500">Improvement</div>
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-xl border border-zinc-200 mb-8">
-        <h2 className="text-lg text-zinc-900 mb-6">Score Progression</h2>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={progressData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
-            <XAxis dataKey="date" stroke="#71717a" />
-            <YAxis stroke="#71717a" domain={[0, 100]} />
-            <Tooltip />
-            <Line
-              type="monotone"
-              dataKey="score"
-              stroke="#3b82f6"
-              strokeWidth={3}
-              dot={{ fill: "#3b82f6", r: 4 }}
-              key="score-line"
-              id="score-line"
-            />
-          </LineChart>
-        </ResponsiveContainer>
+      <div className="bg-white p-6 rounded-xl border border-zinc-200 mb-6">
+        <h2 className="text-lg text-zinc-900 mb-4">Score Progression</h2>
+        {chartData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={320}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
+              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="overall" name="Overall" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="technical" name="Technical" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="soft" name="Soft Skills" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="h-[320px] flex items-center justify-center text-sm text-zinc-500">
+            No progress data yet. Take practice tests to start tracking.
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
-        <div className="col-span-2 bg-white p-6 rounded-xl border border-zinc-200">
-          <h2 className="text-lg text-zinc-900 mb-6">Assessment History</h2>
-          <div className="space-y-3">
-            {assessmentHistory.map((assessment) => (
-              <div key={assessment.id} className="p-4 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-1">
-                      <h3 className="text-sm text-zinc-900">{assessment.title}</h3>
-                      <span
-                        className={`px-2 py-1 text-xs rounded ${
-                          assessment.type === "job-application"
-                            ? "bg-blue-50 text-blue-700"
-                            : "bg-green-50 text-green-700"
-                        }`}
-                      >
-                        {assessment.type === "job-application" ? "Job Application" : "Practice"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-zinc-600">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        <span>{assessment.date}</span>
-                      </div>
-                      <span>•</span>
-                      <span>{assessment.duration} min</span>
-                      {assessment.company && (
-                        <>
-                          <span>•</span>
-                          <span>{assessment.company}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-right ml-4">
-                    <div className="text-2xl text-zinc-900">{assessment.score}%</div>
-                    <div className="text-xs text-zinc-600">Score</div>
-                  </div>
-                </div>
-                <div className="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${
-                      assessment.score >= 90
-                        ? "bg-green-600"
-                        : assessment.score >= 80
-                        ? "bg-blue-600"
-                        : "bg-amber-600"
-                    }`}
-                    style={{ width: `${assessment.score}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+      <div className="bg-white rounded-xl border border-zinc-200">
+        <div className="p-4 sm:p-6 border-b border-zinc-200">
+          <h2 className="text-lg text-zinc-900">Assessment History</h2>
+          <p className="text-sm text-zinc-500 mt-1">Every assessment attempt with score</p>
         </div>
-
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
-          <h2 className="text-lg text-zinc-900 mb-6">Milestones</h2>
-          <div className="space-y-4">
-            {milestones.map((milestone, index) => (
-              <div key={index} className="flex items-start gap-3">
-                <div
-                  className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                    milestone.type === "achievement"
-                      ? "bg-green-600"
-                      : milestone.type === "progress"
-                      ? "bg-blue-600"
-                      : "bg-purple-600"
-                  }`}
-                />
+        {snapshots.length === 0 ? (
+          <div className="p-10 text-center text-sm text-zinc-500">No assessment attempts yet.</div>
+        ) : (
+          <div className="divide-y divide-zinc-100">
+            {[...snapshots].reverse().map((s) => (
+              <div key={s.attemptId} className="p-4 sm:p-6 flex items-center justify-between">
                 <div>
-                  <div className="text-sm text-zinc-900 mb-1">{milestone.title}</div>
-                  <div className="text-xs text-zinc-600">{milestone.date}</div>
+                  <div className="text-sm text-zinc-900">Attempt {s.attemptId.slice(0, 8)}</div>
+                  <div className="text-xs text-zinc-500 mt-1">{new Date(s.recordedAt).toLocaleString()}</div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <div className="text-lg text-zinc-900">{Math.round(s.overallScore)}%</div>
+                    <div className="text-xs text-zinc-500">Tech {Math.round(s.technicalScore)}% • Soft {Math.round(s.softSkillsScore)}%</div>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        )}
+        {practice.length > 0 && (
+          <div className="p-4 text-xs text-zinc-500 border-t border-zinc-100">
+            Plus {practice.length} practice attempt{practice.length === 1 ? "" : "s"}.
+          </div>
+        )}
       </div>
     </div>
   );

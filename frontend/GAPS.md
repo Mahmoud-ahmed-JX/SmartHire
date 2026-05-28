@@ -280,3 +280,115 @@ Backend already exposes section + question CRUD endpoints under
 the existing AssessmentsList page lets you create/edit/duplicate/archive at the
 assessment level, but per-section / per-question editing in the wizard still uses
 mock data.
+
+---
+
+## Pass-3 findings (Candidate pages)
+
+### 28. Job application response shape
+**Used by:** `ApplicationFlow.tsx`
+**Endpoint exists:** `POST /jobs/:id/apply`
+**Needed response:** `{ id, campaignId, assessmentId?, attemptId?, status }` so the
+"Application Submitted!" screen can jump straight into the assessment if the role
+requires one.
+
+### 28a. Cover-letter + CV-document fields on apply
+**Used by:** `ApplicationFlow.tsx`
+**Request body the frontend sends:**
+```ts
+{ cvDocumentId: string; coverLetter?: string }
+```
+Confirm the backend accepts these on `POST /jobs/:id/apply`. If `cvDocumentId` isn't
+recognised, the frontend can fall back to the default candidate document.
+
+### 29. Practice attempt start response
+**Used by:** `PracticeMode.tsx`
+**Endpoint exists:** `POST /candidate/practice/:id/start`
+**Needed response:** `{ attemptId: string, ... }` (matches `AttemptStateDto`). The
+frontend then navigates to `/candidate/assessment/:attemptId`. If the route currently
+takes an **assessmentId** not an attemptId, then `TakeAssessment` needs to know
+which one — see item 30.
+
+### 30. TakeAssessment route param ambiguity
+**Used by:** `TakeAssessment.tsx`
+The prototype's `/candidate/assessment/:id` route is reached from two places:
+- "Start Assessment" buttons (MyApplications, CandidateDashboard) — `:id` is
+  `assessmentId`. Frontend calls `POST /candidate/assessments/:id/start`.
+- "Start Practice" button (PracticeMode) — frontend pre-calls
+  `POST /candidate/practice/:id/start` and navigates to
+  `/candidate/assessment/:attemptId`.
+
+The current implementation always calls `START_ASSESSMENT(id)` on mount. That's
+correct for the application flow but **wrong for practice attempts**. Cleaner
+options:
+- Add a separate route like `/candidate/practice-attempt/:attemptId`, **or**
+- Have the backend's `START_ASSESSMENT` endpoint accept both kinds of IDs and
+  resume an existing attempt if one matches.
+
+### 31. Behavior event payload
+**Used by:** `TakeAssessment.tsx`
+**Endpoint exists:** `POST /candidate/attempts/:id/behavior-events`
+**Frontend sends:**
+```ts
+{ eventType: "TabSwitch" | "FocusLoss" | string;
+  occurredAt: string;
+  metadata?: { count?: number; ... } }
+```
+Confirm backend accepts this shape and a value-set for `eventType`.
+
+### 32. Assessment result includes section breakdown
+**Used by:** `AssessmentResults.tsx`
+**Endpoint exists:** `GET /candidate/attempts/:id/result`
+**Returns:** `AssessmentResultDto` with `sectionResults: { sectionName, score, maxScore, percentage }[]`.
+Frontend renders the per-section breakdown and a radar chart. Confirm the
+`recommendationStatus` and `integrityStatus` strings match what the backend emits
+("Clean" / "Suspicious" / "Critical" for integrity).
+
+### 33. Skill-gap and recommendations response shapes
+**Used by:** `SkillGapAnalysis.tsx`, `Recommendations.tsx`
+**Endpoints exist:** `GET /candidate/skill-gap-analysis`,
+`GET /candidate/recommendations`
+**Required shapes:**
+```ts
+SkillGap:        { id, skillName, currentScore, targetScore,
+                   gapLevel: "Low"|"Medium"|"High", recommendationText }
+Recommendation:  { id, skillName, recommendationText,
+                   gapLevel, currentScore, targetScore, priority,
+                   suggestedAssessmentId?, suggestedAssessmentName?,
+                   suggestedDurationMinutes? }
+```
+Frontend tolerates `PagedOrArray<T>` wrappers.
+
+### 34. Progress snapshots
+**Used by:** `ProgressHistory.tsx`, `ReadinessScore.tsx`, `CandidateDashboard.tsx`
+**Endpoint exists:** `GET /candidate/progress-history`
+**Required shape:**
+```ts
+{ attemptId, overallScore, technicalScore, softSkillsScore, recordedAt }[]
+```
+Frontend uses this for time-series charts and stats.
+
+### 35. Candidate settings DTO
+**Used by:** `CandidateSettings.tsx`
+**Endpoint exists:** `GET/PUT /candidate/settings`
+**Confirm fields exist:** `emailNotificationsEnabled, jobAlertsEnabled,
+assessmentRemindersEnabled, progressUpdatesEnabled, dailyDigestEnabled,
+productUpdatesEnabled, marketingNotificationsEnabled, language, timeZone,
+dateFormat, twoFactorEnabled`. Two-factor toggle is currently UI-only — backend
+needs to actually enforce 2FA at login if the flag is set.
+
+### 36. Change-password endpoint contract
+**Used by:** `CandidateSettings.tsx`
+**Endpoint exists:** `POST /auth/change-password`
+**Request body:** `{ currentPassword, newPassword, confirmPassword }`
+
+### 37. Candidate profile experiences / educations
+**Used by:** `CandidateProfile.tsx` (and `ApplicantProfile.tsx`)
+The prototype shows Work Experience and Education sections. `CandidateProfileDto`
+doesn't currently have those arrays. The frontend hides those sections until
+backend exposes:
+```ts
+experiences: { title: string; company: string; period: string }[]
+educations:  { degree: string; institution: string; period: string }[]
+```
+plus PUT support to update them.

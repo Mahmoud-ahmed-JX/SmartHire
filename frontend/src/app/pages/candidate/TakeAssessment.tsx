@@ -1,408 +1,300 @@
-import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
-import { Clock, ChevronLeft, ChevronRight, Flag, ShieldCheck, AlertTriangle, Eye, CheckCircle2 } from "lucide-react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Clock, ChevronLeft, ChevronRight, Flag, ShieldCheck, AlertTriangle } from "lucide-react";
+import { api } from "../../../services/api";
+import { ENDPOINTS } from "../../../services/endpoints";
+import { useToast } from "../../components/Toast";
+import type { AssessmentAttempt, AttemptQuestion } from "../../../types";
 
-const questions = [
-  {
-    id: 1,
-    section: "Technical",
-    text: "What is the primary purpose of React hooks?",
-    options: [
-      "To manage component lifecycle in functional components",
-      "To style components with CSS",
-      "To handle client-side routing",
-      "To compile JSX into JavaScript",
-    ],
-  },
-  {
-    id: 2,
-    section: "Technical",
-    text: "Which hook would you use to perform side effects in a React component?",
-    options: ["useState", "useEffect", "useContext", "useMemo"],
-  },
-  {
-    id: 3,
-    section: "Technical",
-    text: "What does the virtual DOM do in React?",
-    options: [
-      "Directly manipulates the browser DOM",
-      "Creates a lightweight copy of the DOM for efficient diffing and updates",
-      "Stores component state between renders",
-      "Makes API calls asynchronously",
-    ],
-  },
-  {
-    id: 4,
-    section: "Problem Solving",
-    text: "You have a list of 1 million items. Which approach best handles rendering performance?",
-    options: [
-      "Render all items at once with React.Fragment",
-      "Use virtualized rendering (e.g. react-window) to only render visible items",
-      "Use setTimeout to batch render items",
-      "Paginate on the backend only",
-    ],
-  },
-  {
-    id: 5,
-    section: "Soft Skills",
-    text: "A teammate pushes code that breaks the production build. What is your first action?",
-    options: [
-      "Immediately revert their commit without discussion",
-      "Announce the issue in the team channel and collaborate on a hotfix",
-      "Fix it yourself silently to avoid conflict",
-      "Escalate directly to management",
-    ],
-  },
-];
-
-const TOTAL_SECONDS = 2700; // 45 minutes
+interface BehaviorEventPayload {
+  eventType: string;
+  occurredAt: string;
+  metadata?: Record<string, unknown>;
+}
 
 export default function TakeAssessment() {
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
-  const [flaggedQuestions, setFlaggedQuestions] = useState<Set<number>>(new Set());
-  const [timeRemaining, setTimeRemaining] = useState(TOTAL_SECONDS);
+  const { id = "" } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+
+  const [attempt, setAttempt] = useState<AssessmentAttempt | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const [flagged, setFlagged] = useState<Set<string>>(new Set());
+  const [secondsRemaining, setSecondsRemaining] = useState(0);
   const [tabSwitches, setTabSwitches] = useState(0);
   const [focusEvents, setFocusEvents] = useState(0);
-  const [showWarning, setShowWarning] = useState(false);
-  const [warningMessage, setWarningMessage] = useState("");
-  const [integrityStatus, setIntegrityStatus] = useState<"clean" | "warning" | "critical">("clean");
+  const [warning, setWarning] = useState<{ msg: string; status: "warning" | "critical" } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const warningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ── Timer countdown ──
+  // Start (or resume) attempt
   useEffect(() => {
-    if (timeRemaining <= 0) return;
-    const interval = setInterval(() => setTimeRemaining((t) => t - 1), 1000);
-    return () => clearInterval(interval);
-  }, [timeRemaining]);
+    if (!id) return;
+    setLoading(true);
+    api.post<AssessmentAttempt>(ENDPOINTS.CANDIDATE.START_ASSESSMENT(id))
+      .then((dto) => {
+        setAttempt(dto);
+        setSecondsRemaining(dto.secondsRemaining ?? 0);
+        setCurrentIdx(dto.currentQuestionIndex ?? 0);
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to start assessment"))
+      .finally(() => setLoading(false));
+  }, [id]);
 
-  // ── Tab/focus detection ──
+  // Timer
   useEffect(() => {
-    const handleVisibilityChange = () => {
+    if (secondsRemaining <= 0 || !attempt) return;
+    const interval = setInterval(() => setSecondsRemaining((t) => Math.max(0, t - 1)), 1000);
+    return () => clearInterval(interval);
+  }, [secondsRemaining, attempt]);
+
+  // Auto-submit when timer hits 0
+  useEffect(() => {
+    if (attempt && secondsRemaining === 0 && !submitting) {
+      handleSubmit(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsRemaining]);
+
+  const logBehavior = async (eventType: string, metadata?: Record<string, unknown>) => {
+    if (!attempt) return;
+    const payload: BehaviorEventPayload = {
+      eventType,
+      occurredAt: new Date().toISOString(),
+      metadata,
+    };
+    try {
+      await api.post(ENDPOINTS.CANDIDATE.BEHAVIOR_EVENT(attempt.attemptId), payload);
+    } catch {
+      // best-effort logging
+    }
+  };
+
+  const triggerWarning = (msg: string, status: "warning" | "critical") => {
+    setWarning({ msg, status });
+    if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
+    warningTimerRef.current = setTimeout(() => setWarning(null), 4000);
+  };
+
+  // Tab/focus detection
+  useEffect(() => {
+    if (!attempt) return;
+    const handleVisibility = () => {
       if (document.hidden) {
         setTabSwitches((n) => {
           const next = n + 1;
-          triggerWarning(`Tab switch detected! (${next} total)`, next >= 5 ? "critical" : next >= 3 ? "warning" : "clean");
+          logBehavior("TabSwitch", { count: next });
+          triggerWarning(`Tab switch detected (${next} total)`, next >= (attempt.maxTabSwitches || 5) ? "critical" : "warning");
           return next;
         });
       }
     };
-
     const handleBlur = () => {
       setFocusEvents((n) => {
         const next = n + 1;
+        logBehavior("FocusLoss", { count: next });
         if (next > 2) {
-          triggerWarning(`Focus lost! Your activity is being monitored. (${next} events)`, next >= 5 ? "critical" : "warning");
+          triggerWarning(`Focus lost (${next} events)`, next >= (attempt.maxFocusLosses || 5) ? "critical" : "warning");
         }
         return next;
       });
     };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("blur", handleBlur);
     return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", handleBlur);
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
 
-  const triggerWarning = (msg: string, status: "clean" | "warning" | "critical") => {
-    setWarningMessage(msg);
-    setShowWarning(true);
-    setIntegrityStatus(status);
-    if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
-    warningTimerRef.current = setTimeout(() => setShowWarning(false), 4000);
+  const questions: AttemptQuestion[] = attempt?.questions ?? [];
+  const current = questions[currentIdx];
+
+  const handleSelectAnswer = async (q: AttemptQuestion, optionId: string) => {
+    const isMulti = q.type === "MultipleChoice";
+    setAnswers((prev) => {
+      const prevList = prev[q.questionId] ?? [];
+      let next: string[];
+      if (isMulti) {
+        next = prevList.includes(optionId) ? prevList.filter((x) => x !== optionId) : [...prevList, optionId];
+      } else {
+        next = [optionId];
+      }
+      // Save remotely (best-effort)
+      if (attempt) {
+        api.post(ENDPOINTS.CANDIDATE.SAVE_ANSWER(attempt.attemptId), {
+          questionId: q.questionId,
+          selectedOptionIds: next,
+        }).catch(() => {});
+      }
+      return { ...prev, [q.questionId]: next };
+    });
   };
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  };
-
-  const handleSelectAnswer = (optionIndex: number) => {
-    setSelectedAnswers({ ...selectedAnswers, [currentQuestion]: optionIndex });
-  };
-
-  const toggleFlag = (index: number) => {
-    setFlaggedQuestions((prev) => {
+  const toggleFlag = (qid: string) => {
+    setFlagged((prev) => {
       const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
+      if (next.has(qid)) next.delete(qid); else next.add(qid);
       return next;
     });
   };
 
-  const isTimeLow = timeRemaining < 300; // Under 5 minutes
-  const progress = (Object.keys(selectedAnswers).length / questions.length) * 100;
-  const currentSection = questions[currentQuestion].section;
-
-  const sectionColors: Record<string, string> = {
-    Technical: "bg-blue-50 text-blue-600",
-    "Problem Solving": "bg-purple-50 text-purple-600",
-    "Soft Skills": "bg-green-50 text-green-600",
+  const handleSubmit = async (auto = false) => {
+    if (!attempt) return;
+    setSubmitting(true);
+    try {
+      await api.post(ENDPOINTS.CANDIDATE.SUBMIT_ATTEMPT(attempt.attemptId));
+      showToast(auto ? "Time's up — assessment submitted" : "Assessment submitted", "success");
+      navigate(`/candidate/results/${attempt.attemptId}`, { replace: true });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Submit failed", "error");
+      setSubmitting(false);
+    }
   };
 
-  const integrityStatusConfig = {
-    clean: { color: "bg-green-500", text: "Monitored — No Issues", icon: ShieldCheck },
-    warning: { color: "bg-amber-500", text: "Warning — Suspicious Activity", icon: AlertTriangle },
-    critical: { color: "bg-red-500", text: "Critical — Integrity Concern", icon: AlertTriangle },
-  };
-  const statusCfg = integrityStatusConfig[integrityStatus];
-  const StatusIcon = statusCfg.icon;
+  const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+  const progress = useMemo(() => {
+    if (questions.length === 0) return 0;
+    return (Object.keys(answers).length / questions.length) * 100;
+  }, [answers, questions]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-zinc-50 text-sm text-zinc-500">Starting assessment…</div>;
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-6">
+        <div className="bg-white border border-red-200 rounded-xl p-8 max-w-md text-center">
+          <AlertTriangle className="w-10 h-10 text-red-600 mx-auto mb-3" />
+          <h2 className="text-lg text-zinc-900 mb-2">Couldn't start assessment</h2>
+          <p className="text-sm text-zinc-700 mb-4">{error}</p>
+          <button onClick={() => navigate("/candidate/applications")} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">
+            Back to Applications
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (!attempt || !current) {
+    return <div className="min-h-screen flex items-center justify-center bg-zinc-50 text-sm text-zinc-500">No questions available.</div>;
+  }
+
+  const isTimeLow = secondsRemaining < 300;
+  const selected = answers[current.questionId] ?? [];
 
   return (
     <div className="min-h-screen bg-zinc-50 flex flex-col">
-      {/* ── Anti-Cheat Warning Banner ──────────────────────── */}
-      {showWarning && (
-        <div className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-3 py-3 text-white text-sm animate-pulse ${
-          integrityStatus === "critical" ? "bg-red-600" : "bg-amber-500"
-        }`}>
+      {warning && (
+        <div className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-3 py-3 text-white text-sm ${warning.status === "critical" ? "bg-red-600" : "bg-amber-500"}`}>
           <AlertTriangle className="w-5 h-5" />
-          <span>{warningMessage}</span>
+          <span>{warning.msg}</span>
         </div>
       )}
 
-      {/* ── Assessment Header ──────────────────────────────── */}
-      <header className="bg-white border-b border-zinc-200 px-8 py-4 sticky top-0 z-40">
-        <div className="flex items-center justify-between">
+      <header className="bg-white border-b border-zinc-200 px-4 sm:px-8 py-4 sticky top-0 z-40">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg text-zinc-900">React & Modern JavaScript Assessment</h1>
+            <h1 className="text-lg text-zinc-900">Assessment</h1>
             <div className="flex items-center gap-3 mt-0.5">
-              <span className="text-sm text-zinc-500">
-                Question {currentQuestion + 1} of {questions.length}
-              </span>
-              <span className={`px-2 py-0.5 text-xs rounded ${sectionColors[currentSection] || "bg-zinc-50 text-zinc-600"}`}>
-                {currentSection}
-              </span>
+              <span className="text-sm text-zinc-500">Question {currentIdx + 1} of {questions.length}</span>
             </div>
           </div>
-
-          {/* Timer + Submit */}
-          <div className="flex items-center gap-6">
-            {/* Monitoring Status */}
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-white ${statusCfg.color}`}>
-              <StatusIcon className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">{statusCfg.text}</span>
-              <div className="flex items-center gap-2 lg:ml-2 lg:pl-2 lg:border-l lg:border-white/30">
-                <span title="Tab switches">Tabs: {tabSwitches}</span>
-                <span title="Focus events">Focus: {focusEvents}</span>
-              </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-sm">
+              <ShieldCheck className="w-4 h-4 text-green-600" />
+              <span className="text-zinc-600 hidden sm:inline">Monitored</span>
             </div>
-
-            {/* Timer */}
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-lg border-2 ${
-              isTimeLow ? "border-red-300 bg-red-50" : "border-zinc-200 bg-white"
-            }`}>
-              <Clock className={`w-4 h-4 ${isTimeLow ? "text-red-600" : "text-zinc-500"}`} />
-              <span className={`text-lg font-mono ${isTimeLow ? "text-red-600" : "text-zinc-900"}`}>
-                {formatTime(timeRemaining)}
-              </span>
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg ${isTimeLow ? "bg-red-50 text-red-700" : "bg-zinc-100 text-zinc-700"}`}>
+              <Clock className="w-4 h-4" />
+              <span className="text-sm font-medium">{formatTime(secondsRemaining)}</span>
             </div>
-
-            <Link
-              to="/candidate/results/1"
-              className="px-5 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Submit Assessment
-            </Link>
           </div>
         </div>
-
-        {/* Overall progress bar */}
-        <div className="mt-3">
-          <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-blue-600 rounded-full transition-all"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+        <div className="mt-3 w-full h-1.5 bg-zinc-200 rounded-full overflow-hidden">
+          <div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
         </div>
       </header>
 
-      {/* ── Main Content ───────────────────────────────────── */}
-      <div className="flex-1 grid grid-cols-4 gap-6 p-8 max-w-7xl mx-auto w-full">
-        {/* Question Area */}
-        <div className="col-span-3 space-y-6">
-          <div className="bg-white p-8 rounded-xl border border-zinc-200">
-            <div className="flex items-center gap-3 mb-6">
-              <span className={`px-3 py-1 text-sm rounded ${sectionColors[currentSection] || "bg-zinc-50 text-zinc-600"}`}>
-                {currentSection}
-              </span>
-              <span className="text-sm text-zinc-500">Question {currentQuestion + 1}</span>
-              <span className="text-sm text-zinc-400">•</span>
-              <span className="text-sm text-zinc-500">Multiple Choice</span>
+      <main className="flex-1 flex">
+        <div className="flex-1 p-4 sm:p-8">
+          <div className="max-w-3xl mx-auto bg-white rounded-xl border border-zinc-200 p-6 sm:p-8">
+            <div className="flex items-start justify-between gap-4 mb-6">
+              <h2 className="text-base sm:text-lg text-zinc-900 whitespace-pre-line">{current.text}</h2>
+              <button onClick={() => toggleFlag(current.questionId)} className={`p-2 rounded-lg flex-shrink-0 ${flagged.has(current.questionId) ? "bg-amber-50 text-amber-600" : "text-zinc-400 hover:bg-zinc-100"}`} title="Flag for review">
+                <Flag className="w-4 h-4" />
+              </button>
             </div>
 
-            <h2 className="text-xl text-zinc-900 mb-6 leading-relaxed">
-              {questions[currentQuestion].text}
-            </h2>
+            {current.codeSnippet && (
+              <pre className="bg-zinc-900 text-zinc-100 text-sm p-4 rounded-lg overflow-x-auto mb-6">{current.codeSnippet}</pre>
+            )}
+            {current.imageUrl && (
+              <img src={current.imageUrl} alt="" className="max-w-full rounded-lg mb-6" />
+            )}
 
-            <div className="space-y-3 mb-8">
-              {questions[currentQuestion].options.map((option, index) => {
-                const isSelected = selectedAnswers[currentQuestion] === index;
+            <div className="space-y-3">
+              {current.options.map((opt) => {
+                const isSelected = selected.includes(opt.id);
                 return (
                   <button
-                    key={index}
-                    onClick={() => handleSelectAnswer(index)}
-                    className={`w-full text-left p-4 border-2 rounded-xl transition-all ${
-                      isSelected
-                        ? "border-blue-600 bg-blue-50 shadow-sm"
-                        : "border-zinc-200 bg-white hover:bg-zinc-50 hover:border-zinc-300"
-                    }`}
+                    key={opt.id}
+                    onClick={() => handleSelectAnswer(current, opt.id)}
+                    className={`w-full text-left p-4 border-2 rounded-lg transition-colors ${isSelected ? "border-blue-500 bg-blue-50" : "border-zinc-200 hover:border-blue-300 hover:bg-zinc-50"}`}
                   >
-                    <div className="flex items-start gap-4">
-                      <div
-                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                          isSelected
-                            ? "border-blue-600 bg-blue-600"
-                            : "border-zinc-300"
-                        }`}
-                      >
-                        {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div className="flex items-center gap-2 flex-1">
-                        <span className="text-sm text-zinc-900">{option}</span>
-                      </div>
-                    </div>
+                    <span className="text-sm text-zinc-900">{opt.text}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex items-center justify-between pt-6 border-t border-zinc-200">
-              <button
-                onClick={() => setCurrentQuestion(Math.max(0, currentQuestion - 1))}
-                disabled={currentQuestion === 0}
-                className="flex items-center gap-2 px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm"
-              >
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-8 pt-6 border-t border-zinc-200">
+              <button onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))} disabled={currentIdx === 0} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 disabled:opacity-50 disabled:cursor-not-allowed">
                 <ChevronLeft className="w-4 h-4" />
                 Previous
               </button>
 
-              <button
-                onClick={() => toggleFlag(currentQuestion)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors border ${
-                  flaggedQuestions.has(currentQuestion)
-                    ? "bg-amber-50 border-amber-300 text-amber-700"
-                    : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
-                }`}
-              >
-                <Flag className="w-4 h-4" />
-                {flaggedQuestions.has(currentQuestion) ? "Flagged for Review" : "Flag for Review"}
-              </button>
-
-              <button
-                onClick={() => setCurrentQuestion(Math.min(questions.length - 1, currentQuestion + 1))}
-                disabled={currentQuestion === questions.length - 1}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm"
-              >
-                Next
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-4">
-          {/* Progress */}
-          <div className="bg-white p-5 rounded-xl border border-zinc-200">
-            <h3 className="text-sm text-zinc-900 mb-4">Progress</h3>
-            <div className="flex items-center justify-between text-sm mb-2">
-              <span className="text-zinc-600">Answered</span>
-              <span className="text-zinc-900">{Object.keys(selectedAnswers).length}/{questions.length}</span>
-            </div>
-            <div className="w-full h-2 bg-zinc-200 rounded-full overflow-hidden mb-3">
-              <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${progress}%` }} />
-            </div>
-            <div className="flex items-center justify-between text-xs text-zinc-500">
-              <span>{flaggedQuestions.size} flagged</span>
-              <span>{questions.length - Object.keys(selectedAnswers).length} unanswered</span>
-            </div>
-          </div>
-
-          {/* Question Navigator */}
-          <div className="bg-white p-5 rounded-xl border border-zinc-200">
-            <h3 className="text-sm text-zinc-900 mb-4">Question Navigator</h3>
-            <div className="grid grid-cols-5 gap-2">
-              {questions.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentQuestion(index)}
-                  className={`aspect-square rounded-lg text-xs transition-colors relative ${
-                    currentQuestion === index
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : selectedAnswers[index] !== undefined
-                      ? "bg-green-100 text-green-700 border border-green-200"
-                      : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-                  }`}
-                >
-                  {index + 1}
-                  {flaggedQuestions.has(index) && (
-                    <div className="absolute top-0 right-0 w-2 h-2 bg-amber-500 rounded-full -mt-0.5 -mr-0.5" />
-                  )}
+              {currentIdx < questions.length - 1 ? (
+                <button onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))} className="flex items-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                  Next
+                  <ChevronRight className="w-4 h-4" />
                 </button>
-              ))}
-            </div>
-            <div className="mt-3 space-y-1.5 text-xs">
-              <div className="flex items-center gap-2"><div className="w-3 h-3 rounded bg-blue-600" /><span className="text-zinc-600">Current</span></div>
-              <div className="flex items-center gap-2"><div className="w-3 h-3 rounded bg-green-100 border border-green-200" /><span className="text-zinc-600">Answered</span></div>
-              <div className="flex items-center gap-2"><div className="w-3 h-3 rounded bg-zinc-100" /><span className="text-zinc-600">Unanswered</span></div>
-              <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-amber-500" /><span className="text-zinc-600">Flagged</span></div>
-            </div>
-          </div>
-
-          {/* Integrity Monitor */}
-          <div className={`p-4 rounded-xl border ${
-            integrityStatus === "critical" ? "bg-red-50 border-red-200" :
-            integrityStatus === "warning" ? "bg-amber-50 border-amber-200" :
-            "bg-zinc-50 border-zinc-200"
-          }`}>
-            <h3 className={`text-sm mb-3 flex items-center gap-2 ${
-              integrityStatus === "critical" ? "text-red-900" :
-              integrityStatus === "warning" ? "text-amber-900" : "text-zinc-900"
-            }`}>
-              <ShieldCheck className="w-4 h-4" />
-              Integrity Monitor
-            </h3>
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-600">Tab switches</span>
-                <span className={tabSwitches > 3 ? "text-red-600" : "text-zinc-700"}>{tabSwitches}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-600">Focus events</span>
-                <span className={focusEvents > 2 ? "text-amber-600" : "text-zinc-700"}>{focusEvents}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-600">Status</span>
-                <span className={
-                  integrityStatus === "critical" ? "text-red-600" :
-                  integrityStatus === "warning" ? "text-amber-600" : "text-green-600"
-                }>
-                  {integrityStatus === "clean" ? "Clean" : integrityStatus === "warning" ? "Warning" : "Critical"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Rules reminder */}
-          <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl">
-            <h3 className="text-sm text-blue-900 mb-2 flex items-center gap-2">
-              <Eye className="w-4 h-4" />
-              Assessment Rules
-            </h3>
-            <div className="space-y-1.5 text-xs text-blue-700">
-              <div className="flex items-start gap-1.5"><CheckCircle2 className="w-3 h-3 mt-0.5 flex-shrink-0" /><span>All questions must be answered</span></div>
-              <div className="flex items-start gap-1.5"><CheckCircle2 className="w-3 h-3 mt-0.5 flex-shrink-0" /><span>Questions are in randomized order</span></div>
-              <div className="flex items-start gap-1.5"><AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0 text-amber-500" /><span>Tab switching is monitored</span></div>
-              <div className="flex items-start gap-1.5"><AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0 text-amber-500" /><span>Copy-paste is disabled</span></div>
-              <div className="flex items-start gap-1.5"><Clock className="w-3 h-3 mt-0.5 flex-shrink-0" /><span>Auto-submit at time limit</span></div>
+              ) : (
+                <button onClick={() => handleSubmit(false)} disabled={submitting} className="flex items-center gap-2 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50">
+                  {submitting ? "Submitting…" : "Submit Assessment"}
+                </button>
+              )}
             </div>
           </div>
         </div>
-      </div>
+
+        <aside className="hidden lg:block w-64 bg-white border-l border-zinc-200 p-6">
+          <h3 className="text-sm text-zinc-900 mb-4">Questions</h3>
+          <div className="grid grid-cols-5 gap-2">
+            {questions.map((q, idx) => {
+              const isAnswered = (answers[q.questionId]?.length ?? 0) > 0;
+              const isFlagged = flagged.has(q.questionId);
+              const isCurrent = idx === currentIdx;
+              return (
+                <button
+                  key={q.questionId}
+                  onClick={() => setCurrentIdx(idx)}
+                  className={`aspect-square text-xs rounded transition-colors ${isCurrent ? "ring-2 ring-blue-500" : ""} ${isFlagged ? "bg-amber-50 text-amber-700 border border-amber-300" : isAnswered ? "bg-blue-100 text-blue-700" : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200"}`}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 pt-6 border-t border-zinc-200 space-y-2 text-xs text-zinc-600">
+            <div>Tab switches: {tabSwitches}{attempt.maxTabSwitches ? ` / ${attempt.maxTabSwitches}` : ""}</div>
+            <div>Focus losses: {focusEvents}{attempt.maxFocusLosses ? ` / ${attempt.maxFocusLosses}` : ""}</div>
+          </div>
+        </aside>
+      </main>
     </div>
   );
 }

@@ -12,4 +12,8 @@ public interface IHRAnalyticsService
     Task<BehavioralAnalyticsDto> GetBehavioralAsync(Guid companyId);
     Task<decimal> GetCompletionRateAsync(Guid companyId);
     Task<decimal> GetPassRateAsync(Guid companyId);
+    Task<HiringFunnelDto> GetFunnelAsync(Guid companyId);
+    Task<List<ScoreDistributionItemDto>> GetScoreDistributionAsync(Guid companyId);
+    Task<List<MonthlyTrendItemDto>> GetMonthlyTrendAsync(Guid companyId);
+    Task<ExtendedMetricsDto> GetExtendedMetricsAsync(Guid companyId);
 }

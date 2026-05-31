@@ -40,6 +40,7 @@ namespace SmartHire.Infrastructure.Presistence
             Readiness = new GenericRepository<CandidateReadinessScore>(ctx);
             //Recommendations = new GenericRepository<CandidateRecommendation>(ctx);
             Progress = new GenericRepository<CandidateProgressSnapshot>(ctx);
+            SavedJobs = new GenericRepository<CandidateSavedJob>(ctx);
             Companies = new GenericRepository<Company>(ctx);
             HRProfiles = new GenericRepository<HRProfile>(ctx);
             CompanySettings = new GenericRepository<CompanySetting>(ctx);
@@ -83,6 +84,7 @@ namespace SmartHire.Infrastructure.Presistence
         public IGenericRepository<CandidateReadinessScore> Readiness { get; }
         //public IGenericRepository<CandidateRecommendation> Recommendations { get; }
         public IGenericRepository<CandidateProgressSnapshot> Progress { get; }
+        public IGenericRepository<CandidateSavedJob> SavedJobs { get; }
         public IGenericRepository<Company> Companies { get; }
         public IGenericRepository<HRProfile> HRProfiles { get; }
         public IGenericRepository<CompanySetting> CompanySettings { get; }

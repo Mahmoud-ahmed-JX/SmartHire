@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -31,7 +31,7 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     FullName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false, defaultValue: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
@@ -59,10 +59,10 @@ namespace SmartHire.Infrastructure.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    OriginalFileName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    OriginalFileName = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
                     StoredFileName = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
                     FilePath = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    ContentType = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ContentType = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                     SizeInBytes = table.Column<long>(type: "bigint", nullable: false),
                     UploadedByUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     OwnerType = table.Column<int>(type: "int", nullable: false),
@@ -190,10 +190,10 @@ namespace SmartHire.Infrastructure.Migrations
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     FirstName = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
                     LastName = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
-                    Phone = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Location = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Phone = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
+                    Location = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     ProfessionalSummary = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    SkillLevel = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SkillLevel = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     GitHubUrl = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                     PortfolioUrl = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -218,8 +218,8 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Message = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Message = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false),
                     Type = table.Column<int>(type: "int", nullable: false),
                     RelatedEntityId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     IsRead = table.Column<bool>(type: "bit", nullable: false),
@@ -237,7 +237,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.UserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -249,8 +249,8 @@ namespace SmartHire.Infrastructure.Migrations
                     TokenHash = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: false),
                     ExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     RevokedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ReplacedByTokenHash = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedByIp = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ReplacedByTokenHash = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: true),
+                    CreatedByIp = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -273,53 +273,27 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Industry = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CompanySize = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Website = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Industry = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                    CompanySize = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Website = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
                     LogoFileId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    LogoId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ContactEmail = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: true),
+                    Address = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Companies", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Companies_StoredFiles_LogoId",
-                        column: x => x.LogoId,
+                        name: "FK_Companies_StoredFiles_LogoFileId",
+                        column: x => x.LogoFileId,
                         principalTable: "StoredFiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "PdfExtractionJobs",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UploadedFileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    CompanyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    ExtractedText = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ErrorMessage = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CompletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PdfExtractionJobs", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_PdfExtractionJobs_StoredFiles_UploadedFileId",
-                        column: x => x.UploadedFileId,
-                        principalTable: "StoredFiles",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -347,7 +321,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_CandidateDocuments_StoredFiles_StoredFileId",
                         column: x => x.StoredFileId,
@@ -362,12 +336,12 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Institution = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Degree = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    FieldOfStudy = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Institution = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Degree = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                    FieldOfStudy = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     StartDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     EndDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -381,7 +355,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -390,11 +364,11 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Company = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Position = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Company = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Position = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                     StartDate = table.Column<DateTime>(type: "datetime2", nullable: false),
                     EndDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -408,7 +382,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -417,7 +391,7 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    TargetRole = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    TargetRole = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     OverallReadinessPercentage = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     TechnicalReadiness = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     SoftSkillsReadiness = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
@@ -437,7 +411,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -446,9 +420,9 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Body = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    RelatedSkill = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Body = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false),
+                    RelatedSkill = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     Priority = table.Column<int>(type: "int", nullable: false),
                     IsDismissed = table.Column<bool>(type: "bit", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -464,7 +438,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -480,9 +454,9 @@ namespace SmartHire.Infrastructure.Migrations
                     DailyDigestEnabled = table.Column<bool>(type: "bit", nullable: false),
                     ProductUpdatesEnabled = table.Column<bool>(type: "bit", nullable: false),
                     MarketingNotificationsEnabled = table.Column<bool>(type: "bit", nullable: false),
-                    Language = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    TimeZone = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    DateFormat = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Language = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    TimeZone = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    DateFormat = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
                     TwoFactorEnabled = table.Column<bool>(type: "bit", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -497,7 +471,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -506,11 +480,11 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    SkillName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SkillName = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                     CurrentScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     TargetScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     GapLevel = table.Column<int>(type: "int", nullable: false),
-                    RecommendationText = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    RecommendationText = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -524,7 +498,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -534,7 +508,7 @@ namespace SmartHire.Infrastructure.Migrations
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     SkillName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    Level = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Level = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -548,7 +522,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -557,10 +531,10 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CompanyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    DefaultLanguage = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    DefaultTimeZone = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    EmailFromName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    BrandingPrimaryColor = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    DefaultLanguage = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    DefaultTimeZone = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    EmailFromName = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
+                    BrandingPrimaryColor = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -574,7 +548,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CompanyId,
                         principalTable: "Companies",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -584,8 +558,8 @@ namespace SmartHire.Infrastructure.Migrations
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CompanyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    FullName = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    JobTitle = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    FullName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    JobTitle = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -609,6 +583,39 @@ namespace SmartHire.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "PdfExtractionJobs",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    UploadedFileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CompanyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Status = table.Column<int>(type: "int", nullable: false),
+                    ExtractedText = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ErrorMessage = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                    CompletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PdfExtractionJobs", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PdfExtractionJobs_Companies_CompanyId",
+                        column: x => x.CompanyId,
+                        principalTable: "Companies",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PdfExtractionJobs_StoredFiles_UploadedFileId",
+                        column: x => x.UploadedFileId,
+                        principalTable: "StoredFiles",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Questions",
                 columns: table => new
                 {
@@ -618,12 +625,12 @@ namespace SmartHire.Infrastructure.Migrations
                     Text = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Type = table.Column<int>(type: "int", nullable: false),
                     Category = table.Column<int>(type: "int", nullable: false),
-                    Topic = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    Topic = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     Difficulty = table.Column<int>(type: "int", nullable: false),
                     ScorePoints = table.Column<int>(type: "int", nullable: false),
                     CodeSnippet = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Explanation = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ImageUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    Explanation = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
                     IsArchived = table.Column<bool>(type: "bit", nullable: false),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -644,35 +651,6 @@ namespace SmartHire.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "ExtractedQuestionDrafts",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    PdfExtractionJobId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    QuestionText = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    QuestionType = table.Column<int>(type: "int", nullable: false),
-                    Difficulty = table.Column<int>(type: "int", nullable: false),
-                    Category = table.Column<int>(type: "int", nullable: false),
-                    SuggestedOptionsJson = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    SuggestedCorrectAnswer = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    IsSelected = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ExtractedQuestionDrafts", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_ExtractedQuestionDrafts_PdfExtractionJobs_PdfExtractionJobId",
-                        column: x => x.PdfExtractionJobId,
-                        principalTable: "PdfExtractionJobs",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Assessments",
                 columns: table => new
                 {
@@ -680,15 +658,14 @@ namespace SmartHire.Infrastructure.Migrations
                     CompanyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CreatedByHRId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Instructions = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    Instructions = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
                     DurationMinutes = table.Column<int>(type: "int", nullable: false),
                     Difficulty = table.Column<int>(type: "int", nullable: false),
                     Status = table.Column<int>(type: "int", nullable: false),
                     IsReusable = table.Column<bool>(type: "bit", nullable: false),
                     IsDeleted = table.Column<bool>(type: "bit", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
@@ -703,8 +680,8 @@ namespace SmartHire.Infrastructure.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Assessments_HRProfiles_CreatedById",
-                        column: x => x.CreatedById,
+                        name: "FK_Assessments_HRProfiles_CreatedByHRId",
+                        column: x => x.CreatedByHRId,
                         principalTable: "HRProfiles",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
@@ -718,17 +695,17 @@ namespace SmartHire.Infrastructure.Migrations
                     CompanyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CreatedByHRId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Department = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Department = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     EmploymentType = table.Column<int>(type: "int", nullable: false),
                     WorkMode = table.Column<int>(type: "int", nullable: false),
-                    Location = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Location = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     SalaryMin = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     SalaryMax = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Responsibilities = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Benefits = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     RequiredExperienceYears = table.Column<int>(type: "int", nullable: false),
-                    EducationLevel = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    EducationLevel = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
                     ApplicationDeadline = table.Column<DateTime>(type: "datetime2", nullable: false),
                     NumberOfPositions = table.Column<int>(type: "int", nullable: false),
                     RequireAssessment = table.Column<bool>(type: "bit", nullable: false),
@@ -761,12 +738,41 @@ namespace SmartHire.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ExtractedQuestionDrafts",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    PdfExtractionJobId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    QuestionText = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    QuestionType = table.Column<int>(type: "int", nullable: false),
+                    Difficulty = table.Column<int>(type: "int", nullable: false),
+                    Category = table.Column<int>(type: "int", nullable: false),
+                    SuggestedOptionsJson = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    SuggestedCorrectAnswer = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    IsSelected = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    UpdatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ExtractedQuestionDrafts", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ExtractedQuestionDrafts_PdfExtractionJobs_PdfExtractionJobId",
+                        column: x => x.PdfExtractionJobId,
+                        principalTable: "PdfExtractionJobs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "QuestionOptions",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     QuestionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Text = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Text = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
                     IsCorrect = table.Column<bool>(type: "bit", nullable: false),
                     OrderIndex = table.Column<int>(type: "int", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -782,7 +788,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.QuestionId,
                         principalTable: "Questions",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -791,7 +797,7 @@ namespace SmartHire.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     AssessmentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                     Type = table.Column<int>(type: "int", nullable: false),
                     WeightPercentage = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     TimeLimitMinutes = table.Column<int>(type: "int", nullable: true),
@@ -810,7 +816,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AssessmentId,
                         principalTable: "Assessments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -830,6 +836,9 @@ namespace SmartHire.Infrastructure.Migrations
                     MaxTabSwitches = table.Column<int>(type: "int", nullable: false),
                     MaxFocusLosses = table.Column<int>(type: "int", nullable: false),
                     AutoSubmitOnViolation = table.Column<bool>(type: "bit", nullable: false),
+                    CameraDetectionEnabled = table.Column<bool>(type: "bit", nullable: false),
+                    RequireCameraOn = table.Column<bool>(type: "bit", nullable: false),
+                    MaxCameraViolations = table.Column<int>(type: "int", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -843,13 +852,13 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AssessmentId,
                         principalTable: "Assessments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_AntiCheatConfigs_HiringCampaigns_CampaignId",
                         column: x => x.CampaignId,
                         principalTable: "HiringCampaigns",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -882,7 +891,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CampaignId,
                         principalTable: "HiringCampaigns",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -906,7 +915,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CampaignId,
                         principalTable: "HiringCampaigns",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -917,7 +926,7 @@ namespace SmartHire.Infrastructure.Migrations
                     CampaignId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CVDocumentId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    CoverLetterText = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CoverLetterText = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     Status = table.Column<int>(type: "int", nullable: false),
                     SubmittedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -933,7 +942,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CVDocumentId,
                         principalTable: "CandidateDocuments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
                         name: "FK_JobApplications_CandidateProfiles_CandidateProfileId",
                         column: x => x.CandidateProfileId,
@@ -959,6 +968,7 @@ namespace SmartHire.Infrastructure.Migrations
                     MinimumSoftSkillsScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     MaxAllowedTabSwitches = table.Column<int>(type: "int", nullable: false),
                     MaxAllowedFocusLosses = table.Column<int>(type: "int", nullable: false),
+                    MaxAllowedCameraViolations = table.Column<int>(type: "int", nullable: false),
                     AutoQualify = table.Column<bool>(type: "bit", nullable: false),
                     AutoReject = table.Column<bool>(type: "bit", nullable: false),
                     MarkForReview = table.Column<bool>(type: "bit", nullable: false),
@@ -975,7 +985,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CampaignId,
                         principalTable: "HiringCampaigns",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1000,7 +1010,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AssessmentSectionId,
                         principalTable: "AssessmentSections",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_AssessmentQuestions_Questions_QuestionId",
                         column: x => x.QuestionId,
@@ -1019,7 +1029,7 @@ namespace SmartHire.Infrastructure.Migrations
                     ToStatus = table.Column<int>(type: "int", nullable: false),
                     ChangedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     ChangedByUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    Reason = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Reason = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -1033,7 +1043,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.JobApplicationId,
                         principalTable: "JobApplications",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1059,6 +1069,7 @@ namespace SmartHire.Infrastructure.Migrations
                     IntegrityStatus = table.Column<int>(type: "int", nullable: false),
                     TabSwitchCount = table.Column<int>(type: "int", nullable: false),
                     FocusLossCount = table.Column<int>(type: "int", nullable: false),
+                    CameraViolationCount = table.Column<int>(type: "int", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
@@ -1102,6 +1113,7 @@ namespace SmartHire.Infrastructure.Migrations
                     BehavioralRiskScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     FinalScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     FinalRank = table.Column<int>(type: "int", nullable: false),
+                    IntegrityStatus = table.Column<int>(type: "int", nullable: false),
                     RecommendationStatus = table.Column<int>(type: "int", nullable: false),
                     GeneratedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -1159,7 +1171,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.ThresholdRuleSetId,
                         principalTable: "ThresholdRuleSets",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1189,7 +1201,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AttemptId,
                         principalTable: "AssessmentAttempts",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_AssessmentAnswers_QuestionOptions_SelectedOptionId",
                         column: x => x.SelectedOptionId,
@@ -1228,7 +1240,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AttemptId,
                         principalTable: "AssessmentAttempts",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1254,7 +1266,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AttemptId,
                         principalTable: "AssessmentAttempts",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_AssessmentSectionResults_AssessmentSections_AssessmentSectionId",
                         column: x => x.AssessmentSectionId,
@@ -1271,9 +1283,9 @@ namespace SmartHire.Infrastructure.Migrations
                     AttemptId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CampaignId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    FlagType = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    FlagType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Severity = table.Column<int>(type: "int", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false),
                     IsResolved = table.Column<bool>(type: "bit", nullable: false),
                     ResolvedByHRId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     ResolvedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -1290,7 +1302,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AttemptId,
                         principalTable: "AssessmentAttempts",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_BehavioralFlags_CandidateProfiles_CandidateProfileId",
                         column: x => x.CandidateProfileId,
@@ -1323,7 +1335,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.AttemptId,
                         principalTable: "AssessmentAttempts",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1333,9 +1345,9 @@ namespace SmartHire.Infrastructure.Migrations
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CandidateProfileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     AttemptId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    OverallScore = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    TechnicalScore = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    SoftSkillsScore = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    OverallScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
+                    TechnicalScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
+                    SoftSkillsScore = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
                     RecordedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -1356,7 +1368,7 @@ namespace SmartHire.Infrastructure.Migrations
                         column: x => x.CandidateProfileId,
                         principalTable: "CandidateProfiles",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
@@ -1374,9 +1386,9 @@ namespace SmartHire.Infrastructure.Migrations
                 filter: "[CampaignId] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ApplicationStatusHistory_JobApplicationId",
+                name: "IX_ApplicationStatusHistory_JobApplicationId_ChangedAt",
                 table: "ApplicationStatusHistory",
-                column: "JobApplicationId");
+                columns: new[] { "JobApplicationId", "ChangedAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetRoleClaims_RoleId",
@@ -1434,14 +1446,9 @@ namespace SmartHire.Infrastructure.Migrations
                 column: "SelectedOptionId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_AssessmentAttempts_AssessmentId",
+                name: "IX_AssessmentAttempts_AssessmentId_CampaignId",
                 table: "AssessmentAttempts",
-                column: "AssessmentId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_AssessmentAttempts_CampaignId_Status",
-                table: "AssessmentAttempts",
-                columns: new[] { "CampaignId", "Status" });
+                columns: new[] { "AssessmentId", "CampaignId" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_AssessmentAttempts_CandidateProfileId_Status",
@@ -1481,9 +1488,9 @@ namespace SmartHire.Infrastructure.Migrations
                 columns: new[] { "CompanyId", "Status" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Assessments_CreatedById",
+                name: "IX_Assessments_CreatedByHRId",
                 table: "Assessments",
-                column: "CreatedById");
+                column: "CreatedByHRId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_AssessmentSectionResults_AssessmentSectionId",
@@ -1548,14 +1555,14 @@ namespace SmartHire.Infrastructure.Migrations
                 column: "StoredFileId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CandidateEducation_CandidateProfileId",
+                name: "IX_CandidateEducation_CandidateProfileId_StartDate",
                 table: "CandidateEducation",
-                column: "CandidateProfileId");
+                columns: new[] { "CandidateProfileId", "StartDate" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_CandidateExperience_CandidateProfileId",
+                name: "IX_CandidateExperience_CandidateProfileId_StartDate",
                 table: "CandidateExperience",
-                column: "CandidateProfileId");
+                columns: new[] { "CandidateProfileId", "StartDate" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_CandidateProfiles_UserId",
@@ -1569,9 +1576,9 @@ namespace SmartHire.Infrastructure.Migrations
                 column: "AttemptId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CandidateProgress_CandidateProfileId",
+                name: "IX_CandidateProgress_CandidateProfileId_RecordedAt",
                 table: "CandidateProgress",
-                column: "CandidateProfileId");
+                columns: new[] { "CandidateProfileId", "RecordedAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_CandidateRankingResults_CampaignId_FinalRank",
@@ -1596,9 +1603,9 @@ namespace SmartHire.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_CandidateRecommendations_CandidateProfileId",
+                name: "IX_CandidateRecommendations_CandidateProfileId_IsDismissed_Priority",
                 table: "CandidateRecommendations",
-                column: "CandidateProfileId");
+                columns: new[] { "CandidateProfileId", "IsDismissed", "Priority" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_CandidateSettings_CandidateProfileId",
@@ -1607,9 +1614,9 @@ namespace SmartHire.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_CandidateSkillGaps_CandidateProfileId",
+                name: "IX_CandidateSkillGaps_CandidateProfileId_SkillName",
                 table: "CandidateSkillGaps",
-                column: "CandidateProfileId");
+                columns: new[] { "CandidateProfileId", "SkillName" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_CandidateSkills_CandidateProfileId_SkillName",
@@ -1617,9 +1624,9 @@ namespace SmartHire.Infrastructure.Migrations
                 columns: new[] { "CandidateProfileId", "SkillName" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Companies_LogoId",
+                name: "IX_Companies_LogoFileId",
                 table: "Companies",
-                column: "LogoId");
+                column: "LogoFileId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Companies_Name",
@@ -1633,9 +1640,14 @@ namespace SmartHire.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_ExtractedQuestionDrafts_PdfExtractionJobId",
+                name: "IX_ExtractedQuestionDrafts_PdfExtractionJobId_IsSelected",
                 table: "ExtractedQuestionDrafts",
-                column: "PdfExtractionJobId");
+                columns: new[] { "PdfExtractionJobId", "IsSelected" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_HiringCampaigns_ApplicationDeadline",
+                table: "HiringCampaigns",
+                column: "ApplicationDeadline");
 
             migrationBuilder.CreateIndex(
                 name: "IX_HiringCampaigns_CompanyId_Status",
@@ -1711,15 +1723,20 @@ namespace SmartHire.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_RefreshTokens_UserId",
+                name: "IX_RefreshTokens_UserId_RevokedAt",
                 table: "RefreshTokens",
-                column: "UserId");
+                columns: new[] { "UserId", "RevokedAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_StoredFiles_StoredFileName",
                 table: "StoredFiles",
                 column: "StoredFileName",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StoredFiles_UploadedByUserId_OwnerType",
+                table: "StoredFiles",
+                columns: new[] { "UploadedByUserId", "OwnerType" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_ThresholdRules_AssessmentSectionId",

@@ -129,7 +129,7 @@ namespace SmartHire.Application.Services.Applications
                 .OrderByDescending(at => at.StartedAt)
                 .Select(at => (Guid?)at.AssessmentId)
                 .FirstOrDefault()
-                ?? a.Campaign.CampaignAssessments
+                ?? a.Campaign.LinkedAssessments
                     .Select(ca => (Guid?)ca.AssessmentId)
                     .FirstOrDefault()
             ))
@@ -174,6 +174,64 @@ namespace SmartHire.Application.Services.Applications
             }
 
             return events;
+        }
+
+        // HR-only statuses that can be set manually
+        private static readonly HashSet<ApplicationStatus> HrTargetStatuses = new()
+        {
+            ApplicationStatus.Qualified,
+            ApplicationStatus.Rejected,
+            ApplicationStatus.Shortlisted,
+            ApplicationStatus.Hired,
+        };
+
+        // Statuses from which no manual change is allowed
+        private static readonly HashSet<ApplicationStatus> TerminalStatuses = new()
+        {
+            ApplicationStatus.Hired,
+            ApplicationStatus.Withdrawn,
+        };
+
+        public async Task<ApplicationStatus> UpdateStatusAsync(
+            Guid campaignId, Guid applicationId,
+            UpdateApplicationStatusDto dto,
+            Guid hrId, Guid companyId)
+        {
+            if (!HrTargetStatuses.Contains(dto.Status))
+                throw new AppValidationException(
+                    $"Status '{dto.Status}' cannot be set manually. " +
+                    "Allowed values: Qualified, Rejected, Shortlisted, Hired.");
+
+            var app = await _uow.Applications.Query(track: true)
+                .Include(a => a.Campaign)
+                .FirstOrDefaultAsync(a => a.Id == applicationId && a.CampaignId == campaignId)
+                ?? throw new NotFoundException("Application", applicationId);
+
+            if (app.Campaign.CompanyId != companyId)
+                throw new ForbiddenException("You do not have access to this application.");
+
+            if (TerminalStatuses.Contains(app.Status))
+                throw new ConflictException(
+                    $"Cannot change status of an application that is already '{app.Status}'.");
+
+            if (app.Status == dto.Status)
+                throw new ConflictException($"Application is already '{dto.Status}'.");
+
+            var oldStatus = app.Status;
+            app.Status = dto.Status;
+
+            await _uow.StatusHistory.AddAsync(new ApplicationStatusHistory
+            {
+                JobApplicationId = app.Id,
+                FromStatus = oldStatus,
+                ToStatus = dto.Status,
+                ChangedAt = DateTime.UtcNow,
+                ChangedByUserId = hrId,
+                Reason = dto.Reason,
+            });
+
+            await _uow.SaveChangesAsync();
+            return app.Status;
         }
 
         private static (string Title, string Description, string Type) MapStatusEvent(

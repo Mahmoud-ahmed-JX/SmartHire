@@ -290,17 +290,59 @@ public class ReadinessService : IReadinessService
     {
         var snapshots = await _uow.Progress.Query()
             .Where(p => p.CandidateProfileId == candidateId)
+            .Include(p => p.Attempt).ThenInclude(a => a.Assessment)
             .OrderByDescending(p => p.RecordedAt)
             .Take(20)
             .ToListAsync();
 
-        return snapshots.Select(p => new ProgressSnapshotDto(
-            p.AttemptId,
-            p.OverallScore,
-            p.TechnicalScore,
-            p.SoftSkillsScore,
-            p.RecordedAt
-        )).ToList();
+        var attemptIds = snapshots.Select(p => p.AttemptId).Distinct().ToList();
+
+        // Load the real per-section results for these attempts so Progress History
+        // can show every section (Technical, General, Coding, Soft Skills, …) rather
+        // than only the Technical/Soft buckets stored on the snapshot. The snapshot's
+        // TechnicalScore/SoftSkillsScore are weighted contributions, so a General
+        // section's contribution would otherwise be invisible.
+        var sectionResults = await _uow.SectionResults.Query()
+            .Where(sr => attemptIds.Contains(sr.AttemptId))
+            .Include(sr => sr.Section)
+            .ToListAsync();
+
+        var byAttempt = sectionResults
+            .Where(sr => sr.Section != null)
+            .GroupBy(sr => sr.AttemptId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        return snapshots.Select(p =>
+        {
+            var breakdown = new List<ProgressSectionBreakdownDto>();
+            if (byAttempt.TryGetValue(p.AttemptId, out var secs) && secs.Count > 0)
+            {
+                var totalWeight = secs.Sum(sr => sr.Section.WeightPercentage);
+                breakdown = secs
+                    .OrderBy(sr => sr.Section.OrderIndex)
+                    .Select(sr => new ProgressSectionBreakdownDto(
+                        sr.Section.Name,
+                        sr.Section.Type,
+                        sr.Percentage,
+                        sr.Score,
+                        sr.MaxScore,
+                        totalWeight == 0
+                            ? 0
+                            : Math.Round(sr.Percentage * sr.Section.WeightPercentage / totalWeight, 2)
+                    ))
+                    .ToList();
+            }
+
+            return new ProgressSnapshotDto(
+                p.AttemptId,
+                p.OverallScore,
+                p.TechnicalScore,
+                p.SoftSkillsScore,
+                p.RecordedAt,
+                p.Attempt?.Assessment?.Name,
+                breakdown
+            );
+        }).ToList();
     }
 
     // -------------------------------------------------------------------------

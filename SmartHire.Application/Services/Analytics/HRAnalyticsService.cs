@@ -270,4 +270,190 @@ public class HRAnalyticsService : IHRAnalyticsService
 
         return Math.Round(100m * passed / submitted, 2);
     }
+
+    // ── Hiring funnel ─────────────────────────────────────────────────────────
+    public async Task<HiringFunnelDto> GetFunnelAsync(Guid companyId)
+    {
+        var campaignIds = await _uow.Campaigns.Query()
+            .Where(c => c.CompanyId == companyId)
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var applied = await _uow.Applications.Query()
+            .CountAsync(a => campaignIds.Contains(a.CampaignId));
+
+        var started = await _uow.Attempts.Query()
+            .CountAsync(a =>
+                a.CampaignId.HasValue &&
+                campaignIds.Contains(a.CampaignId!.Value));
+
+        var completed = await _uow.Attempts.Query()
+            .CountAsync(a =>
+                a.CampaignId.HasValue &&
+                campaignIds.Contains(a.CampaignId!.Value) &&
+                (a.Status == AttemptStatus.Submitted ||
+                 a.Status == AttemptStatus.AutoSubmitted));
+
+        var passed = await _uow.Results.Query()
+            .CountAsync(r =>
+                r.Attempt.CampaignId.HasValue &&
+                campaignIds.Contains(r.Attempt.CampaignId!.Value) &&
+                r.PassedThreshold);
+
+        var shortlisted = await _uow.Applications.Query()
+            .CountAsync(a =>
+                campaignIds.Contains(a.CampaignId) &&
+                a.Status == ApplicationStatus.Shortlisted);
+
+        var hired = await _uow.Applications.Query()
+            .CountAsync(a =>
+                campaignIds.Contains(a.CampaignId) &&
+                a.Status == ApplicationStatus.Hired);
+
+        return new HiringFunnelDto(applied, started, completed, passed, shortlisted, hired);
+    }
+
+    // ── Score distribution ────────────────────────────────────────────────────
+    public async Task<List<ScoreDistributionItemDto>> GetScoreDistributionAsync(Guid companyId)
+    {
+        var campaignIds = await _uow.Campaigns.Query()
+            .Where(c => c.CompanyId == companyId)
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var scores = await _uow.Results.Query()
+            .Where(r =>
+                r.Attempt.CampaignId.HasValue &&
+                campaignIds.Contains(r.Attempt.CampaignId!.Value))
+            .Select(r => r.OverallScore)
+            .ToListAsync();
+
+        var labels = new[] {
+            "0–10%", "11–20%", "21–30%", "31–40%", "41–50%",
+            "51–60%", "61–70%", "71–80%", "81–90%", "91–100%"
+        };
+
+        var result = new List<ScoreDistributionItemDto>();
+        for (int i = 0; i < 10; i++)
+        {
+            decimal low  = i * 10m;
+            decimal high = (i + 1) * 10m;
+            var count = i == 9
+                ? scores.Count(s => s >= low && s <= 100m)
+                : scores.Count(s => s >= low && s < high);
+            result.Add(new ScoreDistributionItemDto(labels[i], count));
+        }
+        return result;
+    }
+
+    // ── Monthly trend (last 12 months) ────────────────────────────────────────
+    public async Task<List<MonthlyTrendItemDto>> GetMonthlyTrendAsync(Guid companyId)
+    {
+        var campaignIds = await _uow.Campaigns.Query()
+            .Where(c => c.CompanyId == companyId)
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var cutoff = DateTime.UtcNow.AddMonths(-12);
+
+        var appsByMonth = await _uow.Applications.Query()
+            .Where(a => campaignIds.Contains(a.CampaignId) && a.SubmittedAt >= cutoff)
+            .GroupBy(a => new { a.SubmittedAt.Year, a.SubmittedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToListAsync();
+
+        var assessedByMonth = await _uow.Attempts.Query()
+            .Where(a =>
+                a.CampaignId.HasValue &&
+                campaignIds.Contains(a.CampaignId!.Value) &&
+                a.SubmittedAt.HasValue &&
+                a.SubmittedAt!.Value >= cutoff &&
+                (a.Status == AttemptStatus.Submitted ||
+                 a.Status == AttemptStatus.AutoSubmitted))
+            .GroupBy(a => new { a.SubmittedAt!.Value.Year, a.SubmittedAt!.Value.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToListAsync();
+
+        var qualifiedByMonth = await _uow.Results.Query()
+            .Where(r =>
+                r.Attempt.CampaignId.HasValue &&
+                campaignIds.Contains(r.Attempt.CampaignId!.Value) &&
+                r.PassedThreshold &&
+                r.CreatedAt >= cutoff)
+            .GroupBy(r => new { r.CreatedAt.Year, r.CreatedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToListAsync();
+
+        var hiredByMonth = await _uow.StatusHistory.Query()
+            .Where(h =>
+                h.ToStatus == ApplicationStatus.Hired &&
+                campaignIds.Contains(h.JobApplication.CampaignId) &&
+                h.ChangedAt >= cutoff)
+            .GroupBy(h => new { h.ChangedAt.Year, h.ChangedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToListAsync();
+
+        var result = new List<MonthlyTrendItemDto>();
+        for (int m = 11; m >= 0; m--)
+        {
+            var date  = DateTime.UtcNow.AddMonths(-m);
+            var y     = date.Year;
+            var mo    = date.Month;
+            var label = date.ToString("MMM");
+
+            result.Add(new MonthlyTrendItemDto(
+                label,
+                appsByMonth    .FirstOrDefault(x => x.Year == y && x.Month == mo)?.Count ?? 0,
+                assessedByMonth.FirstOrDefault(x => x.Year == y && x.Month == mo)?.Count ?? 0,
+                qualifiedByMonth.FirstOrDefault(x => x.Year == y && x.Month == mo)?.Count ?? 0,
+                hiredByMonth   .FirstOrDefault(x => x.Year == y && x.Month == mo)?.Count ?? 0));
+        }
+        return result;
+    }
+
+    // ── Extended metrics ──────────────────────────────────────────────────────
+    public async Task<ExtendedMetricsDto> GetExtendedMetricsAsync(Guid companyId)
+    {
+        var campaignIds = await _uow.Campaigns.Query()
+            .Where(c => c.CompanyId == companyId)
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var scores = await _uow.Results.Query()
+            .Where(r =>
+                r.Attempt.CampaignId.HasValue &&
+                campaignIds.Contains(r.Attempt.CampaignId!.Value))
+            .Select(r => new { r.TechnicalScore, r.SoftSkillsScore })
+            .ToListAsync();
+
+        var avgTech = scores.Count == 0 ? 0m
+            : Math.Round(scores.Average(r => r.TechnicalScore), 2);
+        var avgSoft = scores.Count == 0 ? 0m
+            : Math.Round(scores.Average(r => r.SoftSkillsScore), 2);
+
+        var timePairs = await _uow.Attempts.Query()
+            .Where(a =>
+                a.CampaignId.HasValue &&
+                campaignIds.Contains(a.CampaignId!.Value) &&
+                a.SubmittedAt.HasValue &&
+                (a.Status == AttemptStatus.Submitted ||
+                 a.Status == AttemptStatus.AutoSubmitted))
+            .Select(a => new { a.StartedAt, SubmittedAt = a.SubmittedAt!.Value })
+            .ToListAsync();
+
+        double? avgMinutes = timePairs.Count == 0 ? null
+            : Math.Round(timePairs.Average(p => (p.SubmittedAt - p.StartedAt).TotalMinutes), 1);
+
+        var totalAttempts = await _uow.Attempts.Query()
+            .CountAsync(a =>
+                a.CampaignId.HasValue &&
+                campaignIds.Contains(a.CampaignId!.Value));
+
+        var completedAttempts = timePairs.Count;
+
+        var dropoffRate = totalAttempts == 0 ? 0m
+            : Math.Round(100m * (totalAttempts - completedAttempts) / totalAttempts, 2);
+
+        return new ExtendedMetricsDto(avgTech, avgSoft, avgMinutes, dropoffRate);
+    }
 }

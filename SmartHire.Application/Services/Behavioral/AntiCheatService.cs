@@ -136,6 +136,7 @@ public class AntiCheatService : IAntiCheatService
             {
                 AttemptId = a.Id,
                 a.CandidateProfileId,
+                JobApplicationId = a.JobApplication != null ? (Guid?)a.JobApplication.Id : null,
                 CandidateName = a.CandidateProfile.FirstName + " " + a.CandidateProfile.LastName,
                 AppliedAt = a.JobApplication != null ? (DateTime?)a.JobApplication.SubmittedAt : null,
                 OverallScore = a.Result != null ? (decimal?)a.Result.OverallScore : null,
@@ -203,6 +204,7 @@ public class AntiCheatService : IAntiCheatService
             return new BehavioralFlagSummaryDto(
                 Id: r.AttemptId,
                 CandidateId: r.CandidateProfileId,
+                JobApplicationId: r.JobApplicationId,
                 CandidateName: r.CandidateName,
                 CampaignTitle: campaign.Title,
                 AppliedAt: r.AppliedAt,

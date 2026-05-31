@@ -41,6 +41,7 @@ public class SmartHireDbContext
     public DbSet<CandidateReadinessScore> CandidateReadinessScores { get; set; }
     public DbSet<CandidateSkillGap> CandidateSkillGaps { get; set; }
     public DbSet<CandidateProgressSnapshot> CandidateProgress { get; set; }
+    public DbSet<CandidateSavedJob> CandidateSavedJobs { get; set; }
     #endregion
 
     #region Company

@@ -32,7 +32,7 @@ public class NotificationService : INotificationService
             CreatedAt = DateTime.UtcNow
         });
 
-       
+        await _uow.SaveChangesAsync();
     }
 
     // ── Read ─────────────────────────────────────────────────────────────────

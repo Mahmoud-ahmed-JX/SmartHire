@@ -39,6 +39,9 @@ namespace SmartHire.Application.Dtos.Campaigns
 
         public Guid? LinkedAssessmentId { get; set; }
         public string? LinkedAssessmentName { get; set; }
+        public DateTime? LinkedAssessmentStartDate { get; set; }
+        public DateTime? LinkedAssessmentEndDate { get; set; }
+        public int? LinkedAssessmentAttemptsAllowed { get; set; }
         public int TotalApplicants { get; set; }
         public int QualifiedApplicants { get; set; }
         public int UnderReviewApplicants { get; set; }

@@ -39,6 +39,9 @@ public class CampaignAssessmentService : ICampaignAssessmentService
                                       a.CompanyId == _cu.CompanyId)
             ?? throw new NotFoundException("Assessment", dto.AssessmentId);
 
+        if (assessment.Status != AssessmentStatus.Published)
+            throw new AppValidationException("Only Published assessments can be linked to a campaign.");
+
         var exists = await _uow.CampaignAssessments.Query()
             .AnyAsync(ca => ca.CampaignId == campaignId &&
                             ca.AssessmentId == dto.AssessmentId);

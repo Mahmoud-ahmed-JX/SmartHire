@@ -57,4 +57,28 @@ public class HRAnalyticsController : ControllerBase
     public async Task<ActionResult<ApiResponse<decimal>>> PassRate()
         => Ok(ApiResponse<decimal>.Ok(
             await _svc.GetPassRateAsync(_cu.CompanyId!.Value)));
+
+    // GET /api/hr/analytics/funnel
+    [HttpGet("funnel")]
+    public async Task<ActionResult<ApiResponse<HiringFunnelDto>>> Funnel()
+        => Ok(ApiResponse<HiringFunnelDto>.Ok(
+            await _svc.GetFunnelAsync(_cu.CompanyId!.Value)));
+
+    // GET /api/hr/analytics/score-distribution
+    [HttpGet("score-distribution")]
+    public async Task<ActionResult<ApiResponse<List<ScoreDistributionItemDto>>>> ScoreDistribution()
+        => Ok(ApiResponse<List<ScoreDistributionItemDto>>.Ok(
+            await _svc.GetScoreDistributionAsync(_cu.CompanyId!.Value)));
+
+    // GET /api/hr/analytics/monthly-trend
+    [HttpGet("monthly-trend")]
+    public async Task<ActionResult<ApiResponse<List<MonthlyTrendItemDto>>>> MonthlyTrend()
+        => Ok(ApiResponse<List<MonthlyTrendItemDto>>.Ok(
+            await _svc.GetMonthlyTrendAsync(_cu.CompanyId!.Value)));
+
+    // GET /api/hr/analytics/extended-metrics
+    [HttpGet("extended-metrics")]
+    public async Task<ActionResult<ApiResponse<ExtendedMetricsDto>>> ExtendedMetrics()
+        => Ok(ApiResponse<ExtendedMetricsDto>.Ok(
+            await _svc.GetExtendedMetricsAsync(_cu.CompanyId!.Value)));
 }

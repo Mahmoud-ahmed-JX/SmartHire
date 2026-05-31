@@ -38,12 +38,27 @@ public class AssessmentService : IAssessmentService
 
         var items = await q
             .Include(a => a.Sections.OrderBy(s => s.OrderIndex))
+                .ThenInclude(s => s.AssessmentQuestions)
+            .Include(a => a.CampaignLinks)
+            .Include(a => a.Attempts)
             .Skip((page - 1) * size)
             .Take(size)
             .ToListAsync();
 
-        return PagedResult<AssessmentDto>.Create(
-            _mapper.Map<List<AssessmentDto>>(items), total, page, size);
+        var dtos = _mapper.Map<List<AssessmentDto>>(items);
+        for (int i = 0; i < items.Count; i++)
+        {
+            dtos[i].TotalQuestions = items[i].Sections.Sum(s => s.AssessmentQuestions.Count);
+            dtos[i].LinkedCampaignsCount = items[i].CampaignLinks.Count;
+            var completedAttempts = items[i].Attempts
+                .Where(a => a.Status == AttemptStatus.Submitted || a.Status == AttemptStatus.AutoSubmitted)
+                .ToList();
+            dtos[i].AverageScore = completedAttempts.Count > 0
+                ? Math.Round(completedAttempts.Average(a => a.Percentage), 1)
+                : null;
+        }
+
+        return PagedResult<AssessmentDto>.Create(dtos, total, page, size);
     }
 
     public async Task<AssessmentDto> GetByIdAsync(Guid id)
@@ -165,6 +180,14 @@ public class AssessmentService : IAssessmentService
     {
         var e = await GetOwnedAsync(id);
         e.Status = AssessmentStatus.Archived;
+
+        // Auto-unlink from any campaigns so candidates cannot start an archived assessment
+        var links = await _uow.CampaignAssessments.Query(track: true)
+            .Where(ca => ca.AssessmentId == id)
+            .ToListAsync();
+        foreach (var link in links)
+            _uow.CampaignAssessments.Remove(link);
+
         await _uow.SaveChangesAsync();
         return true;
     }
@@ -306,22 +329,22 @@ public class AssessmentService : IAssessmentService
         for (int i = 0; i < orderedIds.Count; i++)
         {
             var s = sections.FirstOrDefault(x => x.Id == orderedIds[i]);
-            if (s != null) s.OrderIndex = i + 1;
+            if (s is not null)
+                s.OrderIndex = i + 1;
         }
 
         await _uow.SaveChangesAsync();
     }
 
     // -------------------------------------------------------------------------
-    // Helpers
+    // Private helpers
     // -------------------------------------------------------------------------
 
-    /// <summary>
-    /// Loads the Assessment entity with tracking, verifying it belongs
-    /// to the current user's company. Throws NotFoundException if not found.
-    /// </summary>
-    private async Task<Assessment> GetOwnedAsync(Guid id) =>
-        await _uow.Assessments.Query(track: true)
-            .FirstOrDefaultAsync(a => a.Id == id && a.CompanyId == _cu.CompanyId)
-        ?? throw new NotFoundException("Assessment", id);
+    private async Task<Assessment> GetOwnedAsync(Guid id)
+    {
+        return await _uow.Assessments.Query(track: true)
+            .FirstOrDefaultAsync(a => a.Id == id &&
+                                      a.CompanyId == _cu.CompanyId)
+            ?? throw new NotFoundException("Assessment", id);
+    }
 }

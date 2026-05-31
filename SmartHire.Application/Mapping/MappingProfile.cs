@@ -102,6 +102,15 @@ namespace SmartHire.Application.Mapping
             .ForMember(d => d.LinkedAssessmentName,
                 o => o.MapFrom(s => s.LinkedAssessments
                     .Select(la => la.Assessment.Name).FirstOrDefault()))
+            .ForMember(d => d.LinkedAssessmentStartDate,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => (DateTime?)la.StartDateTime).FirstOrDefault()))
+            .ForMember(d => d.LinkedAssessmentEndDate,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => (DateTime?)la.EndDateTime).FirstOrDefault()))
+            .ForMember(d => d.LinkedAssessmentAttemptsAllowed,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => (int?)la.AttemptsAllowed).FirstOrDefault()))
             .ForMember(d => d.TotalApplicants,
                 o => o.MapFrom(s => s.Applications.Count))
             .ForMember(d => d.QualifiedApplicants,

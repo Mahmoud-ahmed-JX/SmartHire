@@ -21,4 +21,10 @@ public class AssessmentDto
     public DateTime CreatedAt { get; set; }
 
     public List<AssessmentSectionDto> Sections { get; set; } = new();
+
+    public int TotalQuestions { get; set; }
+
+    public int LinkedCampaignsCount { get; set; }
+
+    public decimal? AverageScore { get; set; }
 }

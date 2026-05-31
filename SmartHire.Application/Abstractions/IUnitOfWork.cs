@@ -28,6 +28,7 @@ namespace SmartHire.Application.Abstractions
         IGenericRepository<CandidateReadinessScore> Readiness { get; }
         //IGenericRepository<CandidateRecommendation> Recommendations { get; }
         IGenericRepository<CandidateProgressSnapshot> Progress { get; }
+        IGenericRepository<CandidateSavedJob> SavedJobs { get; }
         #endregion
 
         #region Company

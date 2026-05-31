@@ -584,6 +584,7 @@ public class AttemptService : IAttemptService
             .Select(a => new PracticeHistoryDto
             {
                 AttemptId = a.Id,
+                AssessmentId = a.AssessmentId,
                 AssessmentName = a.Assessment.Name,
                 Status = a.Status,
                 Percentage = a.Percentage,

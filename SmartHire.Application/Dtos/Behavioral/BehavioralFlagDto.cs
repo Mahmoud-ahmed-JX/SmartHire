@@ -26,6 +26,7 @@ namespace SmartHire.Application.Dtos.Behavioral
     public record BehavioralFlagSummaryDto(
         Guid Id,                       // attempt id — used as flag-group id
         Guid CandidateId,
+        Guid? JobApplicationId,        // application id — used to link to applicant profile
         string CandidateName,
         string? CampaignTitle,
         DateTime? AppliedAt,

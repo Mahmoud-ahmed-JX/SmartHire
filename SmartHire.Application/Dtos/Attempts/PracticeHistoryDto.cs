@@ -10,6 +10,7 @@ namespace SmartHire.Application.Dtos.Attempts
     public class PracticeHistoryDto
     {
         public Guid AttemptId { get; set; }
+        public Guid AssessmentId { get; set; }
         public string AssessmentName { get; set; } = string.Empty;
         public AttemptStatus Status { get; set; }
         public decimal? Percentage { get; set; }

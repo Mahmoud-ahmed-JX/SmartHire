@@ -1,0 +1,59 @@
+.page{padding:32px;display:flex;flex-direction:column;gap:24px;}
+@media(max-width:640px){.page{padding:16px;gap:16px;}}
+.pageHeader{}.pageTitle{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;}.pageSubtitle{color:var(--zinc-600);margin-top:4px;}
+/* Empty state */
+.emptyState{padding:64px;text-align:center;}
+.emptyText{color:var(--zinc-600);margin-bottom:16px;}
+.heroGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;}
+@media(max-width:1024px){.heroGrid{grid-template-columns:1fr;}}
+.card{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.cardTitle{font-size:var(--text-lg);color:var(--zinc-900);font-weight:400;margin-bottom:20px;}
+.midGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+@media(max-width:1024px){.midGrid{grid-template-columns:1fr;}}
+/* Gauge */
+.gaugeCard{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);display:flex;flex-direction:column;align-items:center;gap:16px;}
+.gaugeSvg{width:208px;height:208px;}
+.gaugeStats{display:flex;gap:32px;}
+.gaugeStat{text-align:center;}
+.gaugeStatNum{font-size:var(--text-xl);color:var(--zinc-900);}
+.gaugeStatLabel{font-size:var(--text-xs);color:var(--zinc-500);margin-top:2px;}
+.gaugeSub{font-size:var(--text-xs);color:var(--zinc-500);}
+/* Milestones */
+.milestoneList{display:flex;flex-direction:column;gap:10px;}
+.milestone{display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--radius);border:1px solid var(--zinc-200);}
+.milestoneReached{border-color:#bbf7d0;background:var(--green-50);}
+.milestoneIcon{font-size:18px;flex-shrink:0;}
+.milestoneInfo{flex:1;display:flex;flex-direction:column;}
+.milestoneLabel{font-size:var(--text-sm);color:var(--zinc-900);}
+.milestoneThreshold{font-size:var(--text-xs);color:var(--zinc-500);}
+.milestoneCheck{color:var(--green-600);flex-shrink:0;}
+.milestoneLock{font-size:14px;flex-shrink:0;}
+/* Next steps */
+.nextStepsList{display:flex;flex-direction:column;gap:12px;}
+.nextStep{display:flex;align-items:flex-start;gap:12px;}
+.nextStepNum{width:24px;height:24px;border-radius:50%;background:var(--blue-600);color:#fff;display:flex;align-items:center;justify-content:center;font-size:var(--text-xs);flex-shrink:0;}
+.nextStepText{font-size:var(--text-sm);color:var(--zinc-700);line-height:1.5;}
+.practiceLink{display:flex;align-items:center;gap:6px;padding:8px 16px;background:var(--blue-600);color:#fff;border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;margin-top:4px;}
+.practiceLink:hover{background:var(--blue-700);color:#fff;}
+/* Footer buttons */
+.footerBtns{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.outlineBtn{display:flex;align-items:center;gap:6px;padding:8px 20px;border:1px solid var(--zinc-300);color:var(--zinc-700);border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;transition:var(--transition);}
+.outlineBtn:hover{background:var(--zinc-50);color:var(--zinc-900);}
+.primaryBtn{display:flex;align-items:center;gap:6px;padding:8px 20px;background:var(--blue-600);color:#fff;border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;transition:var(--transition);}
+.primaryBtn:hover{background:var(--blue-700);color:#fff;}
+/* Role readiness */
+.roleGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+@media(max-width:1024px){.roleGrid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:640px){.roleGrid{grid-template-columns:1fr;}}
+.roleCard{padding:16px;border:1px solid var(--zinc-200);border-radius:var(--radius);}
+.roleTop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px;}
+.roleTitle{font-size:var(--text-sm);color:var(--zinc-900);line-height:1.4;}
+.roleStatus{font-size:10px;padding:2px 8px;border-radius:var(--radius-full);white-space:nowrap;}
+.statusGreen{background:var(--green-50);color:var(--green-700);}
+.statusBlue{background:var(--blue-50);color:var(--blue-700);}
+.statusAmber{background:var(--amber-50);color:var(--amber-600);}
+.statusRed{background:var(--red-50);color:var(--red-700);}
+.roleScoreRow{margin-bottom:8px;}
+.roleScore{font-size:var(--text-2xl);color:var(--zinc-900);}
+.roleBar{height:8px;background:var(--zinc-200);border-radius:var(--radius-full);overflow:hidden;}
+.roleBarFill{height:100%;border-radius:var(--radius-full);}

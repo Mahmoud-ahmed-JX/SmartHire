@@ -35,6 +35,7 @@ import HRAnalytics from "./pages/hr/HRAnalytics";
 import BehavioralFlags from "./pages/hr/BehavioralFlags";
 import AntiCheatConfig from "./pages/hr/AntiCheatConfig";
 import AssessmentPreview from "./pages/hr/AssessmentPreview";
+import HRSettings from "./pages/hr/HRSettings";
 
 // Candidate Pages
 import CandidateDashboard from "./pages/candidate/CandidateDashboard";
@@ -65,7 +66,6 @@ export const router = createBrowserRouter([
   { path: "/", Component: Landing },
   { path: "/role-selection", Component: RoleSelection },
 
-  // Auth pages — bounce logged-in users to their dashboard
   {
     Component: RedirectIfAuthenticated,
     children: [
@@ -78,7 +78,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // HR (HR role only)
   {
     element: <ProtectedRoute allowedRoles={["HR"]} />,
     children: [
@@ -106,12 +105,12 @@ export const router = createBrowserRouter([
           { path: "analytics", Component: HRAnalytics },
           { path: "behavioral-flags", Component: BehavioralFlags },
           { path: "anti-cheat", Component: AntiCheatConfig },
+          { path: "settings", Component: HRSettings },
         ],
       },
     ],
   },
 
-  // Candidate (Candidate role only)
   {
     element: <ProtectedRoute allowedRoles={["Candidate"]} />,
     children: [
@@ -136,12 +135,10 @@ export const router = createBrowserRouter([
           { path: "settings", Component: CandidateSettings },
         ],
       },
-      // Assessment — fullscreen, no sidebar layout
       { path: "/candidate/assessment/:id", Component: TakeAssessment },
     ],
   },
 
-  // Admin (Admin role only)
   {
     element: <ProtectedRoute allowedRoles={["Admin"]} />,
     children: [

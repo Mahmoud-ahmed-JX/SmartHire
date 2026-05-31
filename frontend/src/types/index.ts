@@ -167,14 +167,28 @@ export interface Recommendation {
   suggestedDurationMinutes?: number;
 }
 
+// Backend: ProgressSectionBreakdownDto(string SectionName, SectionType SectionType,
+//          decimal Percentage, decimal Score, decimal MaxScore, decimal WeightedContribution)
+export interface ProgressSectionBreakdown {
+  sectionName: string;
+  sectionType: SectionType;
+  percentage: number;          // the section's own score
+  score: number;
+  maxScore: number;
+  weightedContribution: number; // how much this section adds to the overall score
+}
+
 // Backend: ProgressSnapshotDto(Guid AttemptId, decimal OverallScore,
-//          decimal TechnicalScore, decimal SoftSkillsScore, DateTime RecordedAt)
+//          decimal TechnicalScore, decimal SoftSkillsScore, DateTime RecordedAt,
+//          string? AssessmentName, IReadOnlyList<ProgressSectionBreakdownDto> SectionBreakdown)
 export interface ProgressSnapshot {
   attemptId: string;
   overallScore: number;
   technicalScore: number;
   softSkillsScore: number;
   recordedAt: string;
+  assessmentName?: string;
+  sectionBreakdown?: ProgressSectionBreakdown[];
 }
 
 // ─── Jobs ─────────────────────────────────────────────────────
@@ -517,9 +531,10 @@ export interface RankedCandidate {
 }
 
 // ─── Practice history ─────────────────────────────────────────
-// Backend: PracticeHistoryDto { AttemptId, AssessmentName, Status, Percentage?, StartedAt, SubmittedAt? }
+// Backend: PracticeHistoryDto { AttemptId, AssessmentId, AssessmentName, Status, Percentage?, StartedAt, SubmittedAt? }
 export interface PracticeHistory {
   attemptId: string;
+  assessmentId: string;
   assessmentName: string;
   status: AttemptStatus;
   percentage?: number;

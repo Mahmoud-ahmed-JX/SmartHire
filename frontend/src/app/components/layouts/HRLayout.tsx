@@ -1,213 +1,152 @@
+import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, Briefcase, BarChart3, AlertTriangle, LogOut, ShieldCheck, Menu, X, FileText, Bell } from "lucide-react";
-import { useState } from "react";
-import { useToast } from "../Toast";
+import { LayoutDashboardIcon, BriefcaseIcon, FileTextIcon, Building2Icon, BarChart3Icon, ShieldCheckIcon, AlertTriangleIcon, BellIcon, LogOutIcon, MenuIcon, XIcon, SettingsIcon } from "../../../components/Icons";
 import { useAuth } from "../../../context/AuthContext";
+import { api } from "../../../services/api";
+import { ENDPOINTS } from "../../../services/endpoints";
+import { logoutApi } from "../../../features/auth/api/authApi";
+import ErrorBoundary from "../../../components/ErrorBoundary";
+import type { Notification } from "../../../types";
+import styles from "../../layouts/HRLayout.module.css";
+
+const NAV = [
+  { name: "Dashboard",            href: "/hr",                   Icon: LayoutDashboardIcon },
+  { name: "Campaigns",            href: "/hr/campaigns",         Icon: BriefcaseIcon       },
+  { name: "Assessments",          href: "/hr/assessments",       Icon: FileTextIcon        },
+  { name: "Company Profile",      href: "/hr/company",           Icon: Building2Icon       },
+  { name: "Analytics",            href: "/hr/analytics",         Icon: BarChart3Icon       },
+  { name: "Behavioral Analytics", href: "/hr/behavioral-flags",  Icon: AlertTriangleIcon   },
+  { name: "Anti-Cheat Config",    href: "/hr/anti-cheat",        Icon: ShieldCheckIcon     },
+  { name: "Notifications",        href: "/hr/notifications",     Icon: BellIcon            },
+  { name: "Settings",             href: "/hr/settings",          Icon: SettingsIcon        },
+];
 
 export default function HRLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { showToast } = useToast();
-  const { logout } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const unreadCount = 3;
+  const { logout: clearAuth } = useAuth();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [mobileOpen, setMobileOpen]       = useState(false);
+  const [showNotifs, setShowNotifs]       = useState(false);
+  const [showLogout, setShowLogout]       = useState(false);
+  const unread = notifications.filter(n => !n.isRead).length;
 
-  const handleSignOut = () => {
-    setShowLogoutConfirm(false);
-    logout();
-    showToast("You have been signed out successfully", "success");
-    navigate("/login", { replace: true });
-  };
+  useEffect(() => {
+    const fetchNotifs = () => api.get<{ items: Notification[] }>(ENDPOINTS.NOTIFICATIONS.LIST)
+      .then(r => setNotifications(r.items ?? []))
+      .catch(() => {});
+    fetchNotifs();
+    const id = setInterval(fetchNotifs, 60_000);
+    return () => clearInterval(id);
+  }, []);
 
-  const navigation = [
-    { name: "Dashboard", href: "/hr", icon: LayoutDashboard },
-    { name: "Campaigns", href: "/hr/campaigns", icon: Briefcase },
-    { name: "Assessments", href: "/hr/assessments", icon: FileText },
-    { name: "Company Profile", href: "/hr/company", icon: Building2 },
-    { name: "Analytics", href: "/hr/analytics", icon: BarChart3 },
-    { name: "Behavioral Analytics", href: "/hr/behavioral-flags", icon: AlertTriangle },
-    { name: "Anti-Cheat Config", href: "/hr/anti-cheat", icon: ShieldCheck },
-  ];
+  async function markRead(id: string) { await api.put(ENDPOINTS.NOTIFICATIONS.READ(id)).catch(() => {}); setNotifications(p => p.map(n => n.id === id ? { ...n, isRead: true } : n)); }
+  async function markAllRead() { await api.put(ENDPOINTS.NOTIFICATIONS.READ_ALL).catch(() => {}); setNotifications(p => p.map(n => ({ ...n, isRead: true }))); }
 
-  const notifications = [
-    { id: 1, title: "New Application", message: "John Smith applied for Senior Frontend Developer", time: "5 min ago", read: false },
-    { id: 2, title: "Assessment Completed", message: "Sarah Johnson completed the Frontend Assessment", time: "1 hour ago", read: false },
-    { id: 3, title: "Campaign Published", message: "React Developer campaign is now live", time: "2 hours ago", read: false },
-    { id: 4, title: "Threshold Met", message: "3 candidates passed the minimum score", time: "3 hours ago", read: true },
-  ];
+  async function handleSignOut() {
+    setShowLogout(false);
+    await logoutApi();
+    clearAuth();
+    navigate("/login");
+  }
 
   return (
-    <div className="flex h-screen bg-zinc-50">
+    <div className={styles.layout}>
       {/* Mobile header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 bg-white border-b border-zinc-200 z-50 h-16 flex items-center justify-between px-4">
-        <div className="flex items-center">
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 -ml-2 text-zinc-700 hover:bg-zinc-100 rounded-lg"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+      <div className={styles.mobileHeader}>
+        <div className={styles.mobileLeft}>
+          <button onClick={() => setMobileOpen(o => !o)} className={styles.iconBtn}>
+            {mobileOpen ? <XIcon size={24} /> : <MenuIcon size={24} />}
           </button>
-          <div className="ml-4">
-            <h1 className="text-lg text-zinc-900">SmartHire</h1>
-            <p className="text-xs text-zinc-500">HR Portal</p>
+          <div className={styles.mobileBrand}>
+            <h1 className={styles.mobileBrandTitle}>SmartHire</h1>
+            <p className={styles.mobileBrandSub}>HR Portal</p>
           </div>
         </div>
-        <button
-          onClick={() => setShowNotifications(!showNotifications)}
-          className="relative p-2 text-zinc-700 hover:bg-zinc-100 rounded-lg"
-        >
-          <Bell className="w-5 h-5" />
-          {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 text-white text-xs rounded-full flex items-center justify-center">
-              {unreadCount}
-            </span>
-          )}
+        <button onClick={() => setShowNotifs(o => !o)} className={styles.notifBtn}>
+          <BellIcon size={20} />
+          {unread > 0 && <span className={styles.badge}>{unread}</span>}
         </button>
       </div>
 
-      {/* Mobile sidebar overlay */}
-      {mobileMenuOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black/50 z-40"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
+      {mobileOpen && <div className={styles.overlay} onClick={() => setMobileOpen(false)} />}
 
-      {/* Notification dropdown */}
-      {showNotifications && (
+      {/* Notifications */}
+      {showNotifs && (
         <>
-          <div
-            className="fixed inset-0 z-40"
-            onClick={() => setShowNotifications(false)}
-          />
-          <div className="fixed top-16 lg:top-4 right-4 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-zinc-200 shadow-xl z-50 max-h-[80vh] overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-zinc-200">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm text-zinc-900">Notifications</h3>
-                <button className="text-xs text-blue-600 hover:text-blue-700">Mark all as read</button>
-              </div>
+          <div className={styles.notifBackdrop} onClick={() => setShowNotifs(false)} />
+          <div className={styles.notifPanel}>
+            <div className={styles.notifHeader}>
+              <span className={styles.notifTitle}>Notifications</span>
+              <button onClick={markAllRead} className={styles.markAllBtn}>Mark all as read</button>
             </div>
-            <div className="flex-1 overflow-y-auto">
-              {notifications.map((notif) => (
-                <div
-                  key={notif.id}
-                  className={`p-4 border-b border-zinc-200 hover:bg-zinc-50 cursor-pointer ${!notif.read ? 'bg-blue-50/50' : ''}`}
-                >
-                  <div className="flex items-start gap-3">
-                    {!notif.read && <div className="w-2 h-2 bg-blue-600 rounded-full mt-1.5" />}
-                    <div className="flex-1">
-                      <h4 className="text-sm text-zinc-900">{notif.title}</h4>
-                      <p className="text-xs text-zinc-600 mt-1">{notif.message}</p>
-                      <p className="text-xs text-zinc-500 mt-1">{notif.time}</p>
+            <div className={styles.notifList}>
+              {notifications.slice(0, 5).map(n => (
+                <div key={n.id} onClick={() => markRead(n.id)} className={`${styles.notifItem} ${!n.isRead ? styles.notifUnread : ""}`}>
+                  <div className={styles.notifItemInner}>
+                    {!n.isRead && <div className={styles.unreadDot} />}
+                    <div>
+                      <h4 className={styles.notifItemTitle}>{n.title}</h4>
+                      <p className={styles.notifItemMsg}>{n.message}</p>
+                      <p className={styles.notifItemTime}>{new Date(n.createdAt).toLocaleTimeString()}</p>
                     </div>
                   </div>
                 </div>
               ))}
-            </div>
-            <div className="p-3 border-t border-zinc-200">
-              <Link
-                to="/hr/notifications"
-                onClick={() => setShowNotifications(false)}
-                className="block text-center text-xs text-blue-600 hover:text-blue-700"
-              >
-                View all notifications
-              </Link>
             </div>
           </div>
         </>
       )}
 
       {/* Sidebar */}
-      <aside className={`
-        fixed lg:static inset-y-0 left-0 z-40
-        w-64 bg-white border-r border-zinc-200 flex flex-col
-        transform transition-transform duration-200 ease-in-out
-        ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-      `}>
-        <div className="p-6 border-b border-zinc-200 lg:block hidden">
-          <h1 className="text-xl text-zinc-900">SmartHire</h1>
-          <p className="text-sm text-zinc-500 mt-1">HR Portal</p>
+      <aside className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""}`}>
+        <div className={styles.brand}>
+          <h1 className={styles.brandTitle}>SmartHire</h1>
+          <p className={styles.brandSub}>HR Portal</p>
         </div>
-
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto mt-16 lg:mt-0">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.href ||
-              (item.href !== "/hr" && location.pathname.startsWith(item.href));
-
+        <nav className={styles.nav}>
+          {NAV.map(({ name, href, Icon }) => {
+            const active = location.pathname === href || (href !== "/hr" && location.pathname.startsWith(href));
             return (
-              <Link
-                key={item.name}
-                to={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                  isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-zinc-700 hover:bg-zinc-100"
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="text-sm">{item.name}</span>
+              <Link key={name} to={href} onClick={() => setMobileOpen(false)} className={`${styles.navItem} ${active ? styles.navItemActive : ""}`}>
+                <Icon size={20} />
+                <span>{name}</span>
               </Link>
             );
           })}
         </nav>
-
-        <div className="p-4 border-t border-zinc-200">
-          <button
-            onClick={() => setShowLogoutConfirm(true)}
-            className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-zinc-700 hover:bg-zinc-100 transition-colors"
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="text-sm">Sign Out</span>
+        <div className={styles.sidebarFooter}>
+          <button onClick={() => setShowLogout(true)} className={styles.navItem}>
+            <LogOutIcon size={20} />
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Desktop header */}
-        <header className="hidden lg:flex items-center justify-end px-6 py-4 bg-white border-b border-zinc-200">
-          <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2 text-zinc-700 hover:bg-zinc-100 rounded-lg"
-          >
-            <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 text-white text-xs rounded-full flex items-center justify-center">
-                {unreadCount}
-              </span>
-            )}
+      {/* Main */}
+      <div className={styles.main}>
+        <header className={styles.desktopHeader}>
+          <button onClick={() => setShowNotifs(o => !o)} className={styles.notifBtn}>
+            <BellIcon size={20} />
+            {unread > 0 && <span className={styles.badge}>{unread}</span>}
           </button>
         </header>
-
-        <main className="flex-1 overflow-auto pt-16 lg:pt-0">
-          <Outlet />
+        <main className={styles.content}>
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 
-      {/* Logout Confirmation Modal */}
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h2 className="text-lg text-zinc-900 mb-2">Sign Out</h2>
-            <p className="text-sm text-zinc-600 mb-6">
-              Are you sure you want to sign out? Any unsaved changes will be lost.
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setShowLogoutConfirm(false)}
-                className="px-4 py-2 text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSignOut}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-              >
-                Sign Out
-              </button>
+      {/* Logout confirm */}
+      {showLogout && (
+        <div className={styles.modalBackdrop}>
+          <div className={styles.modal}>
+            <h2 className={styles.modalTitle}>Sign Out</h2>
+            <p className={styles.modalText}>Are you sure you want to sign out?</p>
+            <div className={styles.modalBtns}>
+              <button onClick={() => setShowLogout(false)} className={styles.cancelBtn}>Cancel</button>
+              <button onClick={handleSignOut} className={styles.signOutBtn}>Sign Out</button>
             </div>
           </div>
         </div>

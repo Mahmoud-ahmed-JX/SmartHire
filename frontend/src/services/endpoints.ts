@@ -26,6 +26,7 @@ export const ENDPOINTS = {
     SET_DEFAULT_DOCUMENT: (id: string) => `/candidate/documents/${id}/set-default`,
     APPLICATIONS:                 "/candidate/applications",
     APPLICATION:        (id: string) => `/candidate/applications/${id}`,
+    APPLICATION_TIMELINE: (id: string) => `/candidate/applications/${id}/timeline`,
     WITHDRAW:           (id: string) => `/candidate/applications/${id}/withdraw`,
     AVAILABLE_ASSESSMENTS:        "/candidate/assessments/available",
     START_ASSESSMENT:   (id: string) => `/candidate/assessments/${id}/start`,
@@ -44,6 +45,8 @@ export const ENDPOINTS = {
     RECOMMENDATIONS:              "/candidate/recommendations",
     PROGRESS_HISTORY:             "/candidate/progress-history",
     SETTINGS:                     "/candidate/settings",
+    SAVED_JOBS:                   "/candidate/saved-jobs",
+    SAVED_JOB:          (campaignId: string) => `/candidate/saved-jobs/${campaignId}`,
   },
 
   JOBS: {
@@ -54,9 +57,10 @@ export const ENDPOINTS = {
   },
 
   HR: {
-    DASHBOARD:   "/hr/dashboard",
-    COMPANY:     "/hr/company",
-    UPLOAD_LOGO: "/hr/company/logo",
+    DASHBOARD:         "/hr/dashboard",
+    RECENT_APPLICANTS: "/hr/recent-applicants",
+    COMPANY:           "/hr/company",
+    UPLOAD_LOGO:       "/hr/company/logo",
 
     CAMPAIGNS:            "/hr/campaigns",
     CAMPAIGN:    (id: string) => `/hr/campaigns/${id}`,
@@ -64,6 +68,8 @@ export const ENDPOINTS = {
     CLOSE:       (id: string) => `/hr/campaigns/${id}/close`,
     APPLICANTS:  (id: string) => `/hr/campaigns/${id}/applicants`,
     APPLICANT:   (cId: string, aId: string) => `/hr/campaigns/${cId}/applicants/${aId}`,
+    UPDATE_APPLICANT_STATUS: (cId: string, aId: string) => `/hr/campaigns/${cId}/applicants/${aId}/status`,
+    CAMPAIGN_ANALYTICS: (id: string) => `/hr/campaigns/${id}/analytics`,
 
     THRESHOLD_RULES:       (id: string) => `/hr/campaigns/${id}/threshold-rules`,
     APPLY_THRESHOLDS:      (id: string) => `/hr/campaigns/${id}/apply-thresholds`,
@@ -96,12 +102,16 @@ export const ENDPOINTS = {
 
     ANTI_CHEAT: "/hr/anti-cheat/config",
 
-    ANALYTICS_OVERVIEW:         "/hr/analytics/overview",
-    ANALYTICS_CAMPAIGNS:        "/hr/analytics/campaigns",
-    ANALYTICS_SECTIONS:         "/hr/analytics/sections",
-    ANALYTICS_BEHAVIORAL:       "/hr/analytics/behavioral",
-    ANALYTICS_COMPLETION_RATE:  "/hr/analytics/completion-rate",
-    ANALYTICS_PASS_RATE:        "/hr/analytics/pass-rate",
+    ANALYTICS_OVERVIEW:           "/hr/analytics/overview",
+    ANALYTICS_CAMPAIGNS:          "/hr/analytics/campaigns",
+    ANALYTICS_SECTIONS:           "/hr/analytics/sections",
+    ANALYTICS_BEHAVIORAL:         "/hr/analytics/behavioral",
+    ANALYTICS_COMPLETION_RATE:    "/hr/analytics/completion-rate",
+    ANALYTICS_PASS_RATE:          "/hr/analytics/pass-rate",
+    ANALYTICS_FUNNEL:             "/hr/analytics/funnel",
+    ANALYTICS_SCORE_DISTRIBUTION: "/hr/analytics/score-distribution",
+    ANALYTICS_MONTHLY_TREND:      "/hr/analytics/monthly-trend",
+    ANALYTICS_EXTENDED_METRICS:   "/hr/analytics/extended-metrics",
   },
 
   ADMIN: {

@@ -11,6 +11,8 @@ namespace SmartHire.Application.Dtos.Insights
     decimal OverallScore,
     decimal TechnicalScore,
     decimal SoftSkillsScore,
-    DateTime RecordedAt
+    DateTime RecordedAt,
+    string? AssessmentName,
+    IReadOnlyList<ProgressSectionBreakdownDto> SectionBreakdown
 );
 }

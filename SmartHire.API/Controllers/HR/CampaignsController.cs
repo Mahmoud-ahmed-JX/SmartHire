@@ -50,6 +50,13 @@ namespace SmartHire.API.Controllers.HR
         => Ok(ApiResponse<PagedResult<ApplicantDto>>.Ok(
         await _svc.GetApplicantsAsync(id, page, size)));
 
+        // GET /api/hr/campaigns/{campaignId}/applicants/{applicationId}
+        [HttpGet("{id:guid}/applicants/{applicationId:guid}")]
+        public async Task<ActionResult<ApiResponse<ApplicantProfileDto>>> ApplicantProfile(
+            Guid id, Guid applicationId)
+        => Ok(ApiResponse<ApplicantProfileDto>.Ok(
+            await _svc.GetApplicantProfileAsync(id, applicationId)));
+
         [HttpGet("{id:guid}/analytics")]
         public async Task<ActionResult<ApiResponse<CampaignAnalyticsDto>>> Analytics(
         Guid id, [FromServices] IHRAnalyticsService analytics)

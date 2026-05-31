@@ -151,8 +151,6 @@ export default function TakeAssessment() {
   const [error, setError] = useState("");
   const warningTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptIdRef = useRef<string>("");
-  const maxTabSwitchesRef = useRef(3);
-  const maxFocusLossesRef = useRef(5);
 
   // ── Start attempt on mount ────────────────────────────────────────────────
   useEffect(() => {
@@ -164,8 +162,6 @@ export default function TakeAssessment() {
       .then(a => {
         setAttempt(a);
         attemptIdRef.current = a.attemptId;
-        maxTabSwitchesRef.current = a.maxTabSwitches ?? 3;
-        maxFocusLossesRef.current = a.maxFocusLosses ?? 5;
         setQuestions(a.questions ?? []);
         const expiresAt = new Date(a.expiresAt).getTime();
         setTimeLeft(a.secondsRemaining ?? Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)));
@@ -199,23 +195,11 @@ export default function TakeAssessment() {
     const onVis = () => {
       if (!document.hidden) return;
       sendEvent("TabSwitch");
-      setTabSwitches(n => {
-        const next = n + 1;
-        const max = maxTabSwitchesRef.current;
-        const lvl = next >= max ? "critical" : next >= Math.max(1, Math.ceil(max * 0.6)) ? "warning" : "clean";
-        triggerWarning(`Tab switch detected (${next}/${max})`, lvl);
-        return next;
-      });
+      setTabSwitches(n => { const next = n + 1; triggerWarning(`Tab switch detected (${next})`, next >= 5 ? "critical" : next >= 3 ? "warning" : "clean"); return next; });
     };
     const onBlur = () => {
       sendEvent("FocusLoss");
-      setFocusLoss(n => {
-        const next = n + 1;
-        const max = maxFocusLossesRef.current;
-        const warnAt = Math.max(1, Math.ceil(max * 0.6));
-        if (next >= warnAt) triggerWarning(`Focus lost (${next}/${max} times)`, next >= max ? "critical" : "warning");
-        return next;
-      });
+      setFocusLoss(n => { const next = n + 1; if (next > 2) triggerWarning(`Focus lost (${next} times)`, next >= 5 ? "critical" : "warning"); return next; });
     };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("blur", onBlur);

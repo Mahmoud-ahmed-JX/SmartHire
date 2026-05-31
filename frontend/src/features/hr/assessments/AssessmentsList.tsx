@@ -1,139 +1,317 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { PlusIcon, SearchIcon, EditIcon, CheckCircle2Icon, FileTextIcon, TrendingUpIcon } from "../../../components/Icons";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Plus, Search, MoreVertical, Copy, Edit2, Eye, FileText, Briefcase, CheckCircle2, TrendingUp, Archive, Trash2 } from "lucide-react";
 import { useApiData } from "../../../hooks/useApiData";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
-import { ApiError } from "../../../components/ApiStates";
-import { ListSkeleton } from "../../../components/LoadingSkeleton";
-import EmptyState from "../../../components/EmptyState";
+import { useToast } from "../../../app/components/Toast";
 import type { Assessment } from "../../../types";
-import styles from "./AssessmentsList.module.css";
 
-const TrashIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>;
-const EyeIcon  = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>;
+type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
 
-export default function AssessmentsList() {
-  const navigate = useNavigate();
-  const { data: assData, loading, error, refetch } = useApiData<Assessment[] | { items: Assessment[] }>(ENDPOINTS.HR.ASSESSMENTS);
-  const assessments: Assessment[] = Array.isArray(assData) ? assData : (assData as any)?.items ?? [];
-  const [filter, setFilter]       = useState<"all"|"Published"|"Draft">("all");
-  const [search, setSearch]       = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [deleteTarget, setDelete] = useState<string | null>(null);
-  const [toast, setToast]         = useState("");
+export default function AssessmentsListImproved() {
+  const { data, loading, error, refetch } = useApiData<PagedOrArray<Assessment>>(ENDPOINTS.HR.ASSESSMENTS);
+  const { showToast } = useToast();
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "Published" | "Draft" | "Archived">("all");
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
-  const visible = assessments
-    .filter(a => filter === "all" || a.status === filter)
-    .filter(a => a.name.toLowerCase().includes(search.toLowerCase()));
+  const assessments: Assessment[] = useMemo(() => {
+    if (!data) return [];
+    return Array.isArray(data) ? data : data.items ?? [];
+  }, [data]);
 
-  function showToast(msg: string) { setToast(msg); setTimeout(() => setToast(""), 3000); }
+  const stats = useMemo(() => {
+    const s = { total: assessments.length, published: 0 };
+    assessments.forEach((a) => {
+      if (a.status === "Published") s.published++;
+    });
+    return s;
+  }, [assessments]);
 
-  async function handlePublish(id: string) {
-    try { await api.post(ENDPOINTS.HR.PUBLISH_ASSESSMENT(id)); refetch(); showToast("Assessment published"); } catch (e: any) { showToast(e.message); }
-  }
-  async function handleArchive(id: string) {
-    try { await api.post(ENDPOINTS.HR.ARCHIVE_ASSESSMENT(id)); refetch(); showToast("Assessment archived"); } catch (e: any) { showToast(e.message); }
-  }
-  async function handleDuplicate(id: string) {
-    try { await api.post(ENDPOINTS.HR.DUPLICATE_ASSESSMENT(id)); refetch(); showToast("Assessment duplicated"); } catch (e: any) { showToast(e.message); }
-  }
-  async function handleDelete(id: string) {
-    try { await api.delete(ENDPOINTS.HR.ASSESSMENT(id)); setDelete(null); refetch(); showToast("Assessment deleted"); } catch (e: any) { showToast(e.message); }
-  }
+  const filtered = useMemo(() => {
+    return assessments.filter((a) => {
+      if (statusFilter !== "all" && a.status !== statusFilter) return false;
+      if (search && !a.name.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    });
+  }, [assessments, statusFilter, search]);
 
-  if (loading) return <ListSkeleton />;
-  if (error)   return <ApiError message={error} onRetry={refetch} />;
+  const handleDuplicate = async (id: string) => {
+    try {
+      await api.post(ENDPOINTS.HR.DUPLICATE_ASSESSMENT(id));
+      showToast("Assessment duplicated", "success");
+      refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Duplicate failed", "error");
+    }
+  };
 
-  const stats = {
-    total:     assessments.length,
-    published: assessments.filter(a => a.status === "Published").length,
-    draft:     assessments.filter(a => a.status === "Draft").length,
+  const handleArchive = async (id: string) => {
+    setOpenMenu(null);
+    try {
+      await api.post(ENDPOINTS.HR.ARCHIVE_ASSESSMENT(id));
+      showToast("Assessment archived", "success");
+      refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Archive failed", "error");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setOpenMenu(null);
+    if (!window.confirm("Delete this assessment?")) return;
+    try {
+      await api.delete(ENDPOINTS.HR.ASSESSMENT(id));
+      showToast("Assessment deleted", "success");
+      refetch();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Delete failed", "error");
+    }
   };
 
   return (
-    <div className={styles.page}>
-      {toast && <div className={styles.toast}><CheckCircle2Icon size={16} /> {toast}</div>}
-
-      <div className={styles.topBar}>
-        <div><h1 className={styles.pageTitle}>Assessments</h1><p className={styles.pageSubtitle}>Build and manage assessments across campaigns</p></div>
-        <button onClick={() => setShowModal(true)} className={styles.createBtn}><PlusIcon size={16} /> Create Assessment</button>
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
+        <div>
+          <h1 className="text-xl sm:text-2xl text-zinc-900">Assessments</h1>
+          <p className="text-sm sm:text-base text-zinc-600 mt-1">Create, manage, and reuse assessments across campaigns</p>
+        </div>
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+        >
+          <Plus className="w-4 h-4" />
+          Create Assessment
+        </button>
       </div>
 
-      <div className={styles.statsGrid}>
-        {[
-          { Icon: FileTextIcon,    cls: styles.iconBlue,   inner: styles.iconBlueInner,  val: stats.total,     label: "Total"     },
-          { Icon: CheckCircle2Icon, cls: styles.iconGreen, inner: styles.iconGreenInner, val: stats.published, label: "Published" },
-          { Icon: TrendingUpIcon,  cls: styles.iconPurple, inner: styles.iconPurpleInner,val: stats.draft,     label: "Draft"     },
-        ].map(s => (
-          <div key={s.label} className={styles.statCard}>
-            <div className={`${styles.statIcon} ${s.cls}`}><s.Icon size={20} className={s.inner} /></div>
-            <div className={styles.statNum}>{s.val}</div>
-            <div className={styles.statLabel}>{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.filterBar}>
-        <div className={styles.searchWrap}><SearchIcon size={18} className={styles.searchIcon} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search assessments..." className={styles.searchInput} /></div>
-        <div className={styles.filterBtns}>{(["all","Published","Draft"] as const).map(f => <button key={f} onClick={() => setFilter(f)} className={`${styles.filterBtn} ${filter === f ? styles.filterBtnActive : ""}`}>{f === "all" ? "All" : f}</button>)}</div>
-      </div>
-
-      {visible.length === 0
-        ? <EmptyState icon="📋" title="No assessments" description="Create your first assessment." actionLabel="Create" onAction={() => setShowModal(true)} />
-        : (
-          <div className={styles.listCard}>
-            {visible.map(a => (
-              <div key={a.id} className={styles.row}>
-                <div className={styles.rowLeft}>
-                  <div className={`${styles.statusDot} ${a.status === "Published" ? styles.dotGreen : styles.dotAmber}`} />
-                  <div>
-                    <Link to={`/hr/assessments/${a.id}/preview`} className={styles.assessName}>{a.name}</Link>
-                    <div className={styles.assessMeta}>{a.sections?.length ?? 0} sections · {a.durationMinutes} min · {a.difficulty}</div>
-                  </div>
-                </div>
-                <div className={styles.rowRight}>
-                  <span className={`${styles.statusBadge} ${a.status === "Published" ? styles.badgeGreen : styles.badgeAmber}`}>{a.status}</span>
-                  {a.status === "Draft"     && <button onClick={() => handlePublish(a.id)} className={styles.publishSmBtn}>Publish</button>}
-                  {a.status === "Published" && <button onClick={() => handleArchive(a.id)} className={styles.archiveSmBtn}>Archive</button>}
-                  <Link to={`/hr/assessments/${a.id}/preview`} className={styles.iconBtn} title="Preview"><EyeIcon /></Link>
-                  <Link to={`/hr/assessments/${a.id}/edit`}    className={styles.iconBtn} title="Edit"><EditIcon size={15} /></Link>
-                  <button onClick={() => handleDuplicate(a.id)} className={`${styles.iconBtn} ${styles.iconBtnDup}`} title="Duplicate">⎘</button>
-                  <button onClick={() => setDelete(a.id)} className={styles.iconBtnDanger} title="Delete"><TrashIcon /></button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )
-      }
-
-      {/* Creation modal */}
-      {showModal && (
-        <div className={styles.modalBackdrop} onClick={() => setShowModal(false)}>
-          <div className={styles.modal} onClick={e => e.stopPropagation()}>
-            <h2 className={styles.modalTitle}>Create Assessment</h2>
-            <div className={styles.optionGrid}>
-              <button onClick={() => { navigate("/hr/assessments/create"); setShowModal(false); }} className={styles.optionCard}>
-                <div className={styles.optionIcon}>✏️</div><div className={styles.optionTitle}>From Scratch</div><div className={styles.optionDesc}>Build fully custom questions and sections</div>
-              </button>
-              <button onClick={() => { navigate("/hr/assessments/create?template=t1"); setShowModal(false); }} className={styles.optionCard}>
-                <div className={styles.optionIcon}>📋</div><div className={styles.optionTitle}>Use Template</div><div className={styles.optionDesc}>Start from a ready-made role template</div>
-              </button>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="bg-white p-4 rounded-xl border border-zinc-200">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+              <FileText className="w-5 h-5 text-blue-600" />
             </div>
-            <button onClick={() => setShowModal(false)} className={styles.modalClose}>Cancel</button>
+            <div>
+              <div className="text-2xl text-zinc-900">{stats.total}</div>
+              <div className="text-xs text-zinc-600">Total</div>
+            </div>
           </div>
         </div>
-      )}
+        <div className="bg-white p-4 rounded-xl border border-zinc-200">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5 text-green-600" />
+            </div>
+            <div>
+              <div className="text-2xl text-zinc-900">{stats.published}</div>
+              <div className="text-xs text-zinc-600">Published</div>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-zinc-200">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+              <Briefcase className="w-5 h-5 text-indigo-600" />
+            </div>
+            <div>
+              <div className="text-2xl text-zinc-900">{assessments.reduce((s, a) => s + ((a as any).linkedCampaignsCount ?? 0), 0)}</div>
+              <div className="text-xs text-zinc-600">Linked</div>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-xl border border-zinc-200">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <div className="text-2xl text-zinc-900">{(() => { const scores = assessments.map(a => (a as any).averageScore).filter((s: any) => s != null); return scores.length > 0 ? (scores.reduce((a: number, b: number) => a + b, 0) / scores.length).toFixed(1) + "%" : "—"; })()}</div>
+              <div className="text-xs text-zinc-600">Avg Score</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-      {/* Delete confirm */}
-      {deleteTarget && (
-        <div className={styles.modalBackdrop}>
-          <div className={styles.confirmModal}>
-            <h3 className={styles.confirmTitle}>Delete Assessment?</h3>
-            <p className={styles.confirmDesc}>This action cannot be undone.</p>
-            <div className={styles.confirmBtns}>
-              <button onClick={() => setDelete(null)} className={styles.cancelBtn}>Cancel</button>
-              <button onClick={() => handleDelete(deleteTarget)} className={styles.deleteBtn}>Yes, Delete</button>
+      <div className="bg-white rounded-xl border border-zinc-200 mb-6">
+        <div className="p-4 border-b border-zinc-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search assessments by name…"
+              className="w-full pl-10 pr-4 py-2 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div className="flex gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+              className="px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All Status</option>
+              <option value="Published">Published</option>
+              <option value="Draft">Draft</option>
+              <option value="Archived">Archived</option>
+            </select>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="p-10 text-center text-sm text-zinc-500">Loading assessments…</div>
+        ) : error ? (
+          <div className="p-10 text-center text-sm text-red-600">{error}</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-10 text-center text-sm text-zinc-500">
+            {assessments.length === 0 ? "No assessments yet. Create one to get started." : "No assessments match your filters."}
+          </div>
+        ) : (
+          <div className="divide-y divide-zinc-100">
+            {filtered.map((assessment) => {
+              const questionCount = (assessment as any).totalQuestions ?? assessment.sections?.reduce((sum, s) => sum + (s.questions?.length ?? 0), 0) ?? 0;
+              return (
+                <div key={assessment.id} className="p-4 sm:p-6 hover:bg-zinc-50 transition-colors">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <Link to={`/hr/assessments/${assessment.id}`} className="text-base sm:text-lg text-zinc-900 hover:text-blue-600">
+                          {assessment.name}
+                        </Link>
+                        <span
+                          className={`px-2 py-1 text-xs rounded whitespace-nowrap ${
+                            assessment.status === "Published" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {assessment.status}
+                        </span>
+                        <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded whitespace-nowrap">
+                          {assessment.difficulty}
+                        </span>
+                      </div>
+
+                      {assessment.description && (
+                        <p className="text-sm text-zinc-600 mb-2 line-clamp-1">{assessment.description}</p>
+                      )}
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3">
+                        <div>
+                          <div className="text-xs text-zinc-500">Questions</div>
+                          <div className="text-sm text-zinc-900">{questionCount}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-zinc-500">Sections</div>
+                          <div className="text-sm text-zinc-900">{assessment.sections?.length ?? 0}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-zinc-500">Duration</div>
+                          <div className="text-sm text-zinc-900">{assessment.durationMinutes} min</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-zinc-500">Reusable</div>
+                          <div className="text-sm text-zinc-900">{assessment.isReusable ? "Yes" : "No"}</div>
+                        </div>
+                      </div>
+                      {(() => {
+                        const linkedCount = (assessment as any).linkedCampaignsCount ?? 0;
+                        const avgScore = (assessment as any).averageScore;
+                        return (
+                          <div className="flex flex-wrap gap-2 mt-3">
+                            {linkedCount > 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-50 text-indigo-700 text-xs rounded">
+                                <Briefcase className="w-3 h-3" /> Linked to {linkedCount} campaign{linkedCount > 1 ? "s" : ""}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 bg-zinc-100 text-zinc-500 text-xs rounded">
+                                Not linked
+                              </span>
+                            )}
+                            {avgScore != null && (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 text-amber-700 text-xs rounded">
+                                <TrendingUp className="w-3 h-3" /> Avg {avgScore}%
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Link to={`/hr/assessments/${assessment.id}/preview`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Preview">
+                        <Eye className="w-4 h-4 text-zinc-600" />
+                      </Link>
+                      <Link to={`/hr/assessments/${assessment.id}/edit`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Edit">
+                        <Edit2 className="w-4 h-4 text-zinc-600" />
+                      </Link>
+                      <button onClick={() => handleDuplicate(assessment.id)} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Duplicate">
+                        <Copy className="w-4 h-4 text-zinc-600" />
+                      </button>
+                      <div className="relative">
+                        <button onClick={() => setOpenMenu(openMenu === assessment.id ? null : assessment.id)} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
+                          <MoreVertical className="w-4 h-4 text-zinc-400" />
+                        </button>
+                        {openMenu === assessment.id && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setOpenMenu(null)} />
+                            <div className="absolute right-0 mt-1 w-40 bg-white border border-zinc-200 rounded-lg shadow-lg z-20 py-1">
+                              <button onClick={() => handleArchive(assessment.id)} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">
+                                <Archive className="w-4 h-4" /> Archive
+                              </button>
+                              <button onClick={() => handleDelete(assessment.id)} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50">
+                                <Trash2 className="w-4 h-4" /> Delete
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-6">
+            <h2 className="text-xl text-zinc-900 mb-4">Create New Assessment</h2>
+            <p className="text-sm text-zinc-600 mb-6">Choose how you'd like to start building your assessment</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+              <Link
+                to="/hr/assessments/create"
+                className="p-6 border-2 border-zinc-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all group"
+              >
+                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                  <Plus className="w-6 h-6 text-blue-600 group-hover:text-white" />
+                </div>
+                <h3 className="text-sm text-zinc-900 mb-2">From Scratch</h3>
+                <p className="text-xs text-zinc-600">Build a completely custom assessment</p>
+              </Link>
+
+              <Link
+                to="/hr/assessments/create?mode=pdf"
+                className="p-6 border-2 border-zinc-200 rounded-xl hover:border-green-500 hover:bg-green-50 transition-all group"
+              >
+                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4 group-hover:bg-green-600 transition-colors">
+                  <FileText className="w-6 h-6 text-green-600 group-hover:text-white" />
+                </div>
+                <h3 className="text-sm text-zinc-900 mb-2">From PDF / Document</h3>
+                <p className="text-xs text-zinc-600">Extract questions from an uploaded file</p>
+              </Link>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => setShowCreateModal(false)}
+                className="px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
+              >
+                Cancel
+              </button>
             </div>
           </div>
         </div>

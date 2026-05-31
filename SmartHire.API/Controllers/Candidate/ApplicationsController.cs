@@ -49,5 +49,11 @@ namespace SmartHire.API.Controllers.Candidate
             await _apps.WithdrawAsync(id);
             return Ok(ApiResponse<bool>.Ok(true));
         }
+
+        // GET /api/candidate/applications/{id}/timeline
+        [HttpGet("{id:guid}/timeline")]
+        public async Task<ActionResult<ApiResponse<List<ApplicationTimelineEventDto>>>> Timeline(Guid id)
+            => Ok(ApiResponse<List<ApplicationTimelineEventDto>>.Ok(
+                await _apps.GetTimelineAsync(id)));
     }
 }

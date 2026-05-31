@@ -11,6 +11,8 @@ namespace SmartHire.Domain.Entities.Companies
         public string CompanySize { get; set; } = default!;
         public string? Website { get; set; }
         public string? Description { get; set; }
+        public string? ContactEmail { get; set; }
+        public string? Address { get; set; }
         public Guid? LogoFileId { get; set; }
         public StoredFile? Logo { get; set; }
         public ICollection<HRProfile> HRProfiles { get; set; } = new List<HRProfile>();

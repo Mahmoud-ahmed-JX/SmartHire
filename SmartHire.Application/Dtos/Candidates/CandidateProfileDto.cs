@@ -30,6 +30,10 @@ namespace SmartHire.Application.Dtos.Candidates
         public string? PortfolioUrl { get; init; }
 
         public List<CandidateSkillDto> Skills { get; init; } = new();
+
+        public List<CandidateExperienceDto> Experiences { get; init; } = new();
+
+        public List<CandidateEducationDto> Educations { get; init; } = new();
     }
 
 

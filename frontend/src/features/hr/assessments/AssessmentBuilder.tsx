@@ -195,6 +195,11 @@ export default function AssessmentBuilder() {
       const endpoint = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_ASSESSMENT(id) : ENDPOINTS.HR.ASSESSMENT(id);
       api.get<any>(endpoint).then(full => {
         if (!full) return;
+        if (full.status === "Published" || full.status === "Archived") {
+          alert("This assessment is published and cannot be edited. Archive it first to make changes.");
+          navigate(backHref);
+          return;
+        }
         setAssessmentName(full.name ?? "");
         setDescription(full.description ?? "");
         setDuration(full.durationMinutes ?? 60);
@@ -514,8 +519,25 @@ export default function AssessmentBuilder() {
     setEditQCodeTemplate(q.codeTemplate ?? "");
   };
 
-  const saveEditQuestion = () => {
+  const saveEditQuestion = async () => {
     if (!editingQ || !editQText.trim()) return;
+    // If the question already exists on the backend (UUID id), persist the change
+    if (isEditMode && isUUID(editingQ.q.id) && isUUID(editingQ.sectionId)) {
+      const questionBody = {
+        text: editQText,
+        type: mapQTypeToBackend(editQType),
+        category: "General",
+        difficulty: editQDifficulty,
+        scorePoints: editQScore,
+        options: editQType === "MCQ" && editQOptions
+          ? editQOptions.filter(o => o.trim()).map((o, i) => ({ text: o, isCorrect: i === editQCorrectAnswer, orderIndex: i + 1 }))
+          : [],
+      };
+      const qUrl = isAdmin
+        ? `${ENDPOINTS.ADMIN.PRACTICE_QUESTIONS(editingQ.sectionId)}/${editingQ.q.id}`
+        : `${ENDPOINTS.HR.QUESTIONS(editingQ.sectionId)}/${editingQ.q.id}`;
+      try { await api.put(qUrl, questionBody); } catch { /* local state still updated */ }
+    }
     setSections(prev => prev.map(s =>
       s.id === editingQ.sectionId
         ? { ...s, questions: s.questions.map(q => q.id === editingQ.q.id ? {
@@ -528,11 +550,23 @@ export default function AssessmentBuilder() {
     setEditingQ(null);
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
     if (deleteTarget.type === "section") {
+      // If existing section on backend, delete it there first
+      if (isEditMode && isUUID(deleteTarget.id)) {
+        const sectionUrl = isAdmin ? ENDPOINTS.ADMIN.PRACTICE_SECTION(deleteTarget.id) : ENDPOINTS.HR.SECTION(deleteTarget.id);
+        try { await api.delete(sectionUrl); } catch { /* local state still updated */ }
+      }
       setSections(prev => prev.filter(s => s.id !== deleteTarget.id));
     } else if (deleteTarget.sectionId) {
+      // If existing question on backend, delete it there first
+      if (isEditMode && isUUID(deleteTarget.id) && isUUID(deleteTarget.sectionId)) {
+        const qUrl = isAdmin
+          ? `${ENDPOINTS.ADMIN.PRACTICE_QUESTIONS(deleteTarget.sectionId)}/${deleteTarget.id}`
+          : `${ENDPOINTS.HR.QUESTIONS(deleteTarget.sectionId)}/${deleteTarget.id}`;
+        try { await api.delete(qUrl); } catch { /* local state still updated */ }
+      }
       setSections(prev => prev.map(s => s.id === deleteTarget.sectionId ? { ...s, questions: s.questions.filter(q => q.id !== deleteTarget.id) } : s));
     }
     setDeleteTarget(null);

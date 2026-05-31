@@ -11,6 +11,8 @@ namespace SmartHire.Application.Dtos.Companies
     string Industry,
     string CompanySize,
     string? Website,
-    string? Description
+    string? Description,
+    string? ContactEmail,
+    string? Address
 );
 }

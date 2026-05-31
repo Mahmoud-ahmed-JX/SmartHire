@@ -54,6 +54,7 @@
 .linkErr{padding:10px 14px;background:var(--red-50);border:1px solid var(--red-200);border-radius:var(--radius);font-size:var(--text-sm);color:var(--red-700);}
 .linkOk{padding:10px 14px;background:var(--green-50);border:1px solid var(--green-200);border-radius:var(--radius);font-size:var(--text-sm);color:var(--green-700);}
 .linkedState{display:flex;flex-direction:column;gap:12px;}
+.linkedInfo{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--blue-50);border:1px solid var(--blue-200);border-radius:var(--radius);font-size:var(--text-sm);color:var(--blue-800);}
 .linkedActions{display:flex;gap:12px;flex-wrap:wrap;}
 .notifyBtn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;background:var(--blue-600);color:#fff;border:none;border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;}
 .notifyBtn:hover{background:var(--blue-700);}

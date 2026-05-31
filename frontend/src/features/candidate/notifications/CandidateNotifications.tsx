@@ -1,59 +1,192 @@
-import { useState } from "react";
-import { BellIcon, CheckCircle2Icon } from "../../../components/Icons";
-import { useApiData } from "../../../hooks/useApiData";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Bell, Check, Trash2, Briefcase, FileCheck, Award, Info } from "lucide-react";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
-import { ApiError } from "../../../components/ApiStates";
-import { ListSkeleton } from "../../../components/LoadingSkeleton";
-import type { Notification } from "../../../types";
-import styles from "./CandidateNotifications.module.css";
+import { useToast } from "../../../app/components/Toast";
 
-const TrashIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>;
-type FilterType = "all" | "unread";
+type PagedOrArray<T> = T[] | { items: T[]; totalCount?: number };
+
+interface BackendNotification {
+  id: string;
+  title: string;
+  message: string;
+  type?: string;
+  category?: string;
+  isRead: boolean;
+  createdAt: string;
+  relatedEntityId?: string;
+}
+
+function relativeTime(iso: string): string {
+  if (!iso) return "";
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return "yesterday";
+  if (d < 30) return `${d} days ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+function category(n: BackendNotification): "application" | "assessment" | "result" | "system" {
+  const c = (n.category ?? n.type ?? "").toLowerCase();
+  if (c.includes("applic")) return "application";
+  if (c.includes("result")) return "result";
+  if (c.includes("assess")) return "assessment";
+  return "system";
+}
+
+const ICON: Record<string, typeof Bell> = {
+  application: Briefcase,
+  assessment: FileCheck,
+  result: Award,
+  system: Info,
+};
 
 export default function CandidateNotifications() {
-  const { data: notifData, loading, error, refetch } = useApiData<Notification[] | { items: Notification[] }>(ENDPOINTS.NOTIFICATIONS.LIST);
-  const notifications: Notification[] = Array.isArray(notifData) ? notifData : (notifData as any)?.items ?? [];
-  const [filter, setFilter] = useState<FilterType>("all");
-  const unreadCount = notifications.filter(n => !n.isRead).length;
-  const visible = filter === "unread" ? notifications.filter(n => !n.isRead) : notifications;
+  const { showToast } = useToast();
+  const [notifications, setNotifications] = useState<BackendNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "unread" | "application" | "assessment">("all");
 
-  async function markRead(id: string) { try { await api.put(ENDPOINTS.NOTIFICATIONS.READ(id)); refetch(); } catch {} }
-  async function markAll() { try { await api.put(ENDPOINTS.NOTIFICATIONS.READ_ALL); refetch(); } catch {} }
-  async function del(id: string) { try { await api.delete(ENDPOINTS.NOTIFICATIONS.DELETE(id)); refetch(); } catch {} }
+  const fetchNotifications = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.get<PagedOrArray<BackendNotification>>(ENDPOINTS.NOTIFICATIONS.LIST);
+      setNotifications(Array.isArray(data) ? data : data.items ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load notifications");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  if (loading) return <ListSkeleton />;
-  if (error)   return <ApiError message={error} onRetry={refetch} />;
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
+
+  const filtered = useMemo(() => {
+    return notifications.filter((n) => {
+      if (filter === "all") return true;
+      if (filter === "unread") return !n.isRead;
+      return category(n) === filter;
+    });
+  }, [notifications, filter]);
+
+  const markAsRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    try {
+      await api.put(ENDPOINTS.NOTIFICATIONS.READ(id));
+    } catch {
+      fetchNotifications();
+    }
+  };
+
+  const markAllAsRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    try {
+      await api.put(ENDPOINTS.NOTIFICATIONS.READ_ALL);
+    } catch {
+      fetchNotifications();
+    }
+  };
+
+  const remove = async (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    try {
+      await api.delete(ENDPOINTS.NOTIFICATIONS.DELETE(id));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to delete", "error");
+      fetchNotifications();
+    }
+  };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div><h1 className={styles.pageTitle}>Notifications</h1><p className={styles.pageSubtitle}>{unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up!"}</p></div>
-        {unreadCount > 0 && <button onClick={markAll} className={styles.markAllBtn}><CheckCircle2Icon size={16} /> Mark all as read</button>}
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-xl sm:text-2xl text-zinc-900">Notifications</h1>
+        <p className="text-sm sm:text-base text-zinc-600 mt-1">
+          {unreadCount > 0 ? `You have ${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}` : "You're all caught up!"}
+        </p>
       </div>
 
-      <div className={styles.listCard}>
-        <div className={styles.filterRow}>
-          <button onClick={() => setFilter("all")}    className={`${styles.filterTab} ${filter === "all"    ? styles.filterTabActive : ""}`}>All ({notifications.length})</button>
-          <button onClick={() => setFilter("unread")} className={`${styles.filterTab} ${filter === "unread" ? styles.filterTabActive : ""}`}>Unread ({unreadCount})</button>
-        </div>
-        <div className={styles.notifList}>
-          {visible.length === 0 && <div className={styles.empty}><BellIcon size={32} className={styles.emptyIcon} /><p className={styles.emptyText}>No notifications</p></div>}
-          {visible.map(n => (
-            <div key={n.id} className={`${styles.notifRow} ${!n.isRead ? styles.notifUnread : ""}`}>
-              <div className={styles.notifBody}>
-                <div className={styles.notifContent}>
-                  <div className={styles.notifTitleRow}><span className={styles.notifTitle}>{n.title}</span>{!n.isRead && <span className={styles.unreadBadge}>New</span>}</div>
-                  <p className={styles.notifMessage}>{n.message}</p>
-                  <span className={styles.notifTime}>{new Date(n.createdAt).toLocaleString()}</span>
-                </div>
-                <div className={styles.notifActions}>
-                  {!n.isRead && <button onClick={() => markRead(n.id)} className={styles.readBtn} title="Mark read"><CheckCircle2Icon size={16} /></button>}
-                  <button onClick={() => del(n.id)} className={styles.deleteBtn} title="Delete"><TrashIcon /></button>
-                </div>
-              </div>
+      <div className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+        <div className="p-4 sm:p-6 border-b border-zinc-200">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              {(["all", "unread", "application", "assessment"] as const).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
+                    filter === f ? "bg-blue-600 text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                  }`}
+                >
+                  {f === "all" ? "All" : f === "unread" ? `Unread (${unreadCount})` : f.charAt(0).toUpperCase() + f.slice(1) + "s"}
+                </button>
+              ))}
             </div>
-          ))}
+            <div className="flex items-center gap-2 sm:ml-auto">
+              {unreadCount > 0 && (
+                <button onClick={markAllAsRead} className="flex items-center gap-2 px-3 py-1.5 text-xs text-blue-600 hover:text-blue-700">
+                  <Check className="w-4 h-4" />
+                  Mark all as read
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="divide-y divide-zinc-200">
+          {loading ? (
+            <div className="p-10 text-center text-sm text-zinc-500">Loading notifications…</div>
+          ) : error ? (
+            <div className="p-10 text-center text-sm text-red-600">{error}</div>
+          ) : filtered.length === 0 ? (
+            <div className="p-12 text-center">
+              <Bell className="w-12 h-12 text-zinc-300 mx-auto mb-4" />
+              <p className="text-sm text-zinc-600">No notifications to display</p>
+              <Link to="/candidate/jobs" className="inline-block mt-4 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">
+                Browse Jobs
+              </Link>
+            </div>
+          ) : (
+            filtered.map((notif) => {
+              const Icon = ICON[category(notif)] ?? Info;
+              return (
+                <div key={notif.id} className={`p-4 sm:p-6 hover:bg-zinc-50 transition-colors ${!notif.isRead ? "bg-blue-50/30" : ""}`}>
+                  <div className="flex items-start gap-4">
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${!notif.isRead ? "bg-blue-100" : "bg-zinc-100"}`}>
+                      <Icon className={`w-5 h-5 ${!notif.isRead ? "text-blue-600" : "text-zinc-500"}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-sm text-zinc-900">{notif.title}</h3>
+                      <p className="text-xs text-zinc-600 mt-1">{notif.message}</p>
+                      <p className="text-xs text-zinc-500 mt-2">{relativeTime(notif.createdAt)}</p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {!notif.isRead && (
+                        <button onClick={() => markAsRead(notif.id)} className="p-1.5 text-zinc-600 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Mark as read">
+                          <Check className="w-4 h-4" />
+                        </button>
+                      )}
+                      <button onClick={() => remove(notif.id)} className="p-1.5 text-zinc-600 hover:text-red-600 hover:bg-red-50 rounded transition-colors" title="Delete">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+import type { HiringCampaign } from "../../../types";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { SearchIcon, AlertTriangleIcon, CheckCircle2Icon } from "../../../components/Icons";
 import { useApiData } from "../../../hooks/useApiData";
@@ -10,31 +11,39 @@ import { ListSkeleton } from "../../../components/LoadingSkeleton";
 import styles from "./BehavioralFlags.module.css";
 
 /**
- * BehavioralFlagDto from backend:
- *   Id, AttemptId, CandidateProfileId, CandidateFullName,
- *   FlagType (string — written by ThresholdService e.g. "ExcessiveTabSwitching",
- *              "ExcessiveFocusLoss", "CameraViolation"),
- *   Severity (SeverityLevel enum → "Low"|"Medium"|"High"),
- *   Description (plain English string — includes the actual counts),
- *   IsResolved, CreatedAt
+ * BehavioralFlagSummaryDto from backend:
+ *   id (attemptId), candidateId, jobApplicationId, candidateName,
+ *   campaignTitle, appliedAt, overallScore, integrityScore,
+ *   timeSpentMinutes, tabSwitches, focusLosses, answerChanges,
+ *   resolved, flags: BehavioralFlagItemDto[]
  *
- * FlagType values come from BehaviorEventType enum:
- *   TabSwitch, FocusLoss, AnswerChanged, QuestionViewed,
- *   SuspiciousActivity, TimerExpired, CameraDisabled,
- *   FaceNotDetected, MultipleFacesDetected
- * Plus service-level composite strings:
- *   "ExcessiveTabSwitching", "ExcessiveFocusLoss", "CameraViolation"
+ * BehavioralFlagItemDto: id, type, severity ("high"|"medium"|"low"),
+ *   value, threshold, isResolved
  */
-interface BehavioralFlag {
+interface BehavioralFlagItem {
   id: string;
-  attemptId: string;
-  candidateProfileId: string;
-  candidateFullName: string;
-  flagType: string;
-  severity: "Low" | "Medium" | "High";
-  description: string;   // e.g. "Candidate switched tabs 8 times. Maximum allowed: 3."
+  type: string;
+  severity: "high" | "medium" | "low";
+  value: string;
+  threshold?: number | null;
   isResolved: boolean;
-  createdAt: string;
+}
+
+interface BehavioralFlagSummary {
+  id: string;           // attemptId
+  candidateId: string;
+  jobApplicationId?: string | null;
+  candidateName: string;
+  campaignTitle?: string | null;
+  appliedAt?: string | null;
+  overallScore?: number | null;
+  integrityScore?: number | null;
+  timeSpentMinutes?: number | null;
+  tabSwitches?: number | null;
+  focusLosses?: number | null;
+  answerChanges?: number | null;
+  resolved: boolean;
+  flags: BehavioralFlagItem[];
 }
 
 // Human-readable labels for flagType values
@@ -69,19 +78,36 @@ const FLAG_ICON: Record<string, string> = {
 };
 
 type ViewTab = "list" | "analytics";
-type SeverityFilter = "all" | "High" | "Medium" | "Low";
+type SeverityFilter = "all" | "high" | "medium" | "low";
 
 export default function BehavioralFlags() {
-  const { id: campaignId } = useParams<{ id: string }>();
+  const { id: paramCampaignId } = useParams<{ id: string }>();
+  const [campaigns, setCampaigns] = useState<HiringCampaign[]>([]);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string>("");
+
+  // Load campaign list when accessed from sidebar (no :id param)
+  useEffect(() => {
+    if (!paramCampaignId) {
+      api.get<{ items: HiringCampaign[] }>(ENDPOINTS.HR.CAMPAIGNS)
+        .then(r => {
+          const list = r.items ?? [];
+          setCampaigns(list);
+          if (list.length > 0) setSelectedCampaignId(list[0].id);
+        })
+        .catch(() => {});
+    }
+  }, [paramCampaignId]);
+
+  const campaignId = paramCampaignId ?? selectedCampaignId;
   const endpoint = campaignId ? ENDPOINTS.HR.BEHAVIORAL_FLAGS(campaignId) : "";
-  const { data: rawFlags, loading, error, refetch } = useApiData<BehavioralFlag[] | { items: BehavioralFlag[] }>(
+  const { data: rawData, loading, error, refetch } = useApiData<{ items: BehavioralFlagSummary[] } | BehavioralFlagSummary[]>(
     endpoint, { enabled: !!campaignId }
   );
 
   // Handle both array and paginated response shapes
-  const flags: BehavioralFlag[] = Array.isArray(rawFlags)
-    ? rawFlags
-    : (rawFlags as any)?.items ?? [];
+  const flags: BehavioralFlagSummary[] = Array.isArray(rawData)
+    ? rawData
+    : (rawData as any)?.items ?? [];
 
   const [view,        setView]     = useState<ViewTab>("list");
   const [search,      setSearch]   = useState("");
@@ -98,27 +124,27 @@ export default function BehavioralFlags() {
     } catch {}
   }
 
+  // Filter by severity: any flag on the summary matches the severity filter
   const visible = flags
-    .filter(f => sevFilter === "all" || f.severity === sevFilter)
-    .filter(f =>
-      f.candidateFullName.toLowerCase().includes(search.toLowerCase()) ||
-      (FLAG_LABEL[f.flagType] ?? f.flagType).toLowerCase().includes(search.toLowerCase())
-    );
+    .filter(f => sevFilter === "all" || f.flags.some(fl => fl.severity === sevFilter))
+    .filter(f => f.candidateName.toLowerCase().includes(search.toLowerCase()));
 
   // Analytics breakdown: group by flagType
-  const flagTypeCounts = flags.reduce<Record<string, number>>((acc, f) => {
-    const label = FLAG_LABEL[f.flagType] ?? f.flagType;
-    acc[label] = (acc[label] ?? 0) + 1;
-    return acc;
-  }, {});
+  const flagTypeCounts: Record<string, number> = {};
+  for (const summary of flags) {
+    for (const fl of summary.flags) {
+      const label = FLAG_LABEL[fl.type] ?? fl.type;
+      flagTypeCounts[label] = (flagTypeCounts[label] ?? 0) + 1;
+    }
+  }
   const breakdown = Object.entries(flagTypeCounts)
     .map(([type, count]) => ({ type, count }))
     .sort((a, b) => b.count - a.count);
 
   const severityCounts = {
-    High:   flags.filter(f => f.severity === "High").length,
-    Medium: flags.filter(f => f.severity === "Medium").length,
-    Low:    flags.filter(f => f.severity === "Low").length,
+    high:   flags.reduce((n, f) => n + f.flags.filter(fl => fl.severity === "high").length, 0),
+    medium: flags.reduce((n, f) => n + f.flags.filter(fl => fl.severity === "medium").length, 0),
+    low:    flags.reduce((n, f) => n + f.flags.filter(fl => fl.severity === "low").length, 0),
   };
 
   if (loading) return <ListSkeleton />;
@@ -129,6 +155,19 @@ export default function BehavioralFlags() {
       {toast && (
         <div className={styles.toast}>
           <CheckCircle2Icon size={16} /> {toast}
+        </div>
+      )}
+
+      {!paramCampaignId && campaigns.length > 0 && (
+        <div style={{ marginBottom: "1rem" }}>
+          <label style={{ fontSize: "var(--text-sm)", color: "var(--zinc-600)", marginRight: 8 }}>Campaign:</label>
+          <select
+            value={selectedCampaignId}
+            onChange={e => setSelectedCampaignId(e.target.value)}
+            style={{ fontSize: "var(--text-sm)", padding: "4px 8px", borderRadius: "var(--radius)", border: "1px solid var(--zinc-300)" }}
+          >
+            {campaigns.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
         </div>
       )}
 
@@ -146,22 +185,16 @@ export default function BehavioralFlags() {
       {/* Summary chips */}
       <div className={styles.summaryChips}>
         <span className={styles.chipTotal}>
-          {flags.length} total flags
+          {flags.length} flagged candidate{flags.length !== 1 ? "s" : ""}
         </span>
-        {severityCounts.High > 0 && (
-          <span className={styles.chipHigh}>
-            {severityCounts.High} High
-          </span>
+        {severityCounts.high > 0 && (
+          <span className={styles.chipHigh}>{severityCounts.high} High</span>
         )}
-        {severityCounts.Medium > 0 && (
-          <span className={styles.chipMedium}>
-            {severityCounts.Medium} Medium
-          </span>
+        {severityCounts.medium > 0 && (
+          <span className={styles.chipMedium}>{severityCounts.medium} Medium</span>
         )}
-        {severityCounts.Low > 0 && (
-          <span className={styles.chipLow}>
-            {severityCounts.Low} Low
-          </span>
+        {severityCounts.low > 0 && (
+          <span className={styles.chipLow}>{severityCounts.low} Low</span>
         )}
       </div>
 
@@ -170,13 +203,13 @@ export default function BehavioralFlags() {
           <div className={styles.filterBar}>
             <div className={styles.searchWrap}>
               <SearchIcon size={20} className={styles.searchIcon} />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search candidates or flag type..." className={styles.searchInput} />
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search candidates..." className={styles.searchInput} />
             </div>
             <div className={styles.severityBtns}>
-              {(["all","High","Medium","Low"] as SeverityFilter[]).map(s => (
+              {(["all","high","medium","low"] as SeverityFilter[]).map(s => (
                 <button key={s} onClick={() => setSevFilter(s)}
                   className={`${styles.severityBtn} ${sevFilter === s ? styles.severityBtnActive : ""}`}>
-                  {s === "all" ? "All" : s}
+                  {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
                 </button>
               ))}
             </div>
@@ -191,52 +224,95 @@ export default function BehavioralFlags() {
               <div key={f.id} className={styles.flagCard}>
                 <div className={styles.flagCardHeader} onClick={() => setExpanded(expanded === f.id ? null : f.id)}>
                   <div className={styles.flagLeft}>
-                    <div className={styles.candidateAvatar}>{f.candidateFullName?.slice(0,2).toUpperCase()}</div>
+                    <div className={styles.candidateAvatar}>{f.candidateName?.slice(0,2).toUpperCase()}</div>
                     <div>
-                      <div className={styles.candidateName}>{f.candidateFullName}</div>
+                      <div className={styles.candidateName}>{f.candidateName}</div>
                       <div className={styles.candidateCampaign}>
-                        {FLAG_ICON[f.flagType] ?? "⚠️"} {FLAG_LABEL[f.flagType] ?? f.flagType}
+                        {f.flags.length} flag{f.flags.length !== 1 ? "s" : ""} · 
+                        {f.tabSwitches != null ? ` ${f.tabSwitches} tab switches` : ""}
+                        {f.focusLosses != null ? ` · ${f.focusLosses} focus losses` : ""}
                       </div>
                     </div>
                   </div>
                   <div className={styles.flagRight}>
-                    <div className={`${styles.integrityBadge} ${f.isResolved ? styles.intClean : styles.intFlagged}`}>
-                      {f.isResolved ? "Resolved" : "Open"}
+                    <div className={`${styles.integrityBadge} ${f.resolved ? styles.intClean : styles.intFlagged}`}>
+                      {f.resolved ? "Resolved" : "Open"}
                     </div>
-                    <span className={`${styles.sevBadge} ${f.severity === "High" ? styles.sevHigh : f.severity === "Medium" ? styles.sevMed : styles.sevLow}`}>
-                      {f.severity} Risk
-                    </span>
+                    {f.integrityScore != null && (
+                      <span className={styles.intScore} style={{
+                        color: (f.integrityScore ?? 100) >= 80 ? "var(--green-600)" : (f.integrityScore ?? 100) >= 50 ? "var(--amber-600)" : "var(--red-600)"
+                      }}>
+                        {f.integrityScore}% integrity
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {expanded === f.id && (
                   <div className={styles.flagDetail}>
-                    {/* Description contains the actual violation detail written by backend */}
-                    <p className={styles.flagDescription}>
-                      {f.description}
-                    </p>
                     <div className={styles.detailGrid}>
-                      <div>
-                        <span className={styles.dLabel}>Flag Type</span>
-                        <span className={styles.dVal}>{FLAG_LABEL[f.flagType] ?? f.flagType}</span>
-                      </div>
-                      <div>
-                        <span className={styles.dLabel}>Severity</span>
-                        <span className={f.severity === "High" ? styles.dValRed : f.severity === "Medium" ? styles.dValAmber : styles.dVal}>{f.severity}</span>
-                      </div>
-                      <div>
-                        <span className={styles.dLabel}>Status</span>
-                        <span className={styles.dVal}>{f.isResolved ? "Resolved" : "Needs Review"}</span>
-                      </div>
-                      <div>
-                        <span className={styles.dLabel}>Flagged At</span>
-                        <span className={styles.dVal}>{new Date(f.createdAt).toLocaleString()}</span>
-                      </div>
+                      {f.overallScore != null && (
+                        <div>
+                          <span className={styles.dLabel}>Assessment Score</span>
+                          <span className={styles.dVal}>{f.overallScore.toFixed(1)}%</span>
+                        </div>
+                      )}
+                      {f.timeSpentMinutes != null && (
+                        <div>
+                          <span className={styles.dLabel}>Time Spent</span>
+                          <span className={styles.dVal}>{f.timeSpentMinutes} min</span>
+                        </div>
+                      )}
+                      {f.tabSwitches != null && (
+                        <div>
+                          <span className={styles.dLabel}>Tab Switches</span>
+                          <span className={f.tabSwitches > 3 ? styles.dValRed : styles.dVal}>{f.tabSwitches}</span>
+                        </div>
+                      )}
+                      {f.focusLosses != null && (
+                        <div>
+                          <span className={styles.dLabel}>Focus Losses</span>
+                          <span className={styles.dVal}>{f.focusLosses}</span>
+                        </div>
+                      )}
                     </div>
-                    {!f.isResolved && (
-                      <button onClick={() => handleResolve(f.id)} className={styles.resolveBtn}>
-                        <CheckCircle2Icon size={16} /> Mark Reviewed
-                      </button>
+
+                    {/* Individual flags */}
+                    {f.flags.length > 0 && (
+                      <div style={{ marginTop: 12 }}>
+                        <div className={styles.dLabel} style={{ marginBottom: 6 }}>Flags</div>
+                        {f.flags.map(fl => (
+                          <div key={fl.id} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                            <span>{FLAG_ICON[fl.type] ?? "⚠️"}</span>
+                            <span style={{ fontSize: "var(--text-sm)", color: "var(--zinc-700)" }}>
+                              {FLAG_LABEL[fl.type] ?? fl.type}: {fl.value}
+                              {fl.threshold != null ? ` (limit: ${fl.threshold})` : ""}
+                            </span>
+                            <span className={`${styles.sevBadge} ${fl.severity === "high" ? styles.sevHigh : fl.severity === "medium" ? styles.sevMed : styles.sevLow}`} style={{ marginLeft: "auto" }}>
+                              {fl.severity}
+                            </span>
+                            {!fl.isResolved && (
+                              <button onClick={() => handleResolve(fl.id)} className={styles.resolveBtn} style={{ padding: "2px 8px", fontSize: "var(--text-xs)" }}>
+                                <CheckCircle2Icon size={12} /> Resolve
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* View Applicant Profile link */}
+                    {campaignId && f.jobApplicationId && (
+                      <div style={{ marginTop: 12 }}>
+                        <Link
+                          to={`/hr/campaigns/${campaignId}/applicants/${f.jobApplicationId}?from=behavioral`}
+                          className={styles.resolveBtn}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+                          onClick={e => e.stopPropagation()}
+                        >
+                          View Applicant Profile →
+                        </Link>
+                      </div>
                     )}
                   </div>
                 )}

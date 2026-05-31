@@ -12,6 +12,10 @@ Guid Id, string Title, string CompanyName,
 EmploymentType EmploymentType, WorkMode WorkMode,
 string? Location, decimal? SalaryMin, decimal? SalaryMax,
 CampaignStatus Status, DateTime ApplicationDeadline,
-int NumberOfPositions
+int NumberOfPositions,
+string? Department,
+DateTime CreatedAt,
+int TotalApplicants,
+int QualifiedApplicants
 );
 }

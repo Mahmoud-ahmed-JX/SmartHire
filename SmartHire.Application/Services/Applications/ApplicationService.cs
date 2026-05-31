@@ -129,12 +129,153 @@ namespace SmartHire.Application.Services.Applications
                 .OrderByDescending(at => at.StartedAt)
                 .Select(at => (Guid?)at.AssessmentId)
                 .FirstOrDefault()
-                ?? a.Campaign.CampaignAssessments
+                ?? a.Campaign.LinkedAssessments
                     .Select(ca => (Guid?)ca.AssessmentId)
                     .FirstOrDefault()
             ))
             .ToListAsync();
             return PagedResult<JobApplicationDto>.Create(items, total, page, size);
+        }
+
+        public async Task<List<ApplicationTimelineEventDto>> GetTimelineAsync(Guid applicationId)
+        {
+            // Ownership: the candidate may only see their own timelines; HR users
+            // belonging to the campaign's company may also see them.
+            var app = await _uow.Applications.Query()
+                .Include(a => a.Campaign)
+                .FirstOrDefaultAsync(a => a.Id == applicationId)
+                ?? throw new NotFoundException("Application", applicationId);
+
+            if (_cu.CandidateProfileId.HasValue &&
+                app.CandidateProfileId != _cu.CandidateProfileId.Value &&
+                (!_cu.CompanyId.HasValue || app.Campaign.CompanyId != _cu.CompanyId.Value))
+            {
+                throw new ForbiddenException("You cannot view this application's timeline.");
+            }
+
+            var history = await _uow.StatusHistory.Query()
+                .Where(h => h.JobApplicationId == applicationId)
+                .OrderBy(h => h.ChangedAt)
+                .ToListAsync();
+
+            var events = new List<ApplicationTimelineEventDto>
+            {
+                new(
+                    "Application Submitted",
+                    "Your application was received.",
+                    app.SubmittedAt,
+                    "info")
+            };
+
+            foreach (var h in history)
+            {
+                var (title, desc, type) = MapStatusEvent(h.FromStatus, h.ToStatus, h.Reason);
+                events.Add(new ApplicationTimelineEventDto(title, desc, h.ChangedAt, type));
+            }
+
+            return events;
+        }
+
+        // HR-only statuses that can be set manually
+        private static readonly HashSet<ApplicationStatus> HrTargetStatuses = new()
+        {
+            ApplicationStatus.Qualified,
+            ApplicationStatus.Rejected,
+            ApplicationStatus.Shortlisted,
+            ApplicationStatus.Hired,
+        };
+
+        // Statuses from which no manual change is allowed
+        private static readonly HashSet<ApplicationStatus> TerminalStatuses = new()
+        {
+            ApplicationStatus.Hired,
+            ApplicationStatus.Withdrawn,
+        };
+
+        public async Task<ApplicationStatus> UpdateStatusAsync(
+            Guid campaignId, Guid applicationId,
+            UpdateApplicationStatusDto dto,
+            Guid hrId, Guid companyId)
+        {
+            if (!HrTargetStatuses.Contains(dto.Status))
+                throw new AppValidationException(
+                    $"Status '{dto.Status}' cannot be set manually. " +
+                    "Allowed values: Qualified, Rejected, Shortlisted, Hired.");
+
+            var app = await _uow.Applications.Query(track: true)
+                .Include(a => a.Campaign)
+                .FirstOrDefaultAsync(a => a.Id == applicationId && a.CampaignId == campaignId)
+                ?? throw new NotFoundException("Application", applicationId);
+
+            if (app.Campaign.CompanyId != companyId)
+                throw new ForbiddenException("You do not have access to this application.");
+
+            if (TerminalStatuses.Contains(app.Status))
+                throw new ConflictException(
+                    $"Cannot change status of an application that is already '{app.Status}'.");
+
+            if (app.Status == dto.Status)
+                throw new ConflictException($"Application is already '{dto.Status}'.");
+
+            var oldStatus = app.Status;
+            app.Status = dto.Status;
+
+            await _uow.StatusHistory.AddAsync(new ApplicationStatusHistory
+            {
+                JobApplicationId = app.Id,
+                FromStatus = oldStatus,
+                ToStatus = dto.Status,
+                ChangedAt = DateTime.UtcNow,
+                ChangedByUserId = hrId,
+                Reason = dto.Reason,
+            });
+
+            await _uow.SaveChangesAsync();
+            return app.Status;
+        }
+
+        private static (string Title, string Description, string Type) MapStatusEvent(
+            ApplicationStatus from, ApplicationStatus to, string? reason)
+        {
+            return to switch
+            {
+                ApplicationStatus.Submitted => (
+                    "Under Review",
+                    "HR is reviewing your application.",
+                    "info"),
+                ApplicationStatus.AssessmentPending => (
+                    "Assessment Scheduled",
+                    reason ?? "Your assessment is available — complete it to continue.",
+                    "info"),
+                ApplicationStatus.AssessmentCompleted => (
+                    "Assessment Completed",
+                    reason ?? "Your assessment has been submitted.",
+                    "success"),
+                ApplicationStatus.Qualified => (
+                    "Application Qualified",
+                    reason ?? "Congratulations — you passed the assessment threshold.",
+                    "success"),
+                ApplicationStatus.Shortlisted => (
+                    "Shortlisted",
+                    reason ?? "You have been shortlisted.",
+                    "success"),
+                ApplicationStatus.Hired => (
+                    "Hired",
+                    reason ?? "Congratulations — you have been hired.",
+                    "success"),
+                ApplicationStatus.Rejected => (
+                    "Application Not Selected",
+                    reason ?? "Thank you for your interest.",
+                    "error"),
+                ApplicationStatus.Withdrawn => (
+                    "Application Withdrawn",
+                    reason ?? "You withdrew this application.",
+                    "warning"),
+                _ => (
+                    to.ToString(),
+                    reason ?? $"Status changed to {to}.",
+                    "info"),
+            };
         }
     }
 }

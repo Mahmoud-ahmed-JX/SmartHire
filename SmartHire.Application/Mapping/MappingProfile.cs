@@ -31,8 +31,21 @@ namespace SmartHire.Application.Mapping
             #region Candidate
             CreateMap<CandidateProfile, CandidateProfileDto>()
                .ForMember(d => d.Email, o => o.MapFrom(s => s.User.Email))
-               .ForMember(d => d.Skills, o => o.MapFrom(s => s.Skills));
+               .ForMember(d => d.Skills, o => o.MapFrom(s => s.Skills))
+               .ForMember(d => d.Experiences, o => o.MapFrom(s => s.Experience))
+               .ForMember(d => d.Educations, o => o.MapFrom(s => s.Education));
             CreateMap<CandidateSkill, CandidateSkillDto>();
+            CreateMap<CandidateExperience, CandidateExperienceDto>()
+                .ForCtorParam("Position", o => o.MapFrom(s => s.Position));
+            CreateMap<CandidateEducation, CandidateEducationDto>();
+            CreateMap<AddCandidateExperienceDto, CandidateExperience>()
+                .ForMember(d => d.Id, o => o.Ignore())
+                .ForMember(d => d.CandidateProfileId, o => o.Ignore())
+                .ForMember(d => d.CandidateProfile, o => o.Ignore());
+            CreateMap<AddCandidateEducationDto, CandidateEducation>()
+                .ForMember(d => d.Id, o => o.Ignore())
+                .ForMember(d => d.CandidateProfileId, o => o.Ignore())
+                .ForMember(d => d.CandidateProfile, o => o.Ignore());
             CreateMap<CandidateDocument, CandidateDocumentDto>()
             .ForMember(d => d.OriginalFileName,
             o => o.MapFrom(s => s.StoredFile.OriginalFileName))
@@ -67,13 +80,53 @@ namespace SmartHire.Application.Mapping
             CreateMap<CreateCampaignDto, HiringCampaign>()
             .ForMember(d => d.Skills, o => o.Ignore());
             CreateMap<HiringCampaign, CampaignListDto>()
-            .ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Company.Name));
+                .ForCtorParam("CompanyName", o => o.MapFrom(s => s.Company.Name))
+                .ForCtorParam("Department", o => o.MapFrom(s => s.Department))
+                .ForCtorParam("CreatedAt", o => o.MapFrom(s => s.CreatedAt))
+                .ForCtorParam("TotalApplicants",
+                    o => o.MapFrom(s => s.Applications.Count))
+                .ForCtorParam("QualifiedApplicants",
+                    o => o.MapFrom(s => s.Applications.Count(a =>
+                        a.Status == SmartHire.Domain.Enums.ApplicationStatus.Qualified ||
+                        a.Status == SmartHire.Domain.Enums.ApplicationStatus.Shortlisted ||
+                        a.Status == SmartHire.Domain.Enums.ApplicationStatus.Hired)));
             CreateMap<HiringCampaign, CampaignDetailDto>()
             .ForMember(d => d.CompanyName, o => o.MapFrom(s => s.Company.Name))
             .ForMember(d => d.RequiredSkills,
             o => o.MapFrom(s => s.Skills.Where(x => x.IsRequired)))
             .ForMember(d => d.PreferredSkills,
-            o => o.MapFrom(s => s.Skills.Where(x => !x.IsRequired)));
+            o => o.MapFrom(s => s.Skills.Where(x => !x.IsRequired)))
+            .ForMember(d => d.LinkedAssessmentId,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => (Guid?)la.AssessmentId).FirstOrDefault()))
+            .ForMember(d => d.LinkedAssessmentName,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => la.Assessment.Name).FirstOrDefault()))
+            .ForMember(d => d.LinkedAssessmentStartDate,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => (DateTime?)la.StartDateTime).FirstOrDefault()))
+            .ForMember(d => d.LinkedAssessmentEndDate,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => (DateTime?)la.EndDateTime).FirstOrDefault()))
+            .ForMember(d => d.LinkedAssessmentAttemptsAllowed,
+                o => o.MapFrom(s => s.LinkedAssessments
+                    .Select(la => (int?)la.AttemptsAllowed).FirstOrDefault()))
+            .ForMember(d => d.TotalApplicants,
+                o => o.MapFrom(s => s.Applications.Count))
+            .ForMember(d => d.QualifiedApplicants,
+                o => o.MapFrom(s => s.Applications.Count(a =>
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.Qualified ||
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.Shortlisted ||
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.Hired)))
+            .ForMember(d => d.UnderReviewApplicants,
+                o => o.MapFrom(s => s.Applications.Count(a =>
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.Submitted ||
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.AssessmentPending ||
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.AssessmentCompleted)))
+            .ForMember(d => d.RejectedApplicants,
+                o => o.MapFrom(s => s.Applications.Count(a =>
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.Rejected ||
+                    a.Status == SmartHire.Domain.Enums.ApplicationStatus.Withdrawn)));
             CreateMap<CampaignSkill, CampaignSkillDto>();
             CreateMap<JobApplication, JobApplicationDto>()
             .ForMember(d => d.CampaignTitle, o => o.MapFrom(s => s.Campaign.Title))

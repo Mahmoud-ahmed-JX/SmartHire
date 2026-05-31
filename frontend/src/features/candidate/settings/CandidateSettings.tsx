@@ -1,138 +1,184 @@
-import { useState, useEffect } from "react";
-import { SaveIcon, BellIcon, GlobeIcon, LockIcon } from "../../../components/Icons";
+import { useEffect, useState } from "react";
+import { Save, Bell, Lock, Globe } from "lucide-react";
 import { useApiData } from "../../../hooks/useApiData";
 import { api } from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
-import { ApiError } from "../../../components/ApiStates";
-import { ListSkeleton } from "../../../components/LoadingSkeleton";
-import { changePassword } from "../../auth/api/authApi";
-import type { CandidateSettings } from "../../../types";
-import styles from "./CandidateSettings.module.css";
+import { useToast } from "../../../app/components/Toast";
+import type { CandidateSettings as CandidateSettingsDto } from "../../../types";
 
-function ToggleRow({ label, sub, checked, onChange }: { label: string; sub: string; checked: boolean; onChange: () => void }) {
-  return (
-    <div className={styles.toggleRow}>
-      <div><div className={styles.toggleLabel}>{label}</div><div className={styles.toggleSub}>{sub}</div></div>
-      <button type="button" onClick={onChange} className={`${styles.toggle} ${checked ? styles.toggleOn : styles.toggleOff}`}>
-        <div className={`${styles.toggleKnob} ${checked ? styles.toggleKnobOn : styles.toggleKnobOff}`} />
-      </button>
-    </div>
-  );
-}
+const DEFAULTS: CandidateSettingsDto = {
+  emailNotificationsEnabled: true,
+  jobAlertsEnabled: true,
+  assessmentRemindersEnabled: true,
+  progressUpdatesEnabled: true,
+  dailyDigestEnabled: false,
+  productUpdatesEnabled: false,
+  marketingNotificationsEnabled: false,
+  language: "English",
+  timeZone: "UTC",
+  dateFormat: "MM/DD/YYYY",
+  twoFactorEnabled: false,
+};
 
-export default function CandidateSettingsPage() {
-  const { data: settings, loading, error, refetch } = useApiData<CandidateSettings>(ENDPOINTS.CANDIDATE.SETTINGS);
-  const [form, setForm]       = useState<CandidateSettings | null>(null);
-  const [saved, setSaved]     = useState(false);
-  const [saveErr, setSaveErr] = useState("");
-  const [pwForm, setPwForm]   = useState({ current: "", next: "", confirm: "" });
-  const [pwSaving, setPwSaving] = useState(false);
-  const [pwMsg, setPwMsg]     = useState("");
+const LANGS = ["English", "Spanish", "French", "German", "Arabic"];
+const TZS = ["UTC", "Pacific Time (PT)", "Mountain Time (MT)", "Central Time (CT)", "Eastern Time (ET)", "Europe/London", "Europe/Berlin", "Asia/Dubai"];
+const DATE_FORMATS = ["MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD"];
 
-  useEffect(() => { if (settings) setForm({ ...settings }); }, [settings]);
+export default function CandidateSettings() {
+  const { showToast } = useToast();
+  const { data } = useApiData<CandidateSettingsDto>(ENDPOINTS.CANDIDATE.SETTINGS);
+  const [settings, setSettings] = useState<CandidateSettingsDto>(DEFAULTS);
+  const [pwd, setPwd] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [saving, setSaving] = useState(false);
+  const [changingPwd, setChangingPwd] = useState(false);
 
-  function toggle(key: keyof CandidateSettings) {
-    setForm(prev => prev ? { ...prev, [key]: !(prev[key]) } : prev);
-  }
+  useEffect(() => {
+    if (data) setSettings({ ...DEFAULTS, ...data });
+  }, [data]);
 
-  async function handleSave() {
-    if (!form) return;
-    setSaveErr("");
+  const toggle = (k: keyof CandidateSettingsDto) => {
+    setSettings((prev) => ({ ...prev, [k]: !prev[k] }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
     try {
-      // Backend UpdateCandidateSettingsDto field names exactly match CandidateSettings interface
-      await api.put(ENDPOINTS.CANDIDATE.SETTINGS, {
-        emailNotificationsEnabled: form.emailNotificationsEnabled,
-        jobAlertsEnabled: form.jobAlertsEnabled,
-        assessmentRemindersEnabled: form.assessmentRemindersEnabled,
-        progressUpdatesEnabled: form.progressUpdatesEnabled,
-        dailyDigestEnabled: form.dailyDigestEnabled,
-        productUpdatesEnabled: form.productUpdatesEnabled,
-        marketingNotificationsEnabled: form.marketingNotificationsEnabled,
-        language: form.language,
-        timeZone: form.timeZone,
-        dateFormat: form.dateFormat,
-      });
-      refetch();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
-    } catch (e: any) { setSaveErr(e.message); }
-  }
+      await api.put(ENDPOINTS.CANDIDATE.SETTINGS, settings);
+      showToast("Settings saved", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Save failed", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
 
-  async function handleChangePassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (pwForm.next !== pwForm.confirm) { setPwMsg("Passwords do not match"); return; }
-    setPwSaving(true); setPwMsg("");
+  const handleChangePassword = async () => {
+    if (pwd.newPassword !== pwd.confirmPassword) {
+      showToast("New passwords do not match", "error");
+      return;
+    }
+    if (pwd.newPassword.length < 8) {
+      showToast("Password must be at least 8 characters", "error");
+      return;
+    }
+    setChangingPwd(true);
     try {
-      await changePassword({ currentPassword: pwForm.current, newPassword: pwForm.next, confirmPassword: pwForm.confirm });
-      setPwMsg("Password changed successfully");
-      setPwForm({ current: "", next: "", confirm: "" });
-    } catch (err: any) { setPwMsg(err.message ?? "Failed to change password"); }
-    finally { setPwSaving(false); }
-  }
-
-  if (loading) return <ListSkeleton />;
-  if (error)   return <ApiError message={error} onRetry={refetch} />;
-  if (!form)   return null;
+      await api.post(ENDPOINTS.AUTH.CHANGE_PASSWORD, pwd);
+      showToast("Password changed", "success");
+      setPwd({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Password change failed", "error");
+    } finally {
+      setChangingPwd(false);
+    }
+  };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Settings</h1>
-        <p className={styles.pageSubtitle}>Manage your preferences and account</p>
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mb-8">
+        <h1 className="text-2xl text-zinc-900">Settings</h1>
+        <p className="text-zinc-600 mt-1">Manage your account preferences and notifications</p>
       </div>
 
-      <div className={styles.section}>
-        <div className={styles.sectionHeader}><BellIcon size={18} /><h2 className={styles.sectionTitle}>Notifications</h2></div>
-        <ToggleRow label="Email Notifications"   sub="Receive important updates via email"    checked={form.emailNotificationsEnabled}   onChange={() => toggle("emailNotificationsEnabled")} />
-        <ToggleRow label="Job Alerts"            sub="Get notified about matching jobs"       checked={form.jobAlertsEnabled}            onChange={() => toggle("jobAlertsEnabled")} />
-        <ToggleRow label="Assessment Reminders"  sub="Reminders for upcoming assessments"    checked={form.assessmentRemindersEnabled}  onChange={() => toggle("assessmentRemindersEnabled")} />
-        <ToggleRow label="Progress Updates"      sub="Weekly progress report"                checked={form.progressUpdatesEnabled}      onChange={() => toggle("progressUpdatesEnabled")} />
-        <ToggleRow label="Daily Digest"          sub="Daily summary of activity"             checked={form.dailyDigestEnabled}          onChange={() => toggle("dailyDigestEnabled")} />
-        <ToggleRow label="Product Updates"       sub="New features and improvements"         checked={form.productUpdatesEnabled}       onChange={() => toggle("productUpdatesEnabled")} />
-        <ToggleRow label="Marketing"             sub="Promotions and tips"                   checked={form.marketingNotificationsEnabled} onChange={() => toggle("marketingNotificationsEnabled")} />
-      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+            <div className="flex items-center gap-3 mb-6">
+              <Bell className="w-5 h-5 text-zinc-600" />
+              <h2 className="text-lg text-zinc-900">Notifications</h2>
+            </div>
+            <div className="space-y-4">
+              {([
+                ["emailNotificationsEnabled", "Email Notifications", "Receive updates about your applications"],
+                ["jobAlertsEnabled", "Job Alerts", "Get notified about new job matches"],
+                ["assessmentRemindersEnabled", "Assessment Reminders", "Reminders to complete assessments"],
+                ["progressUpdatesEnabled", "Progress Updates", "Weekly summary of your progress"],
+                ["dailyDigestEnabled", "Daily Digest", "Daily summary email"],
+                ["productUpdatesEnabled", "Product Updates", "New features and platform changes"],
+                ["marketingNotificationsEnabled", "Marketing Emails", "Promotions and tips"],
+              ] as const).map(([key, title, sub]) => (
+                <label key={key} className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm text-zinc-900">{title}</div>
+                    <div className="text-xs text-zinc-600 mt-1">{sub}</div>
+                  </div>
+                  <input type="checkbox" checked={Boolean(settings[key])} onChange={() => toggle(key)} className="rounded" />
+                </label>
+              ))}
+            </div>
+          </div>
 
-      <div className={styles.section}>
-        <div className={styles.sectionHeader}><GlobeIcon size={18} /><h2 className={styles.sectionTitle}>Preferences</h2></div>
-        <div className={styles.selectRow}>
-          <label className={styles.selectLabel}>Language</label>
-          <select className={styles.select} value={form.language} onChange={e => setForm(p => p ? { ...p, language: e.target.value } : p)}>
-            <option value="en">English</option>
-            <option value="ar">Arabic</option>
-          </select>
-        </div>
-        <div className={styles.selectRow}>
-          <label className={styles.selectLabel}>Timezone</label>
-          <select className={styles.select} value={form.timeZone} onChange={e => setForm(p => p ? { ...p, timeZone: e.target.value } : p)}>
-            <option value="UTC">UTC</option>
-            <option value="Africa/Cairo">Africa/Cairo (EET)</option>
-            <option value="America/New_York">America/New_York (ET)</option>
-            <option value="Europe/London">Europe/London (GMT)</option>
-          </select>
-        </div>
-        <div className={styles.selectRow}>
-          <label className={styles.selectLabel}>Date Format</label>
-          <select className={styles.select} value={form.dateFormat} onChange={e => setForm(p => p ? { ...p, dateFormat: e.target.value } : p)}>
-            <option value="dd/MM/yyyy">DD/MM/YYYY</option>
-            <option value="MM/dd/yyyy">MM/DD/YYYY</option>
-            <option value="yyyy-MM-dd">YYYY-MM-DD</option>
-          </select>
-        </div>
-      </div>
+          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+            <div className="flex items-center gap-3 mb-6">
+              <Globe className="w-5 h-5 text-zinc-600" />
+              <h2 className="text-lg text-zinc-900">Preferences</h2>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm text-zinc-700 mb-2">Language</label>
+                <select value={settings.language} onChange={(e) => setSettings({ ...settings, language: e.target.value })} className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  {LANGS.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm text-zinc-700 mb-2">Time Zone</label>
+                <select value={settings.timeZone} onChange={(e) => setSettings({ ...settings, timeZone: e.target.value })} className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  {TZS.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm text-zinc-700 mb-2">Date Format</label>
+                <select value={settings.dateFormat} onChange={(e) => setSettings({ ...settings, dateFormat: e.target.value })} className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  {DATE_FORMATS.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
 
-      {saveErr && <div className={styles.errorMsg}>{saveErr}</div>}
-      <button onClick={handleSave} className={styles.saveBtn}><SaveIcon size={16} /> Save Settings</button>
-      {saved && <div className={styles.successMsg}>Settings saved!</div>}
+          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+            <div className="flex items-center gap-3 mb-6">
+              <Lock className="w-5 h-5 text-zinc-600" />
+              <h2 className="text-lg text-zinc-900">Privacy &amp; Security</h2>
+            </div>
+            <div className="space-y-4">
+              <label className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm text-zinc-900">Two-Factor Authentication</div>
+                  <div className="text-xs text-zinc-600 mt-1">Require a code when logging in</div>
+                </div>
+                <input type="checkbox" checked={settings.twoFactorEnabled} onChange={() => toggle("twoFactorEnabled")} className="rounded" />
+              </label>
 
-      <div className={styles.section}>
-        <div className={styles.sectionHeader}><LockIcon size={18} /><h2 className={styles.sectionTitle}>Change Password</h2></div>
-        <form onSubmit={handleChangePassword} className={styles.pwForm}>
-          <input type="password" className={styles.input} placeholder="Current password"     value={pwForm.current} onChange={e => setPwForm(p => ({ ...p, current: e.target.value }))} required />
-          <input type="password" className={styles.input} placeholder="New password"         value={pwForm.next}    onChange={e => setPwForm(p => ({ ...p, next: e.target.value }))} required />
-          <input type="password" className={styles.input} placeholder="Confirm new password" value={pwForm.confirm} onChange={e => setPwForm(p => ({ ...p, confirm: e.target.value }))} required />
-          {pwMsg && <div className={styles[pwMsg.includes("success") ? "successMsg" : "errorMsg"]}>{pwMsg}</div>}
-          <button type="submit" disabled={pwSaving} className={styles.saveBtn}>{pwSaving ? "Changing…" : "Change Password"}</button>
-        </form>
+              <div className="pt-4 border-t border-zinc-100">
+                <h3 className="text-sm text-zinc-900 mb-3">Change Password</h3>
+                <div className="space-y-3">
+                  <input type="password" value={pwd.currentPassword} onChange={(e) => setPwd({ ...pwd, currentPassword: e.target.value })} placeholder="Current password" className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input type="password" value={pwd.newPassword} onChange={(e) => setPwd({ ...pwd, newPassword: e.target.value })} placeholder="New password (8+ chars)" className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input type="password" value={pwd.confirmPassword} onChange={(e) => setPwd({ ...pwd, confirmPassword: e.target.value })} placeholder="Confirm new password" className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <button onClick={handleChangePassword} disabled={changingPwd || !pwd.currentPassword || !pwd.newPassword} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm disabled:opacity-50">
+                    {changingPwd ? "Changing…" : "Change Password"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
+              <Save className="w-4 h-4" />
+              {saving ? "Saving…" : "Save Settings"}
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl">
+            <h3 className="text-sm text-blue-900 mb-2">About settings</h3>
+            <p className="text-xs text-blue-700">
+              Notification preferences and language settings update across the platform immediately.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

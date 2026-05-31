@@ -106,10 +106,11 @@ public class RankingService : IRankingService
             .Include(r => r.CandidateProfile)
                 .ThenInclude(c => c.Skills)
             .Include(r => r.JobApplication)
-            .OrderBy(r => r.FinalRank)
+            .OrderByDescending(r => r.FinalScore)  // always order by score — FinalRank in DB may be stale
             .ToListAsync();
 
-        return rankings.Select(MapToDto).ToList();
+        // Assign sequential rank positions in-memory so the list is always 1…N
+        return rankings.Select((r, i) => MapToDto(r, i + 1)).ToList();
     }
 
     // -------------------------------------------------------------------------
@@ -133,10 +134,10 @@ public class RankingService : IRankingService
             .Include(r => r.CandidateProfile)
                 .ThenInclude(c => c.Skills)
             .Include(r => r.JobApplication)
-            .OrderBy(r => r.FinalRank)
+            .OrderByDescending(r => r.FinalScore)
             .ToListAsync();
 
-        return rankings.Select(MapToDto).ToList();
+        return rankings.Select((r, i) => MapToDto(r, i + 1)).ToList();
     }
 
     // -------------------------------------------------------------------------
@@ -157,8 +158,8 @@ public class RankingService : IRankingService
         await _uow.SaveChangesAsync();
     }
 
-    private static RankingResultDto MapToDto(CandidateRankingResult r) => new(
-        FinalRank: r.FinalRank,
+    private static RankingResultDto MapToDto(CandidateRankingResult r, int rankOverride) => new(
+        FinalRank: rankOverride,
         FinalScore: r.FinalScore,
         OverallScore: r.OverallScore,
         TechnicalScore: r.TechnicalScore,

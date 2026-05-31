@@ -34,10 +34,14 @@ public class RankingController : ControllerBase
         return Ok(ApiResponse<bool>.Ok(true, "Ranking generated."));
     }
 
-    // GET api/hr/campaigns/{campaignId}/compare-candidates
-    [HttpGet("compare-candidates")]
+    // POST api/hr/campaigns/{campaignId}/compare-candidates
+    // Body: { candidateIds: [guid, guid, ...] }
+    [HttpPost("compare-candidates")]
     public async Task<ActionResult<ApiResponse<List<RankingResultDto>>>> Compare(
-        Guid campaignId, [FromQuery] Guid[] candidateIds)
+        Guid campaignId, [FromBody] CompareCandidatesRequestDto request)
         => Ok(ApiResponse<List<RankingResultDto>>.Ok(
-            await _svc.CompareAsync(campaignId, candidateIds, _cu.CompanyId!.Value)));
+            await _svc.CompareAsync(
+                campaignId,
+                request.CandidateIds?.ToArray() ?? Array.Empty<Guid>(),
+                _cu.CompanyId!.Value)));
 }

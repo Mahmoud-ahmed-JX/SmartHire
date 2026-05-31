@@ -16,5 +16,7 @@ namespace SmartHire.Application.Abstractions.IServices
         Task<CompanyProfileDto> UploadLogoAsync(Guid companyId,
         Guid userId, IFormFile file);
         Task<DashboardDto> GetDashboardAsync(Guid companyId);
+        Task<List<SmartHire.Application.Dtos.Campaigns.RecentApplicantDto>> GetRecentApplicantsAsync(
+            Guid companyId, int limit = 5);
     }
 }

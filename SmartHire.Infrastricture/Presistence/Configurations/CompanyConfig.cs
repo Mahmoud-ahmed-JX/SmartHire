@@ -29,6 +29,12 @@ public class CompanyConfig : IEntityTypeConfiguration<Company>
         b.Property(x => x.Description)
             .HasMaxLength(2000);
 
+        b.Property(x => x.ContactEmail)
+            .HasMaxLength(254);
+
+        b.Property(x => x.Address)
+            .HasMaxLength(500);
+
         b.HasIndex(x => x.Name);
 
         b.HasOne(x => x.Logo)

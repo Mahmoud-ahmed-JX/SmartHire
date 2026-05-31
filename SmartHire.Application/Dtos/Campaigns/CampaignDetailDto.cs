@@ -36,5 +36,15 @@ namespace SmartHire.Application.Dtos.Campaigns
         public DateTime? UpdatedAt { get; set; }
         public List<CampaignSkillDto> RequiredSkills { get; set; } = new();
         public List<CampaignSkillDto> PreferredSkills { get; set; } = new();
+
+        public Guid? LinkedAssessmentId { get; set; }
+        public string? LinkedAssessmentName { get; set; }
+        public DateTime? LinkedAssessmentStartDate { get; set; }
+        public DateTime? LinkedAssessmentEndDate { get; set; }
+        public int? LinkedAssessmentAttemptsAllowed { get; set; }
+        public int TotalApplicants { get; set; }
+        public int QualifiedApplicants { get; set; }
+        public int UnderReviewApplicants { get; set; }
+        public int RejectedApplicants { get; set; }
     }
 }

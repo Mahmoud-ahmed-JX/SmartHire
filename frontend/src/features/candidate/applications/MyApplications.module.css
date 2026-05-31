@@ -105,6 +105,8 @@
 
 .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
+.pendingNote { font-size: var(--text-xs); color: var(--amber-600); font-style: italic; }
+
 .viewResultsBtn {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 5px 14px;

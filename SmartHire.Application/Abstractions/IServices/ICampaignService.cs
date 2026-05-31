@@ -18,5 +18,6 @@ namespace SmartHire.Application.Abstractions.IServices
         Task<bool> PublishAsync(Guid id);
         Task<bool> CloseAsync(Guid id);
         Task<PagedResult<ApplicantDto>> GetApplicantsAsync(Guid campaignId, int page, int size);
+        Task<ApplicantProfileDto> GetApplicantProfileAsync(Guid campaignId, Guid applicationId);
     }
 }

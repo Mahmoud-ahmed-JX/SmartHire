@@ -12,6 +12,7 @@ namespace SmartHire.Application.Dtos.Analytics
     int TotalApplicants,
     decimal OverallPassRate,
     decimal OverallCompletionRate,
-    decimal AverageOverallScore
+    decimal AverageOverallScore,
+    double? AverageTimeToHireDays
 );
 }

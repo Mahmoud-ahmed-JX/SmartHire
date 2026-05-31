@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<ICampaignService, CampaignService>();
         services.AddScoped<IApplicationService, ApplicationService>();
         services.AddScoped<IPublicJobService, PublicJobService>();
+        services.AddScoped<ISavedJobService, SavedJobService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IAssessmentService, AssessmentService>();
         services.AddScoped<IQuestionService, QuestionService>();

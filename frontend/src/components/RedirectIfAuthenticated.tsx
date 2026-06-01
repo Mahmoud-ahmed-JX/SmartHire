@@ -21,7 +21,7 @@ export function RedirectIfAuthenticated() {
   if (isLoading) return null; // wait silently
 
   if (isAuthenticated && user) {
-    return <Navigate to={ROLE_HOME[user.role]} replace />;
+    return <Navigate to={ROLE_HOME[user.role] ?? "/"} replace />;
   }
 
   return <Outlet />;

@@ -58,6 +58,8 @@ namespace SmartHire.Domain.Enums
     {
         ApplicationSubmitted = 0, ApplicationStatusChanged = 1,
         AssessmentInvitation = 2, AssessmentReminder = 3, AssessmentResultReady = 4,
-        BehavioralFlagRaised = 5, CampaignPublished = 6, GeneralAnnouncement = 7
+        BehavioralFlagRaised = 5, CampaignPublished = 6, GeneralAnnouncement = 7,
+        // Appended for runtime HR coverage (do not reorder existing values).
+        AssessmentSubmitted = 8, ManualGradingRequired = 9
     }
 }

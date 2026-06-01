@@ -11,13 +11,11 @@ import CompanySignup from "./pages/CompanySignup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import RoleSelection from "./pages/RoleSelection";
-import FeatureOverview from "./pages/FeatureOverview";
-import NavigationGuide from "./pages/NavigationGuide";
-import SystemArchitecture from "./pages/SystemArchitecture";
 
 // Layouts
 import HRLayout from "./components/layouts/HRLayout";
 import CandidateLayout from "./components/layouts/CandidateLayout";
+import AdminLayout from "./components/layouts/AdminLayout";
 
 // HR Pages
 import HRDashboard from "./pages/hr/HRDashboard";
@@ -36,6 +34,9 @@ import CandidateComparison from "./pages/hr/CandidateComparison";
 import HRAnalytics from "./pages/hr/HRAnalytics";
 import BehavioralFlags from "./pages/hr/BehavioralFlags";
 import AntiCheatConfig from "./pages/hr/AntiCheatConfig";
+import AssessmentPreview from "./pages/hr/AssessmentPreview";
+import HRSettings from "./pages/hr/HRSettings";
+import GradingQueue from "./pages/hr/GradingQueue";
 
 // Candidate Pages
 import CandidateDashboard from "./pages/candidate/CandidateDashboard";
@@ -52,18 +53,20 @@ import SkillGapAnalysis from "./pages/candidate/SkillGapAnalysis";
 import Recommendations from "./pages/candidate/Recommendations";
 import ProgressHistory from "./pages/candidate/ProgressHistory";
 import CandidateSettings from "./pages/candidate/CandidateSettings";
+import SavedJobs from "./pages/candidate/SavedJobs";
+import CandidateNotifications from "./pages/candidate/CandidateNotifications";
+
+// Admin Pages
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminPracticeAssessments from "./pages/admin/AdminPracticeAssessments";
 
 import NotFoundPage from "../components/NotFoundPage";
 import ForbiddenPage from "../components/ForbiddenPage";
 
 export const router = createBrowserRouter([
   { path: "/", Component: Landing },
-  { path: "/features", Component: FeatureOverview },
-  { path: "/navigation-guide", Component: NavigationGuide },
-  { path: "/system-architecture", Component: SystemArchitecture },
   { path: "/role-selection", Component: RoleSelection },
 
-  // Auth pages — bounce logged-in users to their dashboard
   {
     Component: RedirectIfAuthenticated,
     children: [
@@ -76,7 +79,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // HR (HR role only)
   {
     element: <ProtectedRoute allowedRoles={["HR"]} />,
     children: [
@@ -97,18 +99,20 @@ export const router = createBrowserRouter([
           { path: "campaigns/:id/compare", Component: CandidateComparison },
           { path: "assessments", Component: AssessmentsListImproved },
           { path: "assessments/create", Component: AssessmentBuilderImproved },
-          { path: "assessments/:id", Component: AssessmentBuilderImproved },
+          { path: "assessments/:id/preview", Component: AssessmentPreview },
           { path: "assessments/:id/edit", Component: AssessmentBuilderImproved },
+          { path: "assessments/:id", Component: AssessmentBuilderImproved },
           { path: "notifications", Component: NotificationCenter },
           { path: "analytics", Component: HRAnalytics },
           { path: "behavioral-flags", Component: BehavioralFlags },
           { path: "anti-cheat", Component: AntiCheatConfig },
+          { path: "grading", Component: GradingQueue },
+          { path: "settings", Component: HRSettings },
         ],
       },
     ],
   },
 
-  // Candidate (Candidate role only)
   {
     element: <ProtectedRoute allowedRoles={["Candidate"]} />,
     children: [
@@ -119,20 +123,37 @@ export const router = createBrowserRouter([
           { index: true, Component: CandidateDashboard },
           { path: "profile", Component: CandidateProfile },
           { path: "jobs", Component: JobsList },
+          { path: "jobs/saved", Component: SavedJobs },
+          { path: "jobs/:id/apply", Component: ApplicationFlow },
           { path: "jobs/:id", Component: JobDetails },
           { path: "applications", Component: MyApplications },
-          { path: "jobs/:id/apply", Component: ApplicationFlow },
           { path: "practice", Component: PracticeMode },
           { path: "results/:id", Component: AssessmentResults },
           { path: "readiness", Component: ReadinessScore },
           { path: "skill-gaps", Component: SkillGapAnalysis },
           { path: "recommendations", Component: Recommendations },
           { path: "progress", Component: ProgressHistory },
+          { path: "notifications", Component: CandidateNotifications },
           { path: "settings", Component: CandidateSettings },
         ],
       },
-      // Assessment — fullscreen, no sidebar layout
       { path: "/candidate/assessment/:id", Component: TakeAssessment },
+    ],
+  },
+
+  {
+    element: <ProtectedRoute allowedRoles={["Admin"]} />,
+    children: [
+      {
+        path: "/admin",
+        Component: AdminLayout,
+        children: [
+          { index: true, Component: AdminDashboard },
+          { path: "practice-assessments", Component: AdminPracticeAssessments },
+          { path: "practice-assessments/create", Component: AssessmentBuilderImproved },
+          { path: "practice-assessments/:id/edit", Component: AssessmentBuilderImproved },
+        ],
+      },
     ],
   },
 

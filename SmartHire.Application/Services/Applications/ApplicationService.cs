@@ -78,10 +78,20 @@ namespace SmartHire.Application.Services.Applications
             var hrUsers = await _uow.HRProfiles.Query()
             .Where(h => h.CompanyId == campaign.CompanyId)
             .Select(h => h.UserId).ToListAsync();
+            // RelatedEntityId = campaignId so the HR notification can deep-link to
+            // the campaign's applicants pipeline (/hr/campaigns/{campaignId}/applicants).
             foreach (var hrUserId in hrUsers)
                 await _notify.CreateAsync(hrUserId, "New Application",
                 $"A new application was submitted for {campaign.Title}.",
-                NotificationType.ApplicationSubmitted, application.Id);
+                NotificationType.ApplicationSubmitted, campaignId);
+
+            // Notify the applying candidate when the campaign requires an assessment so
+            // they know to start it. Routes to /candidate/applications.
+            if (campaign.RequireAssessment)
+                await _notify.CreateAsync(_cu.UserId!.Value, "Assessment Required",
+                $"You applied to {campaign.Title}. An assessment is required — open My Applications to begin.",
+                NotificationType.AssessmentInvitation, campaignId);
+
             await _uow.SaveChangesAsync();
             return new JobApplicationDto(
             application.Id, campaignId, campaign.Title,
@@ -130,8 +140,24 @@ namespace SmartHire.Application.Services.Applications
                 .Select(at => (Guid?)at.AssessmentId)
                 .FirstOrDefault()
                 ?? a.Campaign.LinkedAssessments
+                    .Where(ca => ca.IsActive)
                     .Select(ca => (Guid?)ca.AssessmentId)
-                    .FirstOrDefault()
+                    .FirstOrDefault(),
+            a.Attempts
+                .Where(at => at.Mode == AttemptMode.Real)
+                .OrderByDescending(at => at.StartedAt)
+                .Select(at => (AttemptStatus?)at.Status)
+                .FirstOrDefault(),
+            a.Attempts
+                .Where(at => at.Mode == AttemptMode.Real)
+                .OrderByDescending(at => at.StartedAt)
+                .Select(at => (DateTime?)at.ExpiresAt)
+                .FirstOrDefault(),
+            // End of the active campaign assessment window (if one is configured)
+            a.Campaign.LinkedAssessments
+                .Where(ca => ca.IsActive)
+                .Select(ca => (DateTime?)ca.EndDateTime)
+                .FirstOrDefault()
             ))
             .ToListAsync();
             return PagedResult<JobApplicationDto>.Create(items, total, page, size);

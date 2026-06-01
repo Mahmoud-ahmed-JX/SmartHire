@@ -42,13 +42,27 @@ public class CampaignAssessmentService : ICampaignAssessmentService
         if (assessment.Status != AssessmentStatus.Published)
             throw new AppValidationException("Only Published assessments can be linked to a campaign.");
 
-        var exists = await _uow.CampaignAssessments.Query()
+        // Block re-linking an assessment that is already the active link for this campaign.
+        var alreadyActive = await _uow.CampaignAssessments.Query()
             .AnyAsync(ca => ca.CampaignId == campaignId &&
-                            ca.AssessmentId == dto.AssessmentId);
+                            ca.AssessmentId == dto.AssessmentId &&
+                            ca.IsActive);
 
-        if (exists)
+        if (alreadyActive)
             throw new ConflictException(
-                "Assessment already linked to this campaign.");
+                "This assessment is already the active link for this campaign.");
+
+        // Deactivate any other active links so there is only one active assessment per
+        // campaign at a time. Old rows are preserved (not deleted) to keep attempt
+        // and result records intact.
+        var otherActiveLinks = await _uow.CampaignAssessments.Query(track: true)
+            .Where(ca => ca.CampaignId == campaignId &&
+                         ca.IsActive &&
+                         ca.AssessmentId != dto.AssessmentId)
+            .ToListAsync();
+
+        foreach (var old in otherActiveLinks)
+            old.IsActive = false;
 
         await _uow.CampaignAssessments.AddAsync(new CampaignAssessment
         {

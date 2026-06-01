@@ -167,14 +167,28 @@ export interface Recommendation {
   suggestedDurationMinutes?: number;
 }
 
+// Backend: ProgressSectionBreakdownDto(string SectionName, SectionType SectionType,
+//          decimal Percentage, decimal Score, decimal MaxScore, decimal WeightedContribution)
+export interface ProgressSectionBreakdown {
+  sectionName: string;
+  sectionType: SectionType;
+  percentage: number;          // the section's own score
+  score: number;
+  maxScore: number;
+  weightedContribution: number; // how much this section adds to the overall score
+}
+
 // Backend: ProgressSnapshotDto(Guid AttemptId, decimal OverallScore,
-//          decimal TechnicalScore, decimal SoftSkillsScore, DateTime RecordedAt)
+//          decimal TechnicalScore, decimal SoftSkillsScore, DateTime RecordedAt,
+//          string? AssessmentName, IReadOnlyList<ProgressSectionBreakdownDto> SectionBreakdown)
 export interface ProgressSnapshot {
   attemptId: string;
   overallScore: number;
   technicalScore: number;
   softSkillsScore: number;
   recordedAt: string;
+  assessmentName?: string;
+  sectionBreakdown?: ProgressSectionBreakdown[];
 }
 
 // ─── Jobs ─────────────────────────────────────────────────────
@@ -228,6 +242,11 @@ export interface CandidateApplication {
   submittedAt: string;
   attemptId?: string;
   assessmentId?: string;
+  // Status + expiry of the latest real attempt, used to choose Start vs Resume.
+  latestAttemptStatus?: AttemptStatus;
+  attemptExpiresAt?: string;
+  // End of the active campaign assessment window; null when no assessment is linked.
+  assessmentWindowEnd?: string;
 }
 
 // ─── Company ──────────────────────────────────────────────────
@@ -286,6 +305,17 @@ export type QuestionType = "SingleChoice" | "MultipleChoice" | "OpenEnded" | "Sc
 
 export interface Assessment {
   id: string;
+  // Present when the assessment is surfaced as a startable *real* assessment
+  // (available-assessments endpoint). Needed to launch the real attempt.
+  campaignId?: string;
+  // Resume support: set when the candidate has an in-progress (not expired)
+  // attempt for this campaign+assessment, so the UI can show "Resume Assessment".
+  existingAttemptId?: string;
+  attemptStatus?: AttemptStatus;
+  expiresAt?: string;
+  secondsRemaining?: number;
+  // When the campaign assessment window closes (from GetAvailableAsync).
+  availableUntil?: string;
   name: string;
   description?: string;
   instructions?: string;
@@ -293,6 +323,8 @@ export interface Assessment {
   difficulty: AssessmentDifficulty;
   status: AssessmentStatus;
   isReusable: boolean;
+  /** True when adaptive testing is enabled — frontend must call next-question one at a time. */
+  isAdaptive?: boolean;
   createdAt: string;
   sections: AssessmentSection[];
 }
@@ -348,14 +380,28 @@ export interface AssessmentAttempt {
   expiresAt: string;
   secondsRemaining: number;    // backend: SecondsRemaining
   currentQuestionIndex: number;
+  tabSwitchDetection: boolean;
+  focusLossDetection: boolean;
   maxTabSwitches: number;
   maxFocusLosses: number;
   autoSubmitOnViolation: boolean;
+  /** Server resolves order; these mirror the active anti-cheat config. */
+  randomizeQuestions?: boolean;
+  randomizeAnswers?: boolean;
+  /** When true, frontend measures per-question time and sends it on save. */
+  trackTimePerQuestion?: boolean;
+  /** When true, frontend emits AnswerChanged events on answer edits. */
+  trackAnswerChanges?: boolean;
+  /** True only when HR anti-cheat config has CameraDetectionEnabled set. */
+  cameraEnabled?: boolean;
+  /** True when this is an adaptive attempt — call next-question instead of rendering questions[]. */
+  isAdaptive: boolean;
   questions: AttemptQuestion[];
 }
 
 // Backend: QuestionForAttemptDto { QuestionId, Text, Type, CodeSnippet?, ImageUrl?,
-//          OrderIndex, ScorePoints, List<OptionForAttemptDto> Options }
+//          OrderIndex, ScorePoints, Guid? SelectedOptionId, List<Guid>? SelectedOptionIds,
+//          List<OptionForAttemptDto> Options }
 export interface AttemptQuestion {
   questionId: string;          // backend: QuestionId (not id)
   text: string;
@@ -364,6 +410,12 @@ export interface AttemptQuestion {
   imageUrl?: string;
   orderIndex: number;
   scorePoints: number;
+  /** Prior SingleChoice selection, only set when resuming an in-progress attempt. */
+  selectedOptionId?: string;
+  /** Prior MultipleChoice selections, only set when resuming an in-progress attempt. */
+  selectedOptionIds?: string[];
+  /** Prior text answer for OpenEnded/Scenario/Coding, only set when resuming. */
+  textAnswer?: string;
   options: AttemptOption[];    // no isCorrect — hidden from candidate
 }
 
@@ -378,6 +430,16 @@ export interface AttemptOption {
 //          decimal TechnicalScore, decimal SoftSkillsScore, decimal Percentage,
 //          bool PassedThreshold, IntegrityStatus IntegrityStatus,
 //          RecommendationStatus RecommendationStatus, List<SectionResultDto> SectionResults)
+export interface ManualAnswerFeedback {
+  questionText: string;
+  questionType: string;
+  textAnswer?: string;
+  manualScore?: number;
+  maxScore: number;
+  manualFeedback?: string;
+  isGraded: boolean;
+}
+
 export interface AssessmentResult {
   attemptId: string;
   overallScore: number;
@@ -387,7 +449,13 @@ export interface AssessmentResult {
   passedThreshold: boolean;
   integrityStatus: string;
   recommendationStatus: string;
+  /** True when at least one answer still awaits HR manual grading. */
+  hasPendingManualGrading: boolean;
+  /** False until all manual answers are graded (or no manual questions existed). */
+  isFinalized: boolean;
   sectionResults: SectionResult[];
+  /** Per-answer feedback for manual-graded questions. Present when any manual questions exist. */
+  manualFeedback?: ManualAnswerFeedback[];
 }
 
 // Backend: SectionResultDto(string SectionName, SectionType Type,
@@ -455,6 +523,7 @@ export interface Notification {
   type: string;
   isRead: boolean;
   createdAt: string;
+  relatedEntityId?: string;
 }
 
 // ─── Analytics ────────────────────────────────────────────────
@@ -517,9 +586,10 @@ export interface RankedCandidate {
 }
 
 // ─── Practice history ─────────────────────────────────────────
-// Backend: PracticeHistoryDto { AttemptId, AssessmentName, Status, Percentage?, StartedAt, SubmittedAt? }
+// Backend: PracticeHistoryDto { AttemptId, AssessmentId, AssessmentName, Status, Percentage?, StartedAt, SubmittedAt? }
 export interface PracticeHistory {
   attemptId: string;
+  assessmentId: string;
   assessmentName: string;
   status: AttemptStatus;
   percentage?: number;
@@ -528,10 +598,14 @@ export interface PracticeHistory {
 }
 
 // ─── Save answer request ──────────────────────────────────────
-// Backend: SaveAnswerDto(Guid QuestionId, Guid? SelectedOptionId, string? TextAnswer, int TimeSpentSeconds)
+// Backend: SaveAnswerDto(Guid QuestionId, Guid? SelectedOptionId, List<Guid>? SelectedOptionIds,
+//          string? TextAnswer, int TimeSpentSeconds)
 export interface SaveAnswerRequest {
   questionId: string;
-  selectedOptionId?: string;
+  /** Populated for SingleChoice answers only. */
+  selectedOptionId?: string | null;
+  /** Populated for MultipleChoice answers only. */
+  selectedOptionIds?: string[];
   textAnswer?: string;
   timeSpentSeconds: number;
 }

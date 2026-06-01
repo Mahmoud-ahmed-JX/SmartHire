@@ -14,6 +14,11 @@ namespace SmartHire.Domain.Entities.Assessments
         public decimal SoftSkillsScore { get; set; }
         public bool PassedThreshold { get; set; }
         public RecommendationStatus RecommendationStatus { get; set; }
+        /// <summary>
+        /// False while at least one manual-grading answer is still pending review.
+        /// True once all answers are auto-graded or HR has graded all manual answers.
+        /// </summary>
+        public bool IsFinalized { get; set; }
         public AssessmentAttempt Attempt { get; set; } = default!;
     }
 

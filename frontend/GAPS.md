@@ -51,10 +51,15 @@ been filled. This is the closed-out summary.
 
 | # | Gap | Why |
 |---|---|---|
-| 14 | Email verification flow | Not in the prototype design |
-| 22 | Extra anti-cheat fields (copy-paste, screen recording, IP tracking, suspicious typing, device lock) | Prototype shows them as UI-only toggles; persisting requires schema additions and integration work not justified by the design |
-| 27 | Multi-step Assessment Builder wizard | Backend section + question CRUD already exists. The 5-step wizard (`AssessmentBuilderImproved.tsx`) needs a dedicated implementation pass — its sub-pages still use mock data |
-| 30 | TakeAssessment route-param ambiguity (assessmentId vs attemptId) | Design decision pending — current code calls `START_ASSESSMENT(id)` which works for application flow; practice flow needs a separate route or backend tolerance |
+| 14 | Email verification flow | Not in the prototype design — confirmed out of scope |
+
+## ✅ Resolved in the follow-up pass
+
+| # | Gap | Resolution |
+|---|---|---|
+| 22 | Extra anti-cheat fields (copy-paste, screen recording, IP tracking, suspicious typing, device lock) | **Removed** the 5 UI-only toggles from `AntiCheatConfig.tsx`. The page now shows only the fields the backend actually persists (randomize questions/answers, camera monitoring + max violations, tab-switch + max, focus-loss + max, timer enforcement, track-time-per-question, track-answer-changes). Status-banner thresholds rescaled to the 8 real rules. |
+| 27 | Multi-step Assessment Builder wizard | **Wired.** `AssessmentBuilderImproved.tsx` now: (a) loads an existing assessment in edit mode; (b) "Save Draft" / "Publish" actually persist via POST/PUT `/hr/assessments` → POST `/hr/assessments/{id}/sections` → POST `/hr/assessment-sections/{id}/questions` (→ optional publish); (c) the per-section "Import from PDF" and "Import full exam" buttons call the real extraction pipeline (`POST /hr/pdf-extraction/upload` → poll `GET /hr/pdf-extraction/{job}` → `GET .../draft-questions`) instead of `setTimeout` mocks; (d) the New Question modal now captures answer options (single- or multi-correct) so MCQ questions are valid. Local↔backend enum mapping added for section type, question type, difficulty, category. |
+| 30 | TakeAssessment route-param ambiguity | **Closed per product owner:** the real-assessment and practice flows intentionally share `/candidate/assessment/:id`; the backend already has the checks/validation to tell them apart, and only real attempts get behavioral analytics + anti-cheat enforcement (practice does not need them). No change required. |
 
 ## 📐 Migration to apply
 

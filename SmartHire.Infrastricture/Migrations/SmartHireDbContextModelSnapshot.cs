@@ -185,6 +185,9 @@ namespace SmartHire.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<bool>("IsAdaptive")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -235,8 +238,26 @@ namespace SmartHire.Infrastructure.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("GradedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("GradedByHRId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsCorrect")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("IsManualGradingRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsManuallyGraded")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ManualFeedback")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("ManualScore")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uniqueidentifier");
@@ -246,6 +267,9 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.Property<Guid?>("SelectedOptionId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SelectedOptionIdsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("TextAnswer")
                         .HasColumnType("nvarchar(max)");
@@ -303,6 +327,9 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.Property<int>("FocusLossCount")
                         .HasColumnType("int");
+
+                    b.Property<bool>("HasPendingManualGrading")
+                        .HasColumnType("bit");
 
                     b.Property<int>("IntegrityStatus")
                         .HasColumnType("int");
@@ -413,6 +440,9 @@ namespace SmartHire.Infrastructure.Migrations
 
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsFinalized")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("OverallScore")
                         .HasColumnType("decimal(5,2)");

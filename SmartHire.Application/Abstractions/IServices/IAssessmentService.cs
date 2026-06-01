@@ -26,6 +26,7 @@ namespace SmartHire.Application.Abstractions.IServices
         Task DeleteSectionAsync(Guid sectionId);
         Task ReorderSectionsAsync(Guid assessmentId, List<Guid> orderedIds);
 
-        
+        // Linked campaigns
+        Task<List<LinkedCampaignSummaryDto>> GetLinkedCampaignsAsync(Guid assessmentId);
     }
 }

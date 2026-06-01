@@ -104,6 +104,7 @@ public class AssessmentService : IAssessmentService
         e.Instructions = dto.Instructions;
         e.DurationMinutes = dto.DurationMinutes;
         e.Difficulty = dto.Difficulty;
+        e.IsAdaptive = dto.IsAdaptive;
 
         await _uow.SaveChangesAsync();
         return await GetByIdAsync(id);
@@ -151,18 +152,84 @@ public class AssessmentService : IAssessmentService
 
         foreach (var s in sections)
         {
+            if (s.WeightPercentage <= 0)
+                errors.Add($"Section '{s.Name}' has weight {s.WeightPercentage}% — each section weight must be greater than 0.");
+
             if (!s.AssessmentQuestions.Any())
                 errors.Add($"Section '{s.Name}' has no questions.");
 
+            // ── Score points validation ───────────────────────────────────────────
+            foreach (var aq in s.AssessmentQuestions)
+            {
+                var pts = aq.ScorePointsOverride ?? aq.Question.ScorePoints;
+                if (pts <= 0)
+                {
+                    var previewPts = aq.Question.Text[..Math.Min(40, aq.Question.Text.Length)];
+                    errors.Add($"Section '{s.Name}': question \"{previewPts}…\" has {pts} score points — each question must score at least 1.");
+                }
+            }
+
+            // ── SingleChoice validation ───────────────────────────────────────────
             foreach (var aq in s.AssessmentQuestions.Where(aq =>
-                aq.Question.Type == QuestionType.SingleChoice ||
+                aq.Question.Type == QuestionType.SingleChoice))
+            {
+                var preview = aq.Question.Text[..Math.Min(40, aq.Question.Text.Length)];
+
+                if (aq.Question.Options.Count < 2)
+                    errors.Add(
+                        $"Section '{s.Name}': SingleChoice question \"{preview}…\" " +
+                        "must have at least 2 options.");
+
+                var correctCount = aq.Question.Options.Count(o => o.IsCorrect);
+                if (correctCount == 0)
+                    errors.Add(
+                        $"Section '{s.Name}': SingleChoice question \"{preview}…\" " +
+                        "has no correct option.");
+                else if (correctCount > 1)
+                    errors.Add(
+                        $"Section '{s.Name}': SingleChoice question \"{preview}…\" " +
+                        $"has {correctCount} correct options — exactly one is required.");
+            }
+
+            // ── MultipleChoice validation ─────────────────────────────────────────
+            foreach (var aq in s.AssessmentQuestions.Where(aq =>
                 aq.Question.Type == QuestionType.MultipleChoice))
             {
+                var preview = aq.Question.Text[..Math.Min(40, aq.Question.Text.Length)];
+
+                if (aq.Question.Options.Count < 2)
+                    errors.Add(
+                        $"Section '{s.Name}': MultipleChoice question \"{preview}…\" " +
+                        "must have at least 2 options.");
+
                 if (!aq.Question.Options.Any(o => o.IsCorrect))
-                {
-                    var preview = aq.Question.Text[..Math.Min(40, aq.Question.Text.Length)];
-                    errors.Add($"Question '{preview}...' has no correct option.");
-                }
+                    errors.Add(
+                        $"Section '{s.Name}': MultipleChoice question \"{preview}…\" " +
+                        "has no correct option.");
+            }
+
+            // ── OpenEnded / Scenario / Coding ────────────────────────────────────
+            // These are manually graded by HR after submission.
+            // No option validation required; they are blocked only in adaptive mode
+            // (enforced by the adaptive guard below).
+        }
+
+        // ── Adaptive assessment: SingleChoice only ────────────────────────────────
+        // Adaptive branching logic selects questions by difficulty and records
+        // IsCorrect on individual answers. MultipleChoice and other types do not
+        // participate in the adaptive difficulty algorithm in the current version.
+        if (e.IsAdaptive)
+        {
+            foreach (var s in sections)
+            foreach (var aq in s.AssessmentQuestions.Where(aq =>
+                aq.Question.Type != QuestionType.SingleChoice))
+            {
+                var preview = aq.Question.Text[..Math.Min(40, aq.Question.Text.Length)];
+                errors.Add(
+                    $"Adaptive assessment: section '{s.Name}' contains question " +
+                    $"\"{preview}…\" of type {aq.Question.Type}. " +
+                    "Adaptive assessments may only contain SingleChoice questions " +
+                    "in the current version.");
             }
         }
 
@@ -334,6 +401,31 @@ public class AssessmentService : IAssessmentService
         }
 
         await _uow.SaveChangesAsync();
+    }
+
+    // -------------------------------------------------------------------------
+    // Linked campaigns
+    // -------------------------------------------------------------------------
+
+    public async Task<List<LinkedCampaignSummaryDto>> GetLinkedCampaignsAsync(Guid assessmentId)
+    {
+        // Verify the assessment belongs to this company
+        _ = await _uow.Assessments.Query()
+            .Where(a => a.Id == assessmentId && a.CompanyId == _cu.CompanyId)
+            .FirstOrDefaultAsync()
+            ?? throw new NotFoundException("Assessment", assessmentId);
+
+        return await _uow.CampaignAssessments.Query()
+            .Where(ca => ca.AssessmentId == assessmentId && ca.Campaign.CompanyId == _cu.CompanyId)
+            .OrderByDescending(ca => ca.IsActive)
+                .ThenByDescending(ca => ca.StartDateTime)
+            .Select(ca => new LinkedCampaignSummaryDto(
+                ca.CampaignId,
+                ca.Campaign.Title,
+                ca.IsActive,
+                ca.StartDateTime,
+                ca.EndDateTime))
+            .ToListAsync();
     }
 
     // -------------------------------------------------------------------------

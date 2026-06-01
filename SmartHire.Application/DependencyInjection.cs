@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<ICampaignAssessmentService, CampaignAssessmentService>();
         services.AddScoped<IAttemptService, AttemptService>();
         services.AddScoped<IScoringService, ScoringService>();
+        services.AddScoped<IGradingService, GradingService>();
         services.AddScoped<IThresholdService, ThresholdService>();
         services.AddScoped<IRankingService, RankingService>();
         services.AddScoped<IReadinessService, ReadinessService>();

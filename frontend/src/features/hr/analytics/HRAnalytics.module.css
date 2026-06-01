@@ -1,0 +1,123 @@
+.page{padding:32px;display:flex;flex-direction:column;gap:24px;background:var(--zinc-50,#fafafa);min-height:100vh;}
+@media(max-width:640px){.page{padding:16px;gap:16px;}}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.topBar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.pageTitle{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;}
+.pageSubtitle{color:var(--zinc-600);margin-top:4px;font-size:var(--text-sm);max-width:600px;}
+
+.headerActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.timeFilter{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--zinc-200);border-radius:var(--radius);padding:4px;}
+.timeBtn{padding:6px 12px;border-radius:6px;font-size:var(--text-sm);color:var(--zinc-600);background:none;border:none;cursor:pointer;transition:background var(--transition);}
+.timeBtn:hover{background:var(--zinc-100);}
+.timeBtnActive{background:var(--blue-600);color:#fff;}
+.timeBtnActive:hover{background:var(--blue-600);}
+.filterBtn{display:flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid var(--zinc-300);background:#fff;color:var(--zinc-700);border-radius:var(--radius);font-size:var(--text-sm);cursor:pointer;transition:background var(--transition);}
+.filterBtn:hover{background:var(--zinc-50);}
+@media(max-width:640px){.headerActions{width:100%;}}
+
+/* ── KPI Grid ───────────────────────────────────────────────────────────── */
+.kpiGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;}
+@media(max-width:1280px){.kpiGrid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:640px){.kpiGrid{grid-template-columns:repeat(2,1fr);}}
+
+.kpiCard{background:#fff;padding:20px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.kpiIconWrap{width:36px;height:36px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.kpiVal{font-size:var(--text-2xl);color:var(--zinc-900);font-weight:400;margin-bottom:4px;}
+.kpiLabel{font-size:var(--text-xs);color:var(--zinc-500);margin-bottom:4px;}
+.kpiSub{font-size:var(--text-xs);}
+.kpiSubGreen{color:var(--green-600);}
+.kpiSubGray{color:var(--zinc-500);}
+
+/* ── Tabs ───────────────────────────────────────────────────────────────── */
+.tabNav{display:flex;gap:4px;background:#fff;padding:4px;border-radius:var(--radius);border:1px solid var(--zinc-200);width:fit-content;}
+.tabBtn{padding:6px 16px;border-radius:6px;font-size:var(--text-sm);color:var(--zinc-700);background:none;border:none;cursor:pointer;transition:background var(--transition);}
+.tabBtn:hover{background:var(--zinc-100);}
+.tabBtnActive{background:var(--blue-600);color:#fff;}
+
+/* ── Tab content ────────────────────────────────────────────────────────── */
+.tabContent{display:flex;flex-direction:column;gap:24px;}
+
+/* ── Cards ──────────────────────────────────────────────────────────────── */
+.card{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.cardTitle{font-size:var(--text-lg);color:var(--zinc-900);font-weight:400;margin-bottom:4px;}
+.cardSubtitle{font-size:var(--text-sm);color:var(--zinc-500);margin-bottom:20px;}
+
+/* ── 2-col grid ─────────────────────────────────────────────────────────── */
+.twoColGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+@media(max-width:1024px){.twoColGrid{grid-template-columns:1fr;}}
+
+/* ── 3-col grid ─────────────────────────────────────────────────────────── */
+.threeColGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+@media(max-width:1200px){.threeColGrid{grid-template-columns:1fr 1fr;}}
+@media(max-width:768px){.threeColGrid{grid-template-columns:1fr;}}
+.colSpan2{grid-column:span 2;}
+@media(max-width:1200px){.colSpan2{grid-column:span 1;}}
+
+/* ── Hiring Funnel ──────────────────────────────────────────────────────── */
+.funnelList{display:flex;flex-direction:column;gap:0;}
+.funnelRow{display:flex;align-items:center;gap:12px;}
+.funnelLabel{font-size:var(--text-xs);color:var(--zinc-600);min-width:148px;text-align:right;flex-shrink:0;}
+.funnelBarWrap{flex:1;height:32px;display:flex;align-items:center;}
+.funnelBar{height:100%;border-radius:var(--radius);display:flex;align-items:center;justify-content:flex-end;padding:0 10px;min-width:36px;transition:width .3s ease;}
+.funnelBarVal{font-size:var(--text-xs);font-weight:500;}
+.funnelPct{font-size:var(--text-xs);color:var(--zinc-500);min-width:34px;text-align:right;flex-shrink:0;}
+.dropOff{display:flex;align-items:center;gap:8px;padding:3px 0 3px 14px;}
+.dropOffLine{width:1px;height:12px;background:var(--zinc-300);flex-shrink:0;}
+.dropOffText{font-size:var(--text-xs);color:var(--zinc-400);}
+
+/* ── Application Sources ────────────────────────────────────────────────── */
+.sourceList{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.sourceRow{display:flex;align-items:center;justify-content:space-between;}
+.sourceLegend{display:flex;align-items:center;gap:8px;}
+.sourceDot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.sourceName{font-size:var(--text-xs);color:var(--zinc-600);}
+.sourceVal{font-size:var(--text-xs);color:var(--zinc-900);}
+
+/* ── Assessment Metrics Summary ─────────────────────────────────────────── */
+.metricsGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;}
+@media(max-width:640px){.metricsGrid{grid-template-columns:1fr;}}
+.metricRow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--zinc-100);}
+.metricRow:last-child{border-bottom:none;}
+.metricLabel{font-size:var(--text-sm);color:var(--zinc-600);}
+.metricValue{font-size:var(--text-sm);color:var(--zinc-900);}
+
+/* ── Section Performance cards ──────────────────────────────────────────── */
+.sectionCardGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+@media(max-width:1280px){.sectionCardGrid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:640px){.sectionCardGrid{grid-template-columns:1fr;}}
+
+.sectionType{font-size:var(--text-xs);color:var(--zinc-400);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;}
+.sectionName{font-size:var(--text-sm);color:var(--zinc-900);font-weight:500;margin-bottom:12px;}
+.sectionScore{font-size:2rem;color:var(--zinc-900);font-weight:400;margin-bottom:2px;}
+.sectionScoreLabel{font-size:var(--text-xs);color:var(--zinc-500);margin-bottom:12px;}
+.progressTrack{width:100%;height:8px;background:var(--zinc-100);border-radius:var(--radius-full);overflow:hidden;margin-bottom:8px;}
+.progressFill{height:100%;border-radius:var(--radius-full);transition:width .3s ease;}
+.sectionResponses{font-size:var(--text-xs);color:var(--zinc-400);}
+
+/* ── Table ──────────────────────────────────────────────────────────────── */
+.tableWrap{overflow-x:auto;}
+.table{width:100%;border-collapse:collapse;}
+.th{text-align:left;padding:10px 16px;font-size:var(--text-xs);color:var(--zinc-500);font-weight:500;background:var(--zinc-50);border-bottom:1px solid var(--zinc-200);text-transform:uppercase;letter-spacing:0.04em;}
+.tr{border-bottom:1px solid var(--zinc-100);}
+.tr:last-child{border-bottom:none;}
+.tr:hover{background:var(--zinc-50);}
+.td{padding:12px 16px;font-size:var(--text-sm);color:var(--zinc-900);}
+.passRate{padding:2px 8px;border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:500;}
+.passRateGreen{background:var(--green-50);color:var(--green-700);}
+.passRateBlue{background:var(--blue-50);color:var(--blue-700);}
+.passRateAmber{background:var(--amber-50);color:var(--amber-700);}
+
+/* ── Score bar ──────────────────────────────────────────────────────────── */
+.scoreBarRow{display:flex;align-items:center;gap:8px;}
+.scoreBarTrack{flex:1;height:8px;background:var(--zinc-100);border-radius:var(--radius-full);overflow:hidden;}
+.scoreBarFill{height:100%;background:var(--blue-500);border-radius:var(--radius-full);}
+.scoreBarPct{font-size:var(--text-xs);color:var(--zinc-400);width:32px;text-align:right;flex-shrink:0;}
+
+/* ── Key Insight box ────────────────────────────────────────────────────── */
+.insightBox{background:var(--blue-50);border:1px solid var(--blue-200);border-radius:var(--radius-xl);padding:24px;}
+.insightTitle{font-size:var(--text-base);color:var(--blue-900);font-weight:500;margin-bottom:8px;}
+.insightText{font-size:var(--text-sm);color:var(--blue-700);line-height:1.6;}
+
+/* ── Empty state ────────────────────────────────────────────────────────── */
+.empty{padding:24px 0;color:var(--zinc-500);font-size:var(--text-sm);line-height:1.6;}

@@ -23,6 +23,11 @@ namespace SmartHire.Domain.Entities.Assessments
         public decimal SoftSkillsScore { get; set; }
         public decimal Percentage { get; set; }
         public bool PassedThreshold { get; set; }
+        /// <summary>
+        /// True when the attempt has at least one answer that still requires HR manual grading.
+        /// Cleared to false by ScoringService.FinalizeGradingAsync after all answers are graded.
+        /// </summary>
+        public bool HasPendingManualGrading { get; set; }
         public IntegrityStatus IntegrityStatus { get; set; } = IntegrityStatus.Clean;
         public int TabSwitchCount { get; set; }
         public int FocusLossCount { get; set; }

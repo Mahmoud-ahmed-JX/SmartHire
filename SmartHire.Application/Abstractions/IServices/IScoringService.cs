@@ -11,5 +11,12 @@ namespace SmartHire.Application.Abstractions.IServices
     public interface IScoringService
     {
         Task<AssessmentResultDto> ScoreAttemptAsync(AssessmentAttempt attempt);
+
+        /// <summary>
+        /// Called by GradingService after HR grades the last manual answer.
+        /// Recalculates scores incorporating ManualScore values, then runs
+        /// threshold, ranking, readiness, and notifies the candidate.
+        /// </summary>
+        Task FinalizeGradingAsync(Guid attemptId);
     }
 }

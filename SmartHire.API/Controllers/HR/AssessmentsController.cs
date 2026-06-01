@@ -112,5 +112,14 @@ namespace SmartHire.API.Controllers.HR
             await _assessmentService.ReorderSectionsAsync(id, dto.OrderedIds);
             return Ok(ApiResponse<bool>.Ok(true, "Sections reordered."));
         }
+
+        // GET api/hr/assessments/{id}/linked-campaigns
+        // Returns all campaign links for this assessment (active and historic).
+        [HttpGet("{id:guid}/linked-campaigns")]
+        public async Task<ActionResult<ApiResponse<List<LinkedCampaignSummaryDto>>>> GetLinkedCampaigns(Guid id)
+        {
+            var result = await _assessmentService.GetLinkedCampaignsAsync(id);
+            return Ok(ApiResponse<List<LinkedCampaignSummaryDto>>.Ok(result));
+        }
     }
 }

@@ -152,6 +152,14 @@ public class AntiCheatService : IAntiCheatService
             .Where(f => pagedIds.Contains(f.AttemptId))
             .ToListAsync();
 
+        // Total answer changes per attempt (sum of AssessmentAnswer.AnswerChangeCount).
+        var answerChangesByAttempt = (await _uow.Answers.Query()
+                .Where(a => pagedIds.Contains(a.AttemptId))
+                .Select(a => new { a.AttemptId, a.AnswerChangeCount })
+                .ToListAsync())
+            .GroupBy(a => a.AttemptId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.AnswerChangeCount));
+
         var maxTabSwitches = await _uow.AntiCheatConfigs.Query()
             .Where(c => c.CampaignId == campaignId)
             .Select(c => (int?)c.MaxTabSwitches)
@@ -213,7 +221,7 @@ public class AntiCheatService : IAntiCheatService
                 TimeSpentMinutes: timeSpent,
                 TabSwitches: r.TabSwitchCount,
                 FocusLosses: r.FocusLossCount,
-                AnswerChanges: null,
+                AnswerChanges: answerChangesByAttempt.TryGetValue(r.AttemptId, out var ac) ? ac : 0,
                 Resolved: allResolved,
                 Flags: items);
         }).ToList();

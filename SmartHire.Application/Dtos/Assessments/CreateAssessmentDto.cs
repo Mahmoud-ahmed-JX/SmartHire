@@ -7,5 +7,6 @@ public record CreateAssessmentDto(
     string? Description,
     string? Instructions,
     int DurationMinutes,
-    AssessmentDifficulty Difficulty
+    AssessmentDifficulty Difficulty,
+    bool IsAdaptive = false
 );

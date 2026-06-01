@@ -15,6 +15,14 @@ namespace SmartHire.Domain.Entities.Assessments
         public AssessmentDifficulty Difficulty { get; set; }
         public AssessmentStatus Status { get; set; } = AssessmentStatus.Draft;
         public bool IsReusable { get; set; } = false;
+
+        /// <summary>
+        /// When true, candidate exams deliver one question at a time selected by the
+        /// adaptive algorithm: Medium first, then Hard/Easy based on correctness.
+        /// Only SingleChoice questions participate in adaptive branching.
+        /// </summary>
+        public bool IsAdaptive { get; set; } = false;
+
         public bool IsDeleted { get; set; }
         public DateTime? DeletedAt { get; set; }
         

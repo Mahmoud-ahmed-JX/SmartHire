@@ -46,38 +46,121 @@ public class AttemptService : IAttemptService
     // -------------------------------------------------------------------------
     public async Task<List<AssessmentDto>> GetAvailableAsync(Guid candidateId)
     {
-        var campaignIds = await _uow.Applications.Query()
-            .Where(a => a.CandidateProfileId == candidateId)
+        // 1. Only campaigns where THIS candidate still has a pending assessment.
+        //    Filtering to AssessmentPending inherently excludes Submitted,
+        //    AssessmentCompleted, Qualified, Rejected, Shortlisted, Hired and
+        //    Withdrawn applications.
+        var pendingCampaignIds = await _uow.Applications.Query()
+            .Where(a =>
+                a.CandidateProfileId == candidateId &&
+                a.Status == ApplicationStatus.AssessmentPending)
             .Select(a => a.CampaignId)
-            .ToListAsync();
-
-        var now = DateTime.UtcNow;
-
-        var assessments = await _uow.CampaignAssessments.Query()
-            .Where(ca =>
-                campaignIds.Contains(ca.CampaignId) &&
-                ca.IsActive &&
-                ca.StartDateTime <= now &&
-                ca.EndDateTime >= now)
-            .Include(ca => ca.Assessment)
-                .ThenInclude(a => a.Sections)
-            .Select(ca => ca.Assessment)
-            .Where(a => a.Status == AssessmentStatus.Published)
             .Distinct()
             .ToListAsync();
 
-        return assessments.Select(a => new AssessmentDto
+        if (pendingCampaignIds.Count == 0)
+            return new List<AssessmentDto>();
+
+        var now = DateTime.UtcNow;
+
+        // 2. Active, in-window, published campaign-assessment links for those
+        //    campaigns. Each link carries the campaignId the frontend needs to
+        //    start the real attempt.
+        var links = await _uow.CampaignAssessments.Query()
+            .Where(ca =>
+                pendingCampaignIds.Contains(ca.CampaignId) &&
+                ca.IsActive &&
+                ca.StartDateTime <= now &&
+                ca.EndDateTime >= now &&
+                ca.Assessment.Status == AssessmentStatus.Published)
+            .Select(ca => new
+            {
+                ca.CampaignId,
+                ca.AssessmentId,
+                ca.AttemptsAllowed,
+                ca.EndDateTime,
+                Dto = new AssessmentDto
+                {
+                    Id = ca.Assessment.Id,
+                    Name = ca.Assessment.Name,
+                    Description = ca.Assessment.Description,
+                    DurationMinutes = ca.Assessment.DurationMinutes,
+                    Difficulty = ca.Assessment.Difficulty,
+                    Status = ca.Assessment.Status,
+                    IsReusable = ca.Assessment.IsReusable,
+                    IsAdaptive = ca.Assessment.IsAdaptive,
+                    CreatedAt = ca.Assessment.CreatedAt
+                }
+            })
+            .ToListAsync();
+
+        if (links.Count == 0)
+            return new List<AssessmentDto>();
+
+        // 3. Load this candidate's non-cancelled real attempts so we can tell,
+        //    per (campaign, assessment), whether there is a resumable in-progress
+        //    attempt and how many attempts have already been consumed. (Status !=
+        //    Cancelled mirrors the guard inside StartAsync.)
+        var attempts = await _uow.Attempts.Query()
+            .Where(at =>
+                at.CandidateProfileId == candidateId &&
+                at.CampaignId != null &&
+                at.Status != AttemptStatus.Cancelled)
+            .Select(at => new
+            {
+                CampaignId = at.CampaignId!.Value,
+                at.AssessmentId,
+                at.Id,
+                at.Status,
+                at.StartedAt,
+                at.ExpiresAt
+            })
+            .ToListAsync();
+
+        var attemptsByKey = attempts
+            .GroupBy(x => (x.CampaignId, x.AssessmentId))
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        // 4. Build the result:
+        //    - Resumable (InProgress, not expired) attempt   → include as "Resume"
+        //      (does NOT consume a new attempt slot).
+        //    - No active attempt and limit not yet exhausted → include as "Start".
+        //    - Otherwise (limit consumed; submitted / auto-submitted / expired and
+        //      no slots left)                                → exclude.
+        var result = new List<AssessmentDto>();
+        foreach (var link in links)
         {
-            Id = a.Id,
-            Name = a.Name,
-            Description = a.Description,
-            DurationMinutes = a.DurationMinutes,
-            Difficulty = a.Difficulty,
-            Status = a.Status,
-            IsReusable = a.IsReusable,
-            CreatedAt = a.CreatedAt,
-            Sections = new List<AssessmentSectionDto>()
-        }).ToList();
+            attemptsByKey.TryGetValue((link.CampaignId, link.AssessmentId), out var atts);
+            atts ??= new();
+
+            var active = atts
+                .Where(a => a.Status == AttemptStatus.InProgress && a.ExpiresAt > now)
+                .OrderByDescending(a => a.StartedAt)
+                .FirstOrDefault();
+
+            link.Dto.CampaignId = link.CampaignId;
+            link.Dto.AvailableUntil = link.EndDateTime;
+            link.Dto.Sections = new List<AssessmentSectionDto>();
+
+            if (active != null)
+            {
+                link.Dto.ExistingAttemptId = active.Id;
+                link.Dto.AttemptStatus = active.Status;
+                link.Dto.ExpiresAt = active.ExpiresAt;
+                link.Dto.SecondsRemaining =
+                    Math.Max(0, (int)(active.ExpiresAt - now).TotalSeconds);
+                result.Add(link.Dto);
+                continue;
+            }
+
+            // No resumable attempt — only offer a fresh start if attempts remain.
+            if (atts.Count >= link.AttemptsAllowed)
+                continue;
+
+            result.Add(link.Dto);
+        }
+
+        return result;
     }
 
     // -------------------------------------------------------------------------
@@ -133,16 +216,15 @@ public class AttemptService : IAttemptService
                     c.AssessmentId == assessmentId);
         }
 
-        // Build question list respecting section and question order
+        // Build question list respecting section and question order.
+        // Randomization (when enabled) is applied deterministically inside
+        // BuildStateDto so the order is stable across start/resume/reload.
         var questions = assessment.Sections
             .OrderBy(s => s.OrderIndex)
             .SelectMany(s => s.AssessmentQuestions
                 .OrderBy(aq => aq.OrderIndex)
                 .Select(aq => aq.Question))
             .ToList();
-
-        if (config?.RandomizeQuestions == true)
-            questions = questions.OrderBy(_ => Guid.NewGuid()).ToList();
 
         if (campaignId.HasValue)
         {
@@ -153,6 +235,26 @@ public class AttemptService : IAttemptService
             await sem.WaitAsync();
             try
             {
+                // Resume — if a non-expired in-progress attempt already exists for
+                // this candidate/campaign/assessment, return it instead of creating
+                // a duplicate or blocking the candidate. (Ownership is enforced by
+                // the CandidateProfileId filter.)
+                var existing = await _uow.Attempts.Query()
+                    .Where(a =>
+                        a.CandidateProfileId == candidateId &&
+                        a.AssessmentId == assessmentId &&
+                        a.CampaignId == campaignId &&
+                        a.Status == AttemptStatus.InProgress)
+                    .OrderByDescending(a => a.StartedAt)
+                    .FirstOrDefaultAsync();
+
+                if (existing != null && existing.ExpiresAt > DateTime.UtcNow)
+                {
+                    var savedSelections = await LoadSavedSelectionsAsync(existing.Id);
+                    var savedTextAnswers = await LoadSavedTextAnswersAsync(existing.Id);
+                    return BuildStateDto(existing, questions, config, savedSelections, assessment.IsAdaptive, savedTextAnswers);
+                }
+
                 var attemptCount = await _uow.Attempts.Query()
                     .CountAsync(a =>
                         a.CandidateProfileId == candidateId &&
@@ -179,7 +281,7 @@ public class AttemptService : IAttemptService
 
                 await _uow.Attempts.AddAsync(attempt);
                 await _uow.SaveChangesAsync();
-                return BuildStateDto(attempt, questions, config);
+                return BuildStateDto(attempt, questions, config, null, assessment.IsAdaptive);
             }
             finally
             {
@@ -187,7 +289,8 @@ public class AttemptService : IAttemptService
             }
         }
 
-        // Practice mode — no per-attempt concurrency limit
+        // Practice mode — no per-attempt concurrency limit.
+        // Practice attempts are never adaptive (adaptive is a real-exam-only feature).
         var practiceAttempt = new AssessmentAttempt
         {
             AssessmentId = assessmentId,
@@ -202,7 +305,7 @@ public class AttemptService : IAttemptService
 
         await _uow.Attempts.AddAsync(practiceAttempt);
         await _uow.SaveChangesAsync();
-        return BuildStateDto(practiceAttempt, questions, config);
+        return BuildStateDto(practiceAttempt, questions, config, null, isAdaptive: false);
     }
     // -------------------------------------------------------------------------
     // Adaptive Testing — GetNextQuestionAsync
@@ -236,14 +339,30 @@ public class AttemptService : IAttemptService
             throw new ConflictException("Attempt has expired and was auto-submitted.");
         }
 
-        // 1. Get all question IDs in this assessment (ordered)
-        var allQuestions = await _uow.AssessmentQuestions.Query()
-            .Where(aq => aq.Section.AssessmentId == attempt.AssessmentId)
+        // Guard: only serve adaptive questions for adaptive assessments
+        var assessment = await _uow.Assessments.Query()
+            .FirstOrDefaultAsync(a => a.Id == attempt.AssessmentId)
+            ?? throw new NotFoundException("Assessment", attempt.AssessmentId);
+
+        if (!assessment.IsAdaptive)
+            throw new ConflictException(
+                "This assessment does not use adaptive testing. " +
+                "Use GET /candidate/attempts/{attemptId} to load the full question list.");
+
+        // 1. Get all SingleChoice questions in this assessment (ordered).
+        //    Only SingleChoice is auto-gradable; other types cannot participate in
+        //    adaptive branching until manual grading is implemented.
+        var allAqs = await _uow.AssessmentQuestions.Query()
+            .Where(aq =>
+                aq.Section.AssessmentId == attempt.AssessmentId &&
+                aq.Question.Type == QuestionType.SingleChoice)
             .Include(aq => aq.Question)
+                .ThenInclude(q => q.Options)
             .OrderBy(aq => aq.Section.OrderIndex)
             .ThenBy(aq => aq.OrderIndex)
-            .Select(aq => aq.Question)
             .ToListAsync();
+
+        var allQuestions = allAqs.Select(aq => aq.Question).ToList();
 
         // 2. Get already answered question IDs
         var answeredIds = await _uow.Answers.Query()
@@ -310,7 +429,7 @@ public class AttemptService : IAttemptService
             OrderIndex = attempt.CurrentQuestionIndex,
             ScorePoints = nextQuestion.ScorePoints,
             Options = (config?.RandomizeAnswers == true
-                            ? nextQuestion.Options.OrderBy(_ => Guid.NewGuid())
+                            ? nextQuestion.Options.OrderBy(o => DeterministicOrderKey(attempt.Id, o.Id))
                             : nextQuestion.Options.OrderBy(o => o.OrderIndex))
                 .Select(o => new OptionForAttemptDto
                 {
@@ -359,7 +478,9 @@ public class AttemptService : IAttemptService
                 .Select(aq => aq.Question))
             .ToList();
 
-        return BuildStateDto(attempt, questions, config);
+        var savedSelections = await LoadSavedSelectionsAsync(attemptId);
+        var savedTextAnswers = await LoadSavedTextAnswersAsync(attemptId);
+        return BuildStateDto(attempt, questions, config, savedSelections, assessment.IsAdaptive, savedTextAnswers);
     }
 
     // -------------------------------------------------------------------------
@@ -375,15 +496,27 @@ public class AttemptService : IAttemptService
             throw new ConflictException("Attempt has expired and was auto-submitted.");
         }
 
-        var questionInAttempt = await _uow.AssessmentQuestions.Query()
-            .AnyAsync(aq =>
+        // Resolve question type — also validates the question belongs to the attempt's assessment.
+        var questionType = await _uow.AssessmentQuestions.Query()
+            .Where(aq =>
                 aq.QuestionId == dto.QuestionId &&
-                aq.Section.AssessmentId == attempt.AssessmentId);
+                aq.Section.AssessmentId == attempt.AssessmentId)
+            .Select(aq => (QuestionType?)aq.Question.Type)
+            .FirstOrDefaultAsync();
 
-        if (!questionInAttempt)
+        if (questionType is null)
             throw new AppValidationException(
                 "This question is not part of your assessment.");
 
+        // Determines whether this answer needs HR manual grading.
+        // Only non-empty text answers from text-type questions require manual review.
+        bool isManualGrading =
+            questionType.Value is QuestionType.OpenEnded
+                                 or QuestionType.Scenario
+                                 or QuestionType.Coding
+            && !string.IsNullOrWhiteSpace(dto.TextAnswer);
+
+        // Validate SingleChoice option belongs to this question
         if (dto.SelectedOptionId.HasValue)
         {
             var optionBelongsToQuestion = await _uow.QuestionOptions.Query()
@@ -394,6 +527,23 @@ public class AttemptService : IAttemptService
             if (!optionBelongsToQuestion)
                 throw new AppValidationException(
                     "The selected option does not belong to this question.");
+        }
+
+        // Validate MultipleChoice options all belong to this question
+        string? selectedOptionIdsJson = null;
+        if (dto.SelectedOptionIds is { Count: > 0 })
+        {
+            var validOptionIds = await _uow.QuestionOptions.Query()
+                .Where(o => o.QuestionId == dto.QuestionId)
+                .Select(o => o.Id)
+                .ToListAsync();
+
+            var invalidIds = dto.SelectedOptionIds.Except(validOptionIds).ToList();
+            if (invalidIds.Count > 0)
+                throw new AppValidationException(
+                    "One or more selected options do not belong to this question.");
+
+            selectedOptionIdsJson = System.Text.Json.JsonSerializer.Serialize(dto.SelectedOptionIds);
         }
 
         var existing = await _uow.Answers.Query(track: true)
@@ -408,7 +558,9 @@ public class AttemptService : IAttemptService
                 AttemptId = attemptId,
                 QuestionId = dto.QuestionId,
                 SelectedOptionId = dto.SelectedOptionId,
+                SelectedOptionIdsJson = selectedOptionIdsJson,
                 TextAnswer = dto.TextAnswer,
+                IsManualGradingRequired = isManualGrading,
                 TimeSpentSeconds = dto.TimeSpentSeconds,
                 AnsweredAt = DateTime.UtcNow
             });
@@ -416,7 +568,18 @@ public class AttemptService : IAttemptService
         else
         {
             existing.SelectedOptionId = dto.SelectedOptionId;
+            existing.SelectedOptionIdsJson = selectedOptionIdsJson;
             existing.TextAnswer = dto.TextAnswer;
+            existing.IsManualGradingRequired = isManualGrading;
+            // Reset grading if candidate re-edits their text answer
+            if (isManualGrading && existing.IsManuallyGraded)
+            {
+                existing.IsManuallyGraded = false;
+                existing.ManualScore = null;
+                existing.ManualFeedback = null;
+                existing.GradedByHRId = null;
+                existing.GradedAt = null;
+            }
             existing.TimeSpentSeconds += dto.TimeSpentSeconds;
             existing.AnswerChangeCount++;
             existing.AnsweredAt = DateTime.UtcNow;
@@ -475,6 +638,25 @@ public class AttemptService : IAttemptService
             .Include(sr => sr.Section)
             .ToListAsync();
 
+        // Load manual answers so the candidate can see pending/graded feedback.
+        var manualAnswers = await _uow.Answers.Query()
+            .Where(a => a.AttemptId == attemptId && a.IsManualGradingRequired)
+            .Include(a => a.Question)
+            .OrderBy(a => a.AnsweredAt)
+            .ToListAsync();
+
+        // Resolve max score overrides (ScorePointsOverride takes precedence).
+        Dictionary<Guid, int> scoreOverrides = new();
+        if (manualAnswers.Count > 0)
+        {
+            var qIds = manualAnswers.Select(a => a.QuestionId).ToList();
+            scoreOverrides = await _uow.AssessmentQuestions.Query()
+                .Where(aq => qIds.Contains(aq.QuestionId) &&
+                             aq.Section.AssessmentId == attempt.AssessmentId)
+                .Select(aq => new { aq.QuestionId, MaxPts = aq.ScorePointsOverride ?? aq.Question.ScorePoints })
+                .ToDictionaryAsync(x => x.QuestionId, x => x.MaxPts);
+        }
+
         return new AssessmentResultDto
         {
             AttemptId = attempt.Id,
@@ -485,6 +667,8 @@ public class AttemptService : IAttemptService
             PassedThreshold = result.PassedThreshold,
             IntegrityStatus = attempt.IntegrityStatus,
             RecommendationStatus = result.RecommendationStatus,
+            HasPendingManualGrading = attempt.HasPendingManualGrading,
+            IsFinalized = result.IsFinalized,
             SectionResults = sectionResults.Select(sr => new SectionResultDto
             {
                 SectionName = sr.Section.Name,
@@ -492,6 +676,17 @@ public class AttemptService : IAttemptService
                 Score = sr.Score,
                 MaxScore = sr.MaxScore,
                 Percentage = sr.Percentage
+            }).ToList(),
+            ManualFeedback = manualAnswers.Select(ans => new ManualAnswerFeedbackDto
+            {
+                QuestionText = ans.Question.Text,
+                QuestionType = ans.Question.Type.ToString(),
+                TextAnswer = ans.TextAnswer,
+                ManualScore = ans.ManualScore,
+                MaxScore = scoreOverrides.TryGetValue(ans.QuestionId, out var max)
+                    ? max : ans.Question.ScorePoints,
+                ManualFeedback = ans.ManualFeedback,
+                IsGraded = ans.IsManuallyGraded
             }).ToList()
         };
     }
@@ -629,31 +824,97 @@ public class AttemptService : IAttemptService
         return attempt;
     }
 
+    // Returns previously saved text answers for an attempt keyed by QuestionId.
+    // Used to restore OpenEnded / Scenario / Coding answers when resuming.
+    private async Task<Dictionary<Guid, string>> LoadSavedTextAnswersAsync(Guid attemptId)
+    {
+        var saved = await _uow.Answers.Query()
+            .Where(a => a.AttemptId == attemptId && a.TextAnswer != null)
+            .Select(a => new { a.QuestionId, a.TextAnswer })
+            .ToListAsync();
+
+        return saved.ToDictionary(
+            x => x.QuestionId,
+            x => x.TextAnswer!
+        );
+    }
+
+    // Returns the candidate's saved option selections for an attempt so a resumed
+    // exam can restore previously chosen answers. Keyed by QuestionId.
+    // SingleChoice answers return a single-element list; MultipleChoice returns N-element list.
+    private async Task<Dictionary<Guid, List<Guid>>> LoadSavedSelectionsAsync(Guid attemptId)
+    {
+        var saved = await _uow.Answers.Query()
+            .Where(a => a.AttemptId == attemptId &&
+                        (a.SelectedOptionId != null || a.SelectedOptionIdsJson != null))
+            .Select(a => new { a.QuestionId, a.SelectedOptionId, a.SelectedOptionIdsJson })
+            .ToListAsync();
+
+        return saved.ToDictionary(
+            x => x.QuestionId,
+            x => x.SelectedOptionIdsJson != null
+                ? System.Text.Json.JsonSerializer.Deserialize<List<Guid>>(x.SelectedOptionIdsJson)!
+                : x.SelectedOptionId.HasValue
+                    ? new List<Guid> { x.SelectedOptionId.Value }
+                    : new List<Guid>()
+        );
+    }
+
     private static AttemptStateDto BuildStateDto(
         AssessmentAttempt attempt,
         List<Question> questions,
-        AntiCheatConfig? config)
+        AntiCheatConfig? config,
+        Dictionary<Guid, List<Guid>>? savedAnswers = null,
+        bool isAdaptive = false,
+        Dictionary<Guid, string>? savedTextAnswers = null)
     {
-        var qDtos = questions.Select((q, i) => new QuestionForAttemptDto
-        {
-            QuestionId = q.Id,
-            Text = q.Text,
-            Type = q.Type,
-            CodeSnippet = q.CodeSnippet,
-            ImageUrl = q.ImageUrl,
-            OrderIndex = i,
-            ScorePoints = q.ScorePoints,
-            Options = (config?.RandomizeAnswers == true
-                    ? q.Options.OrderBy(_ => Guid.NewGuid())
-                    : q.Options.OrderBy(o => o.OrderIndex))
-                .Select(o => new OptionForAttemptDto
+        // Adaptive attempts deliver questions one-at-a-time via GET next-question.
+        // Return an empty list here so the frontend knows to use that endpoint.
+        // Non-adaptive attempts get the full ordered list up front.
+        //
+        // Randomization is resolved HERE (not in the caller) using a deterministic
+        // key seeded by the attempt id. This keeps the order STABLE across start,
+        // resume and reload of the same attempt, while still differing per attempt.
+        var orderedQuestions = (config?.RandomizeQuestions == true)
+            ? questions.OrderBy(q => DeterministicOrderKey(attempt.Id, q.Id)).ToList()
+            : questions;
+
+        var qDtos = isAdaptive
+            ? new List<QuestionForAttemptDto>()
+            : orderedQuestions.Select((q, i) =>
+            {
+                // Retrieve prior selections (null when starting fresh)
+                List<Guid>? savedSel = null;
+                savedAnswers?.TryGetValue(q.Id, out savedSel);
+
+                return new QuestionForAttemptDto
                 {
-                    Id = o.Id,
-                    Text = o.Text,
-                    OrderIndex = o.OrderIndex
-                })
-                .ToList()
-        }).ToList();
+                    QuestionId = q.Id,
+                    Text = q.Text,
+                    Type = q.Type,
+                    CodeSnippet = q.CodeSnippet,
+                    ImageUrl = q.ImageUrl,
+                    OrderIndex = i,
+                    ScorePoints = q.ScorePoints,
+                    // SingleChoice restores via SelectedOptionId (exactly one saved)
+                    SelectedOptionId = savedSel?.Count == 1 ? savedSel[0] : null,
+                    // MultipleChoice restores via SelectedOptionIds (two or more saved)
+                    SelectedOptionIds = savedSel?.Count > 1 ? savedSel : null,
+                    // OpenEnded / Scenario / Coding restores via TextAnswer
+                    TextAnswer = savedTextAnswers?.GetValueOrDefault(q.Id),
+                    // Deterministic per-attempt option order — stable on resume/reload.
+                    Options = (config?.RandomizeAnswers == true
+                            ? q.Options.OrderBy(o => DeterministicOrderKey(attempt.Id, o.Id))
+                            : q.Options.OrderBy(o => o.OrderIndex))
+                        .Select(o => new OptionForAttemptDto
+                        {
+                            Id = o.Id,
+                            Text = o.Text,
+                            OrderIndex = o.OrderIndex
+                        })
+                        .ToList()
+                };
+            }).ToList();
 
         return new AttemptStateDto
         {
@@ -664,10 +925,29 @@ public class AttemptService : IAttemptService
             SecondsRemaining = Math.Max(
                 0, (int)(attempt.ExpiresAt - DateTime.UtcNow).TotalSeconds),
             CurrentQuestionIndex = 0,
+            TabSwitchDetection = config?.TabSwitchDetection ?? true,
+            FocusLossDetection = config?.FocusLossDetection ?? true,
             MaxTabSwitches = config?.MaxTabSwitches ?? 3,
             MaxFocusLosses = config?.MaxFocusLosses ?? 5,
             AutoSubmitOnViolation = config?.AutoSubmitOnViolation ?? false,
+            RandomizeQuestions = config?.RandomizeQuestions ?? false,
+            RandomizeAnswers = config?.RandomizeAnswers ?? false,
+            TrackTimePerQuestion = config?.TrackTimePerQuestion ?? true,
+            TrackAnswerChanges = config?.TrackAnswerChanges ?? true,
+            CameraEnabled = config?.CameraDetectionEnabled ?? false,
+            IsAdaptive = isAdaptive,
             Questions = qDtos
         };
+    }
+
+    // Deterministic, attempt-specific ordering key. Same inputs always yield the
+    // same value, so a shuffle stays stable across resume/reload, but differs
+    // between attempts (and between items) because the two hashes are combined.
+    private static int DeterministicOrderKey(Guid attemptId, Guid itemId)
+    {
+        unchecked
+        {
+            return (attemptId.GetHashCode() * 397) ^ itemId.GetHashCode();
+        }
     }
 }

@@ -82,7 +82,7 @@ export default function CandidateSettings() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
             <div className="flex items-center gap-3 mb-6">
               <Bell className="w-5 h-5 text-zinc-600" />
               <h2 className="text-lg text-zinc-900">Notifications</h2>
@@ -97,8 +97,8 @@ export default function CandidateSettings() {
                 ["productUpdatesEnabled", "Product Updates", "New features and platform changes"],
                 ["marketingNotificationsEnabled", "Marketing Emails", "Promotions and tips"],
               ] as const).map(([key, title, sub]) => (
-                <label key={key} className="flex items-center justify-between gap-3">
-                  <div>
+                <label key={key} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <div className="text-sm text-zinc-900">{title}</div>
                     <div className="text-xs text-zinc-600 mt-1">{sub}</div>
                   </div>
@@ -108,7 +108,7 @@ export default function CandidateSettings() {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
             <div className="flex items-center gap-3 mb-6">
               <Globe className="w-5 h-5 text-zinc-600" />
               <h2 className="text-lg text-zinc-900">Preferences</h2>
@@ -135,14 +135,14 @@ export default function CandidateSettings() {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
             <div className="flex items-center gap-3 mb-6">
               <Lock className="w-5 h-5 text-zinc-600" />
               <h2 className="text-lg text-zinc-900">Privacy &amp; Security</h2>
             </div>
             <div className="space-y-4">
-              <label className="flex items-center justify-between gap-3">
-                <div>
+              <label className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
                   <div className="text-sm text-zinc-900">Two-Factor Authentication</div>
                   <div className="text-xs text-zinc-600 mt-1">Require a code when logging in</div>
                 </div>
@@ -155,7 +155,7 @@ export default function CandidateSettings() {
                   <input type="password" value={pwd.currentPassword} onChange={(e) => setPwd({ ...pwd, currentPassword: e.target.value })} placeholder="Current password" className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   <input type="password" value={pwd.newPassword} onChange={(e) => setPwd({ ...pwd, newPassword: e.target.value })} placeholder="New password (8+ chars)" className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   <input type="password" value={pwd.confirmPassword} onChange={(e) => setPwd({ ...pwd, confirmPassword: e.target.value })} placeholder="Confirm new password" className="w-full px-4 py-2.5 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                  <button onClick={handleChangePassword} disabled={changingPwd || !pwd.currentPassword || !pwd.newPassword} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm disabled:opacity-50">
+                  <button onClick={handleChangePassword} disabled={changingPwd || !pwd.currentPassword || !pwd.newPassword} className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm disabled:opacity-50">
                     {changingPwd ? "Changing…" : "Change Password"}
                   </button>
                 </div>
@@ -164,7 +164,7 @@ export default function CandidateSettings() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
+            <button onClick={handleSave} disabled={saving} className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
               <Save className="w-4 h-4" />
               {saving ? "Saving…" : "Save Settings"}
             </button>

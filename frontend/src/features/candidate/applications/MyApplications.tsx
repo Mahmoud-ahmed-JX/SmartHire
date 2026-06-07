@@ -72,7 +72,7 @@ export default function MyApplications() {
         <p className="text-sm sm:text-base text-zinc-600 mt-1">Track the status of your job applications</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 sm:mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 sm:mb-8">
         <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
           <div className="text-2xl sm:text-3xl text-zinc-900 mb-1">{stats.total}</div>
           <div className="text-xs sm:text-sm text-zinc-600">Total Applications</div>
@@ -134,7 +134,7 @@ export default function MyApplications() {
                       </div>
                     </div>
 
-                    <div className={`flex items-center gap-2 px-4 py-2 rounded-lg border ${config.bgColor} ${config.borderColor}`}>
+                    <div className={`flex items-center gap-2 px-4 py-2 rounded-lg border self-start ${config.bgColor} ${config.borderColor}`}>
                       <StatusIcon className={`w-5 h-5 ${config.textColor}`} />
                       <span className={`text-sm font-medium ${config.textColor}`}>{config.label}</span>
                     </div>
@@ -150,7 +150,7 @@ export default function MyApplications() {
                     // Assessment already submitted and awaiting HR manual grading
                     if (wasSubmitted) {
                       return (
-                        <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2">
+                        <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2">
                           <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
                           <div>
                             <span className="text-sm text-amber-900 font-medium">Assessment submitted — pending HR review</span>
@@ -162,7 +162,7 @@ export default function MyApplications() {
                       );
                     }
                     return windowClosed ? (
-                      <div className="mt-4 p-3 bg-zinc-50 border border-zinc-200 rounded-lg flex items-center gap-2">
+                      <div className="mt-4 p-3 bg-zinc-50 border border-zinc-200 rounded-lg flex items-start gap-2">
                         <AlertCircle className="w-5 h-5 text-zinc-500 flex-shrink-0" />
                         <div>
                           <span className="text-sm text-zinc-700">Assessment period has closed.</span>
@@ -174,8 +174,8 @@ export default function MyApplications() {
                         </div>
                       </div>
                     ) : (
-                      <div className="mt-4 p-3 bg-purple-50 border border-purple-200 rounded-lg flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
+                      <div className="mt-4 p-3 bg-purple-50 border border-purple-200 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div className="flex items-start gap-2 min-w-0">
                           <AlertCircle className="w-5 h-5 text-purple-600 flex-shrink-0" />
                           <div>
                             <span className="text-sm text-purple-900">
@@ -192,7 +192,7 @@ export default function MyApplications() {
                         </div>
                         <Link
                           to={assessmentHref}
-                          className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm whitespace-nowrap"
+                          className="w-full sm:w-auto px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm whitespace-nowrap text-center"
                         >
                           {canResume ? "Resume Assessment" : "Start Assessment"}
                         </Link>
@@ -201,14 +201,14 @@ export default function MyApplications() {
                   })()}
 
                   {app.status === "AssessmentCompleted" && app.attemptId && (
-                    <div className="mt-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
+                    <div className="mt-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="flex items-start gap-2 min-w-0">
                         <TrendingUp className="w-5 h-5 text-indigo-600 flex-shrink-0" />
                         <span className="text-sm text-indigo-900">Assessment submitted — view your results</span>
                       </div>
                       <Link
                         to={`/candidate/results/${app.attemptId}`}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm whitespace-nowrap"
+                        className="w-full sm:w-auto px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm whitespace-nowrap text-center"
                       >
                         View Results
                       </Link>
@@ -247,12 +247,12 @@ export default function MyApplications() {
                               )}
                             </div>
                             <div className="flex-1 pb-4">
-                              <div className="flex items-start justify-between gap-2">
-                                <div>
+                              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                                <div className="min-w-0">
                                   <h5 className="text-sm text-zinc-900 font-medium">{event.title}</h5>
                                   <p className="text-xs text-zinc-600 mt-1">{event.description}</p>
                                 </div>
-                                <span className="text-xs text-zinc-500 whitespace-nowrap">
+                                <span className="text-xs text-zinc-500 sm:whitespace-nowrap">
                                   {new Date(event.timestamp).toLocaleString()}
                                 </span>
                               </div>

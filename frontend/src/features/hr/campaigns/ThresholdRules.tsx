@@ -74,11 +74,11 @@ export default function ThresholdRules() {
             <h1 className="text-2xl text-zinc-900">Threshold Rules</h1>
             <p className="text-zinc-600 mt-1">Configure automatic filtering criteria for candidates</p>
           </div>
-          <div className="flex gap-2">
-            <button onClick={handleApply} disabled={applying} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50">
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <button onClick={handleApply} disabled={applying} className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50">
               {applying ? "Applying…" : "Apply to existing"}
             </button>
-            <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
+            <button onClick={handleSave} disabled={saving} className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
               <Save className="w-4 h-4" />
               {saving ? "Saving…" : "Save Rules"}
             </button>
@@ -98,10 +98,10 @@ export default function ThresholdRules() {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <h2 className="text-lg text-zinc-900 mb-6">Overall Score Threshold</h2>
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                 <label className="text-sm text-zinc-700">Minimum Overall Score</label>
                 <span className="text-2xl text-zinc-900">{Math.round(rules.minimumOverallScore)}%</span>
               </div>
@@ -121,14 +121,14 @@ export default function ThresholdRules() {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <h2 className="text-lg text-zinc-900 mb-6">Section-Specific Thresholds</h2>
             <div className="space-y-6">
               <div className="border-b border-zinc-200 pb-6">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm text-zinc-900">Technical Score</h3>
                 </div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                   <label className="text-sm text-zinc-700">Minimum Score</label>
                   <span className="text-xl text-zinc-900">{Math.round(rules.minimumTechnicalScore)}%</span>
                 </div>
@@ -146,7 +146,7 @@ export default function ThresholdRules() {
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm text-zinc-900">Soft Skills Score</h3>
                 </div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                   <label className="text-sm text-zinc-700">Minimum Score</label>
                   <span className="text-xl text-zinc-900">{Math.round(rules.minimumSoftSkillsScore)}%</span>
                 </div>
@@ -162,17 +162,17 @@ export default function ThresholdRules() {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <h2 className="text-lg text-zinc-900 mb-6">Behavioral Thresholds</h2>
             <div className="space-y-6">
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
                   <div>
                     <h3 className="text-sm text-zinc-900">Maximum Tab Switches</h3>
                     <p className="text-xs text-zinc-600 mt-1">Flag candidates who switch tabs too often</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                   <label className="text-sm text-zinc-700">Maximum Allowed</label>
                   <span className="text-xl text-zinc-900">{rules.maxAllowedTabSwitches}</span>
                 </div>
@@ -187,13 +187,13 @@ export default function ThresholdRules() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
                   <div>
                     <h3 className="text-sm text-zinc-900">Maximum Focus Losses</h3>
                     <p className="text-xs text-zinc-600 mt-1">Window-blur events during the assessment</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                   <label className="text-sm text-zinc-700">Maximum Allowed</label>
                   <span className="text-xl text-zinc-900">{rules.maxAllowedFocusLosses}</span>
                 </div>
@@ -211,33 +211,33 @@ export default function ThresholdRules() {
         </div>
 
         <div className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <h2 className="text-lg text-zinc-900 mb-4">Current Rules</h2>
             <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between py-2 border-b border-zinc-100">
+              <div className="flex items-center justify-between gap-3 py-2 border-b border-zinc-100">
                 <span className="text-zinc-600">Overall Score</span>
                 <span className="text-zinc-900">≥ {Math.round(rules.minimumOverallScore)}%</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-zinc-100">
+              <div className="flex items-center justify-between gap-3 py-2 border-b border-zinc-100">
                 <span className="text-zinc-600">Technical Score</span>
                 <span className="text-zinc-900">≥ {Math.round(rules.minimumTechnicalScore)}%</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-zinc-100">
+              <div className="flex items-center justify-between gap-3 py-2 border-b border-zinc-100">
                 <span className="text-zinc-600">Soft Skills Score</span>
                 <span className="text-zinc-900">≥ {Math.round(rules.minimumSoftSkillsScore)}%</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-zinc-100">
+              <div className="flex items-center justify-between gap-3 py-2 border-b border-zinc-100">
                 <span className="text-zinc-600">Tab Switches</span>
                 <span className="text-zinc-900">≤ {rules.maxAllowedTabSwitches}</span>
               </div>
-              <div className="flex items-center justify-between py-2">
+              <div className="flex items-center justify-between gap-3 py-2">
                 <span className="text-zinc-600">Focus Losses</span>
                 <span className="text-zinc-900">≤ {rules.maxAllowedFocusLosses}</span>
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <h2 className="text-lg text-zinc-900 mb-4">Qualification Action</h2>
             <div className="space-y-3">
               <label className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer border-2 ${rules.autoQualify ? "border-blue-600 bg-blue-50" : "border-zinc-300 hover:bg-zinc-50"}`}>
@@ -257,7 +257,7 @@ export default function ThresholdRules() {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <h2 className="text-lg text-zinc-900 mb-4">Rejection Action</h2>
             <div className="space-y-3">
               <label className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer border-2 ${!rules.autoReject ? "border-blue-600 bg-blue-50" : "border-zinc-300 hover:bg-zinc-50"}`}>

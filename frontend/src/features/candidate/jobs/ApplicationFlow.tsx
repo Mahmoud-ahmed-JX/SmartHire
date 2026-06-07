@@ -95,7 +95,7 @@ export default function ApplicationFlow() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-xl border border-zinc-200 h-fit">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 h-fit">
           {[
             { i: 1, title: "Review Profile", sub: "Verify your information" },
             { i: 2, title: "Upload Documents", sub: "Resume & cover letter" },
@@ -114,7 +114,7 @@ export default function ApplicationFlow() {
           ))}
         </div>
 
-        <div className="lg:col-span-3 bg-white p-6 sm:p-8 rounded-xl border border-zinc-200">
+        <div className="lg:col-span-3 bg-white p-4 sm:p-8 rounded-xl border border-zinc-200 min-w-0">
           {step === 1 && (
             <div>
               <h2 className="text-xl text-zinc-900 mb-6">Review Your Profile</h2>
@@ -165,10 +165,10 @@ export default function ApplicationFlow() {
                   {documents.length > 0 && (
                     <div className="mb-3 space-y-2">
                       {documents.map((d) => (
-                        <label key={d.id} className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${selectedDocId === d.id ? "border-blue-500 bg-blue-50" : "border-zinc-200 hover:bg-zinc-50"}`}>
+                        <label key={d.id} className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer ${selectedDocId === d.id ? "border-blue-500 bg-blue-50" : "border-zinc-200 hover:bg-zinc-50"}`}>
                           <input type="radio" checked={selectedDocId === d.id} onChange={() => setSelectedDocId(d.id)} />
-                          <div className="flex-1">
-                            <div className="text-sm text-zinc-900">{d.originalFileName}</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm text-zinc-900 break-words">{d.originalFileName}</div>
                             <div className="text-xs text-zinc-500">{d.documentType}{d.isDefault ? " • Default" : ""}</div>
                           </div>
                         </label>
@@ -233,12 +233,12 @@ export default function ApplicationFlow() {
                 {result?.assessmentId && (
                   <button
                     onClick={() => navigate(`/candidate/assessment/${result.assessmentId}?campaignId=${result.campaignId}`)}
-                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                   >
                     Start Assessment Now
                   </button>
                 )}
-                <Link to="/candidate/applications" className="px-6 py-2.5 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors">
+                <Link to="/candidate/applications" className="w-full sm:w-auto px-6 py-2.5 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-center">
                   View Applications
                 </Link>
               </div>
@@ -246,16 +246,16 @@ export default function ApplicationFlow() {
           )}
 
           {step < 4 && (
-            <div className="flex items-center justify-between mt-8 pt-6 border-t border-zinc-200">
-              <button onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1} className="px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-8 pt-6 border-t border-zinc-200">
+              <button onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1} className="w-full sm:w-auto px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 Previous
               </button>
               {step < 3 ? (
-                <button onClick={() => setStep(step + 1)} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                <button onClick={() => setStep(step + 1)} className="w-full sm:w-auto px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                   Continue
                 </button>
               ) : (
-                <button onClick={handleSubmit} disabled={submitting} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
+                <button onClick={handleSubmit} disabled={submitting} className="w-full sm:w-auto px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50">
                   {submitting ? "Submitting…" : "Submit Application"}
                 </button>
               )}

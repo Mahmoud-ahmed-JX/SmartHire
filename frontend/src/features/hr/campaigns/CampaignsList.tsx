@@ -92,7 +92,7 @@ export default function CampaignsList() {
         </div>
         <Link
           to="/hr/campaigns/create"
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+          className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           New Campaign
@@ -234,7 +234,7 @@ export default function CampaignsList() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
               <Calendar className="w-5 h-5 text-blue-600" />
@@ -246,7 +246,7 @@ export default function CampaignsList() {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
               <Users className="w-5 h-5 text-green-600" />
@@ -258,7 +258,7 @@ export default function CampaignsList() {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-indigo-600" />

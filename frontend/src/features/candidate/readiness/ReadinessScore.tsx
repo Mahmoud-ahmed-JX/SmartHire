@@ -81,7 +81,7 @@ export default function ReadinessScore() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <div className="bg-white p-6 rounded-xl border border-zinc-200 flex flex-col items-center justify-center">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 flex flex-col items-center justify-center min-w-0">
           <ReadinessGauge score={overall} />
           <p className="text-sm text-zinc-600 mt-2 text-center">
             {overall >= 80 ? "You're ready" : overall >= 60 ? "Almost there" : "Keep practicing"}
@@ -91,11 +91,11 @@ export default function ReadinessScore() {
           )}
         </div>
 
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="lg:col-span-2 bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <h2 className="text-lg text-zinc-900 mb-4">Readiness Breakdown</h2>
           <div className="space-y-4">
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                 <div className="flex items-center gap-2">
                   <Zap className="w-4 h-4 text-blue-600" />
                   <span className="text-sm text-zinc-700">Technical Readiness</span>
@@ -107,7 +107,7 @@ export default function ReadinessScore() {
               </div>
             </div>
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-indigo-600" />
                   <span className="text-sm text-zinc-700">Soft Skills Readiness</span>
@@ -120,7 +120,7 @@ export default function ReadinessScore() {
             </div>
             {readiness?.completionScore !== undefined && (
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
                   <div className="flex items-center gap-2">
                     <Target className="w-4 h-4 text-green-600" />
                     <span className="text-sm text-zinc-700">Completion Score</span>
@@ -148,7 +148,7 @@ export default function ReadinessScore() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <h2 className="text-lg text-zinc-900 mb-4">Readiness Over Time</h2>
           {progressOverTime.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
@@ -165,7 +165,7 @@ export default function ReadinessScore() {
           )}
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <h2 className="text-lg text-zinc-900 mb-4">Readiness by Category</h2>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={categoryScores}>
@@ -180,8 +180,8 @@ export default function ReadinessScore() {
       </div>
 
       {radarData.length > 2 && (
-        <div className="bg-white p-6 rounded-xl border border-zinc-200 mb-6">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 mb-6 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <h2 className="text-lg text-zinc-900">Skills vs. Target Role</h2>
             <Link to="/candidate/skill-gaps" className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1">
               Details

@@ -120,12 +120,12 @@ export default function CandidateComparison() {
           {/* Candidate score cards */}
           <div
             className="grid gap-4 mb-6"
-            style={{ gridTemplateColumns: `repeat(${Math.min(candidates.length, 3)}, minmax(200px, 1fr))` }}
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))" }}
           >
             {candidates.map((c, i) => (
               <div
                 key={c.candidateProfileId}
-                className="bg-white rounded-xl border border-zinc-200 p-5 flex flex-col items-center gap-3"
+                className="bg-white rounded-xl border border-zinc-200 p-4 sm:p-5 flex flex-col items-center gap-3 min-w-0"
                 style={{ borderTopWidth: 4, borderTopColor: COLORS[i % COLORS.length] }}
               >
                 <div
@@ -134,9 +134,9 @@ export default function CandidateComparison() {
                 >
                   {c.candidateFullName?.slice(0, 2).toUpperCase() ?? "?"}
                 </div>
-                <div className="text-center">
-                  <div className="text-sm font-medium text-zinc-900">{c.candidateFullName}</div>
-                  <div className="text-xs text-zinc-500">{c.candidateEmail}</div>
+                <div className="text-center min-w-0">
+                  <div className="text-sm font-medium text-zinc-900 break-words">{c.candidateFullName}</div>
+                  <div className="text-xs text-zinc-500 break-words">{c.candidateEmail}</div>
                   <div className="text-xs text-zinc-400 mt-1">Rank #{c.finalRank}</div>
                 </div>
                 <div className="w-full space-y-2 mt-2">
@@ -161,7 +161,7 @@ export default function CandidateComparison() {
 
           {/* Radar chart */}
           {radarData.length > 0 && (
-            <div className="bg-white rounded-xl border border-zinc-200 p-6 mb-6">
+            <div className="bg-white rounded-xl border border-zinc-200 p-4 sm:p-6 mb-6 min-w-0">
               <h2 className="text-lg text-zinc-900 mb-6">Skills Comparison</h2>
               <ResponsiveContainer width="100%" height={320}>
                 <RadarChart data={radarData}>
@@ -272,7 +272,7 @@ export default function CandidateComparison() {
                     <td key={c.candidateProfileId} className="px-6 py-4">
                       <Link
                         to={`/hr/campaigns/${campaignId}/applicants/${c.jobApplicationId}?from=compare&candidateIds=${candidateIds.join(",")}`}
-                        className="inline-block px-4 py-2 text-sm text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
+                        className="inline-block px-4 py-2 text-sm text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors whitespace-nowrap"
                       >
                         View Profile
                       </Link>

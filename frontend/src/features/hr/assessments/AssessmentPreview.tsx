@@ -22,8 +22,8 @@ export default function AssessmentPreview() {
           Back to Assessments
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-xl sm:text-2xl text-zinc-900">{assessment.name}</h1>
               <span className={`px-2 py-1 text-xs rounded ${assessment.status === "Published" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
                 {assessment.status}
@@ -31,14 +31,14 @@ export default function AssessmentPreview() {
             </div>
             {assessment.description && <p className="text-sm text-zinc-600 mt-1">{assessment.description}</p>}
           </div>
-          <Link to={`/hr/assessments/${id}/edit`} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
+          <Link to={`/hr/assessments/${id}/edit`} className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
             <Edit2 className="w-4 h-4" />
             Edit
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-5 rounded-xl border border-zinc-200">
           <div className="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center mb-3">
             <FileText className="w-4 h-4 text-blue-600" />
@@ -74,7 +74,7 @@ export default function AssessmentPreview() {
           <div key={section.id} className="bg-white rounded-xl border border-zinc-200 overflow-hidden">
             <div className="p-4 sm:p-6 border-b border-zinc-200 bg-zinc-50">
               <div className="flex items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-base sm:text-lg text-zinc-900">
                     {sIdx + 1}. {section.name}
                   </h2>
@@ -91,12 +91,12 @@ export default function AssessmentPreview() {
             <div className="divide-y divide-zinc-100">
               {(section.questions ?? []).map((q, qIdx) => (
                 <div key={q.id} className="p-4 sm:p-6">
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <p className="text-sm text-zinc-900">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+                    <p className="text-sm text-zinc-900 min-w-0">
                       <span className="text-zinc-400 mr-2">Q{qIdx + 1}.</span>
                       {q.text}
                     </p>
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                       <span className="px-2 py-0.5 text-xs bg-zinc-100 text-zinc-600 rounded">{q.type}</span>
                       <span className="px-2 py-0.5 text-xs bg-zinc-100 text-zinc-600 rounded">{q.scorePoints} pts</span>
                     </div>
@@ -105,7 +105,7 @@ export default function AssessmentPreview() {
                     <pre className="bg-zinc-900 text-zinc-100 text-xs p-3 rounded-lg overflow-x-auto mb-3">{q.codeSnippet}</pre>
                   )}
                   {q.options && q.options.length > 0 && (
-                    <div className="space-y-2 ml-6">
+                    <div className="space-y-2 ml-0 sm:ml-6">
                       {q.options.map((opt) => (
                         <div key={opt.id} className={`flex items-center gap-2 text-sm px-3 py-2 rounded-lg border ${opt.isCorrect ? "border-green-300 bg-green-50" : "border-zinc-200"}`}>
                           {opt.isCorrect ? (

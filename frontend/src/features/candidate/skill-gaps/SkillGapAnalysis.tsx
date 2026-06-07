@@ -61,7 +61,7 @@ export default function SkillGapAnalysis() {
         <p className="text-zinc-600 mt-1">Areas where your skills don't yet match what your target role requires</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-5 rounded-xl border border-zinc-200">
           <div className="w-9 h-9 bg-red-100 rounded-lg flex items-center justify-center mb-3">
             <AlertCircle className="w-4 h-4 text-red-600" />
@@ -100,7 +100,7 @@ export default function SkillGapAnalysis() {
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             {radarData.length > 2 && (
-              <div className="bg-white p-6 rounded-xl border border-zinc-200">
+              <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
                 <h2 className="text-lg text-zinc-900 mb-4">Current vs. Target</h2>
                 <ResponsiveContainer width="100%" height={300}>
                   <RadarChart data={radarData}>
@@ -115,7 +115,7 @@ export default function SkillGapAnalysis() {
               </div>
             )}
 
-            <div className="bg-white p-6 rounded-xl border border-zinc-200">
+            <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
               <h2 className="text-lg text-zinc-900 mb-4">Gap Size by Skill</h2>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={barData} layout="vertical" margin={{ left: 16 }}>
@@ -153,11 +153,11 @@ export default function SkillGapAnalysis() {
                           </span>
                           <span className="text-xs text-zinc-500">Gap: {gap} pts</span>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                           <div className="flex-1 h-2 bg-zinc-200 rounded-full overflow-hidden">
                             <div className="h-full bg-blue-600 rounded-full" style={{ width: `${g.currentScore}%` }} />
                           </div>
-                          <span className="text-xs text-zinc-600 w-32 text-right">
+                          <span className="text-xs text-zinc-600 sm:w-32 sm:text-right">
                             {Math.round(g.currentScore)}% / {Math.round(g.targetScore)}%
                           </span>
                         </div>

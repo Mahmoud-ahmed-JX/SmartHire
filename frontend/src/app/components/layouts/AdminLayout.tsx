@@ -25,9 +25,9 @@ export default function AdminLayout() {
   ];
 
   return (
-    <div className="flex h-screen bg-zinc-50">
+    <div className="flex bg-zinc-50 overflow-hidden" style={{ height: "100dvh" }}>
       {/* Mobile header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 bg-white border-b border-zinc-200 z-50 h-16 flex items-center justify-between px-4">
+      <div className="xl:hidden fixed top-0 left-0 right-0 bg-white border-b border-zinc-200 z-50 h-16 flex items-center justify-between px-4">
         <div className="flex items-center">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -43,22 +43,22 @@ export default function AdminLayout() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setMobileMenuOpen(false)} />
+        <div className="xl:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setMobileMenuOpen(false)} />
       )}
 
       {/* Sidebar */}
       <aside className={`
-        fixed lg:static inset-y-0 left-0 z-40
-        w-64 bg-white border-r border-zinc-200 flex flex-col
+        fixed xl:static inset-y-0 left-0 z-40
+        w-64 max-w-[calc(100vw-2rem)] bg-white border-r border-zinc-200 flex flex-col
         transform transition-transform duration-200 ease-in-out
-        ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full xl:translate-x-0'}
       `}>
-        <div className="p-6 border-b border-zinc-200 lg:block hidden">
+        <div className="p-6 border-b border-zinc-200 xl:block hidden">
           <h1 className="text-xl text-zinc-900">SmartHire</h1>
           <p className="text-sm text-zinc-500 mt-1">Admin Portal</p>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto mt-16 lg:mt-0">
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto mt-16 xl:mt-0">
           {navigation.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.href ||
@@ -90,8 +90,8 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <main className="flex-1 overflow-auto pt-16 lg:pt-0">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <main className="flex-1 overflow-auto pt-16 xl:pt-0 min-w-0">
           <Outlet />
         </main>
       </div>
@@ -101,7 +101,7 @@ export default function AdminLayout() {
           <div className="bg-white rounded-xl max-w-md w-full p-6">
             <h2 className="text-lg text-zinc-900 mb-2">Sign Out</h2>
             <p className="text-sm text-zinc-600 mb-6">Are you sure you want to sign out?</p>
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-wrap justify-end gap-3">
               <button
                 onClick={() => setShowLogoutConfirm(false)}
                 className="px-4 py-2 text-zinc-700 border border-zinc-300 rounded-lg hover:bg-zinc-50"

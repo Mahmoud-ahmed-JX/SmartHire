@@ -122,11 +122,11 @@ export default function RankedShortlist() {
               Ranked by composite score (Overall 50% · Technical 25% · Soft Skills 15% · Skill Match 10%)
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
             {shortlist.length > 1 && (
               <Link
                 to={`/hr/campaigns/${id}/compare?candidateIds=${top3Ids}`}
-                className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
+                className="flex items-center justify-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
               >
                 <Users className="w-4 h-4" />
                 Compare Top 3
@@ -135,14 +135,14 @@ export default function RankedShortlist() {
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${generating ? "animate-spin" : ""}`} />
               {generating ? "Generating..." : "Regenerate"}
             </button>
             <button
               onClick={exportCsv}
-              className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
+              className="flex items-center justify-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
             >
               <Download className="w-4 h-4" />
               Export CSV
@@ -150,7 +150,7 @@ export default function RankedShortlist() {
             {shortlist.length > 0 && (
               <a
                 href={`mailto:?bcc=${encodeURIComponent(shortlist.map((c) => c.candidateEmail).filter(Boolean).join(","))}&subject=${encodeURIComponent("Interview Invitation")}`}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
               >
                 <Mail className="w-4 h-4" />
                 Send Invites
@@ -169,7 +169,7 @@ export default function RankedShortlist() {
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
             >
               {generating ? "Generating..." : "Generate Ranking"}
             </button>
@@ -182,7 +182,7 @@ export default function RankedShortlist() {
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
             >
               {generating ? "Generating..." : "Generate Ranking"}
             </button>

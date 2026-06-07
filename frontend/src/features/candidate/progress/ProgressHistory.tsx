@@ -58,7 +58,7 @@ export default function ProgressHistory() {
         <p className="text-zinc-600 mt-1">Track your improvement journey over time</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-5 rounded-xl border border-zinc-200">
           <div className="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center mb-3">
             <TrendingUp className="w-4 h-4 text-blue-600" />
@@ -91,7 +91,7 @@ export default function ProgressHistory() {
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-xl border border-zinc-200 mb-6">
+      <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 mb-6 min-w-0">
         <h2 className="text-lg text-zinc-900 mb-4">Score Progression</h2>
         {chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height={320}>
@@ -137,14 +137,14 @@ export default function ProgressHistory() {
 
               return (
                 <div key={s.attemptId} className="p-4 sm:p-6">
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                     <div className="min-w-0">
                       <div className="text-sm text-zinc-900">
                         {s.assessmentName?.trim() || `Attempt ${s.attemptId.slice(0, 8)}`}
                       </div>
                       <div className="text-xs text-zinc-500 mt-1">{new Date(s.recordedAt).toLocaleString()}</div>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-left sm:text-right shrink-0">
                       <div className="text-lg text-zinc-900">{Math.round(s.overallScore)}%</div>
                       <div className="text-xs text-zinc-500">Overall</div>
                     </div>
@@ -155,7 +155,7 @@ export default function ProgressHistory() {
                       {sections.map((sec, i) => (
                         <span
                           key={i}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-zinc-50 border border-zinc-200 rounded-lg text-xs"
+                          className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 bg-zinc-50 border border-zinc-200 rounded-lg text-xs break-words"
                         >
                           <span className="text-zinc-900">{sec.sectionName}</span>
                           <span className="text-zinc-400">·</span>

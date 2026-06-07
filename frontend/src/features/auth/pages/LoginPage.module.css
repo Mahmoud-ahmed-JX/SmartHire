@@ -1,20 +1,20 @@
-.page { min-height:100vh; background:var(--zinc-50); display:flex; align-items:center; justify-content:center; padding:24px; }
-.container { width:100%; max-width:448px; }
+.page { min-height:100vh; min-height:100dvh; width:100%; min-width:0; background:var(--zinc-50); display:flex; align-items:center; justify-content:center; padding:24px; }
+.container { width:100%; max-width:448px; min-width:0; }
 .header { text-align:center; margin-bottom:32px; }
 .logo { font-size:var(--text-3xl); color:var(--zinc-900); font-weight:400; }
 .subtitle { color:var(--zinc-600); margin-top:8px; font-size:var(--text-base); }
-.card { background:#fff; border-radius:var(--radius-xl); border:1px solid var(--zinc-200); padding:32px; }
+.card { background:#fff; border-radius:var(--radius-xl); border:1px solid var(--zinc-200); padding:32px; min-width:0; }
 .form { display:flex; flex-direction:column; gap:20px; }
 .field { display:flex; flex-direction:column; gap:8px; }
 .label { font-size:var(--text-sm); color:var(--zinc-700); }
-.inputWrap { position:relative; display:flex; align-items:center; }
+.inputWrap { position:relative; display:flex; align-items:center; min-width:0; }
 .inputIcon { position:absolute; left:12px; color:var(--zinc-400); pointer-events:none; flex-shrink:0; }
 .input { width:100%; padding:10px 16px 10px 40px; border:1px solid var(--zinc-300); border-radius:var(--radius); font-size:var(--text-base); color:var(--zinc-900); background:#fff; outline:none; transition:box-shadow .15s; }
 .input:focus { box-shadow:0 0 0 2px rgba(59,130,246,.5); border-color:transparent; }
 .inputPr { padding-right:44px; }
 .eyeBtn { position:absolute; right:12px; background:none; border:none; color:var(--zinc-400); display:flex; padding:2px; }
 .eyeBtn:hover { color:var(--zinc-600); }
-.rememberRow { display:flex; align-items:center; justify-content:space-between; font-size:var(--text-sm); }
+.rememberRow { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:var(--text-sm); flex-wrap:wrap; }
 .checkLabel { display:flex; align-items:center; gap:8px; color:var(--zinc-700); cursor:pointer; }
 .checkbox { width:14px; height:14px; cursor:pointer; }
 .forgotLink { color:var(--blue-600); font-size:var(--text-sm); }
@@ -31,4 +31,5 @@
 .signupRow { margin-top:24px; padding-top:24px; border-top:1px solid var(--zinc-200); text-align:center; font-size:var(--text-sm); color:var(--zinc-600); }
 .signupRow a { color:var(--blue-600); }
 .signupRow a:hover { color:var(--blue-700); }
-@media(max-width:640px){.card{padding:24px;}.page{padding:16px;}}
+@media(max-width:640px){.card{padding:24px;}.page{padding:16px;align-items:flex-start;}.header{margin-bottom:24px;}}
+@media(max-width:380px){.card{padding:20px;}.rememberRow{align-items:flex-start;flex-direction:column;}.dividerText{white-space:normal;text-align:center;}}

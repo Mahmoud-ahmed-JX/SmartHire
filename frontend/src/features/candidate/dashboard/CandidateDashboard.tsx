@@ -174,12 +174,12 @@ export default function CandidateDashboard() {
                   className="block p-4 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
                 >
                   <div className="flex items-start justify-between mb-2">
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm text-zinc-900">{job.title}</h3>
                       <p className="text-xs text-zinc-600 mt-1">{job.companyName}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-zinc-600">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-zinc-600">
                     <span>{job.location}</span>
                     <span>•</span>
                     <span>{job.workMode}</span>
@@ -225,7 +225,7 @@ export default function CandidateDashboard() {
                   <div className="flex items-center justify-end">
                     <Link
                       to={`/candidate/assessment/${a.id}?campaignId=${a.campaignId}${a.existingAttemptId ? `&attemptId=${a.existingAttemptId}` : ""}`}
-                      className="text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                      className="w-full sm:w-auto text-center text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                     >
                       {a.existingAttemptId ? "Resume Assessment" : "Start Assessment"}
                     </Link>

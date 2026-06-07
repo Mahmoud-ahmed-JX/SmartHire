@@ -150,8 +150,8 @@ export default function CampaignDetails() {
       {/* Link Assessment Modal */}
       {showLinkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-xl border border-zinc-200 w-full max-w-lg p-6 space-y-5">
-            <div className="flex items-center justify-between">
+          <div className="bg-white rounded-xl border border-zinc-200 w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-auto p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between gap-3">
               <h2 className="text-lg text-zinc-900">Link Assessment</h2>
               <button onClick={() => setShowLinkModal(false)} className="text-zinc-400 hover:text-zinc-700 text-xl leading-none">×</button>
             </div>
@@ -176,7 +176,7 @@ export default function CampaignDetails() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm text-zinc-700 mb-1">Start Date & Time</label>
                 <input
@@ -209,14 +209,14 @@ export default function CampaignDetails() {
               />
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-zinc-200">
-              <button onClick={() => setShowLinkModal(false)} className="px-4 py-2 border border-zinc-300 rounded-lg text-sm hover:bg-zinc-50 transition-colors">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-2 border-t border-zinc-200">
+              <button onClick={() => setShowLinkModal(false)} className="w-full sm:w-auto px-4 py-2 border border-zinc-300 rounded-lg text-sm hover:bg-zinc-50 transition-colors">
                 Cancel
               </button>
               <button
                 onClick={handleLink}
                 disabled={linking || !linkForm.assessmentId}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors disabled:opacity-50"
+                className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors disabled:opacity-50"
               >
                 <Link2 className="w-4 h-4" />
                 {linking ? "Linking…" : "Link Assessment"}
@@ -238,8 +238,8 @@ export default function CampaignDetails() {
               {campaign.department && `${campaign.department} • `}Posted {campaign.createdAt?.slice(0, 10)} • Status: {campaign.status}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Link to={`/hr/campaigns/${id}/edit`} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <Link to={`/hr/campaigns/${id}/edit`} className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
               <Edit className="w-4 h-4" />
               <span className="hidden sm:inline">Edit Campaign</span>
             </Link>
@@ -293,23 +293,23 @@ export default function CampaignDetails() {
               <button
                 onClick={handleUnlink}
                 disabled={unlinking}
-                className="flex items-center gap-2 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-sm disabled:opacity-50"
+                className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-sm disabled:opacity-50"
               >
                 <Unlink className="w-4 h-4" />
                 {unlinking ? "Unlinking…" : "Unlink"}
               </button>
               <button
                 onClick={() => { setLinkForm({ ...linkForm, assessmentId: "" }); setShowLinkModal(true); }}
-                className="flex items-center gap-2 px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
+                className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
               >
                 <Link2 className="w-4 h-4" />
                 Change Assessment
               </button>
-              <button onClick={handleNotifyApplicants} className="flex items-center gap-2 px-4 py-2 border border-green-300 text-green-700 rounded-lg hover:bg-green-50 transition-colors text-sm">
+              <button onClick={handleNotifyApplicants} className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-green-300 text-green-700 rounded-lg hover:bg-green-50 transition-colors text-sm">
                 <Bell className="w-4 h-4" />
                 Notify Applicants
               </button>
-              <Link to={`/hr/campaigns/${id}/thresholds`} className="flex items-center gap-2 px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
+              <Link to={`/hr/campaigns/${id}/thresholds`} className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
                 Configure Thresholds
               </Link>
             </div>
@@ -320,12 +320,12 @@ export default function CampaignDetails() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 onClick={() => setShowLinkModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+                className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
               >
                 <Link2 className="w-4 h-4" />
                 Link Assessment
               </button>
-              <Link to="/hr/assessments/create" className="flex items-center gap-2 px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
+              <Link to="/hr/assessments/create" className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm">
                 <Plus className="w-4 h-4" />
                 Create New Assessment
               </Link>
@@ -334,7 +334,7 @@ export default function CampaignDetails() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <div className="bg-white p-6 rounded-xl border border-zinc-200">
           <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
             <Users className="w-5 h-5 text-blue-600" />
@@ -403,7 +403,7 @@ export default function CampaignDetails() {
               </div>
             )}
           </div>
-          <div className="mt-6 pt-6 border-t border-zinc-200 grid grid-cols-2 gap-4">
+          <div className="mt-6 pt-6 border-t border-zinc-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="text-sm text-zinc-600 mb-1">Location</div>
               <div className="text-sm text-zinc-900">{campaign.location} ({campaign.workMode})</div>

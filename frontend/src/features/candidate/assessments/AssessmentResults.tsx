@@ -30,7 +30,7 @@ export default function AssessmentResults() {
           <h1 className="text-3xl text-zinc-900 mb-2">Assessment Submitted</h1>
           <p className="text-zinc-600">Your answers are awaiting HR review</p>
         </div>
-        <div className="max-w-lg mx-auto bg-white p-6 rounded-xl border border-amber-200 shadow-sm mb-6">
+        <div className="max-w-lg mx-auto bg-white p-4 sm:p-6 rounded-xl border border-amber-200 shadow-sm mb-6">
           <h2 className="text-base font-medium text-zinc-900 mb-3">What happens next?</h2>
           <ul className="space-y-2 text-sm text-zinc-600 mb-4">
             <li className="flex items-start gap-2"><span className="text-amber-500 mt-0.5">•</span><span>Your assessment includes open-ended or coding questions that require manual grading by HR.</span></li>
@@ -78,8 +78,8 @@ export default function AssessmentResults() {
         <p className="text-zinc-600">{banner.sub}</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
             <Target className="w-5 h-5 text-blue-600" />
           </div>
@@ -90,7 +90,7 @@ export default function AssessmentResults() {
           </span>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mb-4">
             <TrendingUp className="w-5 h-5 text-green-600" />
           </div>
@@ -98,7 +98,7 @@ export default function AssessmentResults() {
           <div className="text-sm text-zinc-600">Technical Score</div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
             <Target className="w-5 h-5 text-indigo-600" />
           </div>
@@ -106,7 +106,7 @@ export default function AssessmentResults() {
           <div className="text-sm text-zinc-600">Soft Skills Score</div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
             <CheckCircle2 className="w-5 h-5 text-purple-600" />
           </div>
@@ -119,14 +119,14 @@ export default function AssessmentResults() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl border border-zinc-200">
+        <div className="lg:col-span-2 bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
           <h2 className="text-lg text-zinc-900 mb-6">Section Breakdown</h2>
           {data.sectionResults && data.sectionResults.length > 0 ? (
             <div className="space-y-4">
               {data.sectionResults.map((section) => (
                 <div key={section.sectionName}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-zinc-700">{section.sectionName}</span>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
+                    <span className="text-sm text-zinc-700 break-words">{section.sectionName}</span>
                     <span className="text-sm text-zinc-900">{Math.round(section.score)}/{Math.round(section.maxScore)} ({Math.round(section.percentage)}%)</span>
                   </div>
                   <div className="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
@@ -141,7 +141,7 @@ export default function AssessmentResults() {
         </div>
 
         {skillsData.length > 2 && (
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <h2 className="text-lg text-zinc-900 mb-4">Skills Radar</h2>
             <ResponsiveContainer width="100%" height={260}>
               <RadarChart data={skillsData}>
@@ -157,7 +157,7 @@ export default function AssessmentResults() {
 
       <div className="bg-blue-50 border border-blue-200 p-6 rounded-xl flex flex-col sm:flex-row items-start gap-4">
         <BookOpen className="w-6 h-6 text-blue-600 flex-shrink-0 mt-1" />
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <h3 className="text-base text-blue-900 mb-1">Next steps</h3>
           <p className="text-sm text-blue-700 mb-3">
             Review your skill gaps and get personalized recommendations to improve.
@@ -190,8 +190,8 @@ function ManualFeedbackSection({ items }: { items: ManualAnswerFeedback[] }) {
       </h2>
       <div className="space-y-4">
         {items.map((item, i) => (
-          <div key={i} className={`bg-white rounded-xl border p-5 ${item.isGraded ? "border-zinc-200" : "border-amber-200"}`}>
-            <div className="flex items-center gap-2 mb-2">
+          <div key={i} className={`bg-white rounded-xl border p-4 sm:p-5 min-w-0 ${item.isGraded ? "border-zinc-200" : "border-amber-200"}`}>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="text-xs px-2 py-0.5 rounded bg-zinc-100 text-zinc-600">{item.questionType}</span>
               {item.isGraded ? (
                 <span className="text-xs px-2 py-0.5 rounded bg-green-50 text-green-700">
@@ -201,11 +201,11 @@ function ManualFeedbackSection({ items }: { items: ManualAnswerFeedback[] }) {
                 <span className="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700">Pending review</span>
               )}
             </div>
-            <p className="text-sm text-zinc-900 mb-3">{item.questionText}</p>
+            <p className="text-sm text-zinc-900 mb-3 break-words">{item.questionText}</p>
             {item.textAnswer ? (
               <div className="bg-zinc-50 rounded-lg p-3 mb-3">
                 <p className="text-xs text-zinc-500 mb-1">Your answer</p>
-                <pre className="text-sm text-zinc-800 whitespace-pre-wrap font-sans">{item.textAnswer}</pre>
+                <pre className="text-sm text-zinc-800 whitespace-pre-wrap break-words font-sans">{item.textAnswer}</pre>
               </div>
             ) : (
               <p className="text-xs text-zinc-400 italic mb-3">No answer provided.</p>

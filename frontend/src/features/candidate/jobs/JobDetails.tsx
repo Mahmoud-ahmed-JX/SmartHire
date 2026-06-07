@@ -47,7 +47,7 @@ export default function JobDetails() {
             <h1 className="text-xl sm:text-2xl text-zinc-900">{job.title}</h1>
             <p className="text-base sm:text-lg text-zinc-600 mt-1">{job.companyName}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
             <button
               onClick={() => toggleSaveJob(id)}
               className="p-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors"
@@ -57,7 +57,7 @@ export default function JobDetails() {
             </button>
             <button
               onClick={() => navigate(`/candidate/jobs/${id}/apply`)}
-              className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base"
+              className="flex-1 sm:flex-none px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base"
             >
               Apply Now
             </button>
@@ -67,7 +67,7 @@ export default function JobDetails() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200 min-w-0">
             <div className="flex items-center gap-4 mb-6 pb-6 border-b border-zinc-200">
               <div className="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {job.companyLogoUrl ? (
@@ -76,7 +76,7 @@ export default function JobDetails() {
                   <Building2 className="w-8 h-8 text-white" />
                 )}
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <h2 className="text-lg text-zinc-900 mb-1">{job.companyName}</h2>
                 <p className="text-sm text-zinc-600">Active hiring campaign</p>
               </div>
@@ -155,25 +155,25 @@ export default function JobDetails() {
         </div>
 
         <div className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-zinc-200">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-zinc-200">
             <h3 className="text-sm text-zinc-900 mb-4">Application Details</h3>
             <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between py-2 border-b border-zinc-100">
+              <div className="flex items-center justify-between gap-3 py-2 border-b border-zinc-100">
                 <span className="text-zinc-600">Deadline</span>
                 <span className="text-zinc-900">{job.applicationDeadline?.slice(0, 10)}</span>
               </div>
               {job.numberOfPositions !== undefined && (
-                <div className="flex items-center justify-between py-2 border-b border-zinc-100">
+                <div className="flex items-center justify-between gap-3 py-2 border-b border-zinc-100">
                   <span className="text-zinc-600">Positions</span>
                   <span className="text-zinc-900">{job.numberOfPositions}</span>
                 </div>
               )}
-              <div className="flex items-center justify-between py-2 border-b border-zinc-100">
+              <div className="flex items-center justify-between gap-3 py-2 border-b border-zinc-100">
                 <span className="text-zinc-600">Status</span>
                 <span className="text-zinc-900">{job.status}</span>
               </div>
               {job.requireAssessment !== undefined && (
-                <div className="flex items-center justify-between py-2">
+                <div className="flex items-center justify-between gap-3 py-2">
                   <span className="text-zinc-600">Assessment required</span>
                   <span className="text-zinc-900">{job.requireAssessment ? "Yes" : "No"}</span>
                 </div>

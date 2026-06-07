@@ -91,7 +91,7 @@ export default function HRDashboard() {
         </div>
         <Link
           to="/hr/campaigns/create"
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+          className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           New Campaign
@@ -239,13 +239,13 @@ export default function HRDashboard() {
                 <Link
                   key={app.id}
                   to={`/hr/campaigns/${app.campaignId}/applicants/${app.id}`}
-                  className="flex items-center justify-between py-3 border-b border-zinc-100 last:border-0 hover:bg-zinc-50 -mx-2 px-2 rounded"
+                  className="flex items-start justify-between gap-3 py-3 border-b border-zinc-100 last:border-0 hover:bg-zinc-50 -mx-2 px-2 rounded"
                 >
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <div className="text-sm text-zinc-900">{app.candidateName}</div>
                     <div className="text-xs text-zinc-500">{app.role}</div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-end gap-3">
                     <div className="text-sm text-zinc-900">{app.score}%</div>
                     <span
                       className={`px-2 py-1 text-xs rounded ${

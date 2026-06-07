@@ -53,7 +53,7 @@ export default function SavedJobs() {
           <Bookmark className="w-12 h-12 text-zinc-300 mx-auto mb-4" />
           <h2 className="text-base text-zinc-900 mb-1">No saved jobs yet</h2>
           <p className="text-sm text-zinc-500 mb-5">Browse jobs and tap the bookmark to save them here.</p>
-          <Link to="/candidate/jobs" className="inline-block px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">
+          <Link to="/candidate/jobs" className="inline-block w-full sm:w-auto px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">
             Browse Jobs
           </Link>
         </div>
@@ -78,7 +78,7 @@ export default function SavedJobs() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <button
                     onClick={() => handleUnsave(job.id)}
                     className="p-2 border border-zinc-300 rounded-lg hover:bg-zinc-50 transition-colors"
@@ -88,7 +88,7 @@ export default function SavedJobs() {
                   </button>
                   <Link
                     to={`/candidate/jobs/${job.id}/apply`}
-                    className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+                    className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap text-center"
                   >
                     Apply Now
                   </Link>

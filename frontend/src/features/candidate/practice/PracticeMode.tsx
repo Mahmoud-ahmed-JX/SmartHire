@@ -129,7 +129,7 @@ export default function PracticeMode() {
 
                   <button
                     onClick={() => handleStart(t.id)}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+                    className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
                   >
                     <Play className="w-4 h-4" />
                     {attempted ? "Try Again" : "Start Practice"}

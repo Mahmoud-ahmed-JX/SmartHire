@@ -1,7 +1,9 @@
 .page {
   padding: 1.5rem;
+  width: 100%;
   max-width: 1100px;
   margin: 0 auto;
+  min-width: 0;
 }
 
 .topBar {
@@ -53,11 +55,12 @@
   background: white;
   border-radius: 12px;
   border: 1px solid var(--zinc-200, #e4e4e7);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .table {
   width: 100%;
+  min-width: 760px;
   border-collapse: collapse;
 }
 
@@ -98,7 +101,8 @@
   border-radius: 3px;
   overflow: hidden;
   margin-bottom: 0.25rem;
-  width: 120px;
+  width: min(120px, 100%);
+  min-width: 88px;
 }
 .progressFill {
   height: 100%;
@@ -332,4 +336,15 @@
   color: #15803d;
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .page { padding: 1rem; }
+  .emptyState { padding: 3rem 1rem; }
+  .answerCard { padding: 1rem; }
+  .gradedBadge { margin-left: 0; }
+  .gradingRow { flex-direction: column; align-items: stretch; }
+  .scoreField, .feedbackField, .saveBtnCol { width: 100%; min-width: 0; }
+  .scoreInput, .saveGradeBtn, .saveAllBtn { width: 100%; }
+  .saveBtnCol { align-items: stretch; }
 }

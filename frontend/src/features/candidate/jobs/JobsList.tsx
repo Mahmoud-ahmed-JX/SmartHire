@@ -146,8 +146,8 @@ export default function JobsList() {
                 to={`/candidate/jobs/${job.id}`}
                 className="block bg-gradient-to-br from-blue-50 to-indigo-50 p-4 sm:p-6 rounded-xl border-2 border-blue-200 hover:shadow-lg transition-all"
               >
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div className="flex-1">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-3">
+                  <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-3 mb-2">
                       <h3 className="text-base sm:text-lg text-zinc-900 font-medium">{job.title}</h3>
                     </div>
@@ -169,13 +169,13 @@ export default function JobsList() {
                   </div>
                   <Link
                     to={`/candidate/jobs/${job.id}/apply`}
-                    className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+                    className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap text-center"
                   >
                     Apply Now
                   </Link>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-600">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-zinc-600">
                   <div className="flex items-center gap-1">
                     <Briefcase className="w-4 h-4" />
                     <span>{job.employmentType}</span>

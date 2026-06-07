@@ -1,6 +1,9 @@
 .page {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  min-width: 0;
 }
 
 /* ── Left branding panel ─────────────────────────────── */
@@ -16,7 +19,7 @@
   .brand { display: flex; }
 }
 
-.brandContent { max-width: 400px; }
+.brandContent { max-width: 400px; min-width: 0; }
 
 .logo {
   display: flex;
@@ -69,6 +72,7 @@
 /* ── Right form panel ────────────────────────────────── */
 .formPanel {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -80,6 +84,7 @@
 .formCard {
   width: 100%;
   max-width: 440px;
+  min-width: 0;
   background: var(--color-bg-white);
   border-radius: var(--radius-xl);
   padding: 40px;
@@ -110,3 +115,7 @@
 }
 
 .formBody { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 480px) {
+  .formPanel { padding: 24px 16px; align-items: flex-start; }
+  .formCard { padding: 28px 20px; }
+}

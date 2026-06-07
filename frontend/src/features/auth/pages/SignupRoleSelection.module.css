@@ -1,19 +1,19 @@
-.page { min-height:100vh; background:linear-gradient(135deg,#eff6ff,#eef2ff,#faf5ff); display:flex; align-items:center; justify-content:center; padding:24px; }
-.container { width:100%; max-width:896px; }
+.page { min-height:100vh; min-height:100dvh; width:100%; min-width:0; background:linear-gradient(135deg,#eff6ff,#eef2ff,#faf5ff); display:flex; align-items:center; justify-content:center; padding:24px; }
+.container { width:100%; max-width:896px; min-width:0; }
 .header { text-align:center; margin-bottom:48px; }
 .title { font-size:var(--text-3xl); color:var(--zinc-900); font-weight:400; margin-bottom:12px; }
 .subtitle { font-size:var(--text-lg); color:var(--zinc-600); }
-.grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
 @media(max-width:640px) { .grid { grid-template-columns:1fr; } }
 
 /* Candidate card */
-.card { background:#fff; border-radius:var(--radius-2xl); border:2px solid var(--zinc-200); padding:32px; text-align:left; transition:border-color .2s, box-shadow .2s; cursor:pointer; }
+.card { background:#fff; border-radius:var(--radius-2xl); border:2px solid var(--zinc-200); padding:32px; text-align:left; transition:border-color .2s, box-shadow .2s; cursor:pointer; min-width:0; }
 .card:hover { border-color:var(--blue-500); box-shadow:var(--shadow-xl); }
 .card:hover .iconBlue { background:var(--blue-600); }
 .card:hover .iconInner { color:#fff; }
 
 /* Company card */
-.cardIndigo { background:#fff; border-radius:var(--radius-2xl); border:2px solid var(--zinc-200); padding:32px; text-align:left; transition:border-color .2s, box-shadow .2s; cursor:pointer; }
+.cardIndigo { background:#fff; border-radius:var(--radius-2xl); border:2px solid var(--zinc-200); padding:32px; text-align:left; transition:border-color .2s, box-shadow .2s; cursor:pointer; min-width:0; }
 .cardIndigo:hover { border-color:var(--indigo-600); box-shadow:var(--shadow-xl); }
 .cardIndigo:hover .iconIndigo { background:var(--indigo-600); }
 .cardIndigo:hover .iconInnerIndigo { color:#fff; }
@@ -41,3 +41,4 @@
   .iconWrap { width:56px; height:56px; margin-bottom:16px; }
   .cardTitle { font-size:var(--text-xl); }
 }
+@media(max-width:380px){.page{padding:16px;align-items:flex-start;}.card,.cardIndigo{padding:20px;}}

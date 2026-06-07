@@ -1,4 +1,4 @@
-.page{padding:32px;display:flex;flex-direction:column;gap:24px;}
+.page{padding:32px;display:flex;flex-direction:column;gap:24px;width:100%;min-width:0;}
 @media(max-width:1024px){.page{padding:24px;}}
 @media(max-width:640px){.page{padding:16px;gap:16px;}}
 .topBar{display:flex;flex-direction:column;gap:12px;}
@@ -11,11 +11,11 @@
 .emailBtn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;background:#fff;color:var(--zinc-700);border:1px solid var(--zinc-300);border-radius:var(--radius);font-size:var(--text-sm);text-decoration:none;transition:background var(--transition);}
 .emailBtn:hover{background:var(--zinc-50);color:var(--zinc-900);}
 .notFound{padding:64px 24px;text-align:center;color:var(--zinc-500);font-size:var(--text-sm);background:#fff;border:1px solid var(--zinc-200);border-radius:var(--radius-xl);}
-.grid{display:grid;grid-template-columns:1fr 2fr;gap:24px;align-items:start;}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start;}
 @media(max-width:1024px){.grid{grid-template-columns:1fr;}}
 .sidebar{display:flex;flex-direction:column;gap:24px;}
 .mainCol{display:flex;flex-direction:column;gap:24px;}
-.card{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);}
+.card{background:#fff;padding:24px;border-radius:var(--radius-xl);border:1px solid var(--zinc-200);min-width:0;}
 .cardTitle{font-size:var(--text-lg);color:var(--zinc-900);font-weight:500;margin-bottom:16px;}
 .avatarCircle{width:72px;height:72px;border-radius:var(--radius-full);background:linear-gradient(135deg,var(--blue-500),var(--indigo-500));color:#fff;font-size:var(--text-xl);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-weight:500;}
 .candidateName{font-size:var(--text-lg);color:var(--zinc-900);text-align:center;margin-bottom:12px;font-weight:500;}
@@ -65,3 +65,12 @@
 .actionBtnRed:hover:not(:disabled){background:var(--red-200);}
 .statusToast{margin-top:10px;padding:8px 12px;border-radius:var(--radius);background:var(--green-50);color:var(--green-700);font-size:var(--text-xs);border:1px solid var(--green-200);}
 .statusToastError{background:var(--red-50);color:var(--red-700);border-color:var(--red-200);}
+
+@media(max-width:640px){
+  .card{padding:20px;}
+  .actions{width:100%;}
+  .actions a,.actions button{flex:1;justify-content:center;}
+  .scoreRow,.scoreBarHead{align-items:flex-start;flex-wrap:wrap;}
+  .scoreVal{text-align:left;}
+  .statusActions .actionBtn{flex:1;justify-content:center;}
+}

@@ -102,14 +102,14 @@ export default function AssessmentsListImproved() {
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+          className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           Create Assessment
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-4 rounded-xl border border-zinc-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -168,11 +168,11 @@ export default function AssessmentsListImproved() {
               className="w-full pl-10 pr-4 py-2 border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 min-w-0">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-              className="px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full sm:w-auto px-3 py-2 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="all">All Status</option>
               <option value="Published">Published</option>
@@ -265,7 +265,7 @@ export default function AssessmentsListImproved() {
                       })()}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                       <Link to={`/hr/assessments/${assessment.id}/preview`} className="p-2 hover:bg-zinc-100 rounded-lg transition-colors" title="Preview">
                         <Eye className="w-4 h-4 text-zinc-600" />
                       </Link>
@@ -304,7 +304,7 @@ export default function AssessmentsListImproved() {
 
       {linkedCampaignsModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setLinkedCampaignsModal(null)}>
-          <div className="bg-white rounded-xl max-w-md w-full p-6" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-xl max-w-md w-full max-h-[calc(100vh-2rem)] overflow-auto p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base text-zinc-900">Linked Campaigns</h2>
               <button onClick={() => setLinkedCampaignsModal(null)} className="p-1 hover:bg-zinc-100 rounded">
@@ -317,8 +317,8 @@ export default function AssessmentsListImproved() {
             ) : (
               <ul className="space-y-2">
                 {linkedCampaignsModal.campaigns.map(c => (
-                  <li key={c.campaignId} className={`flex items-center justify-between p-3 rounded-lg border ${c.isActive ? "border-indigo-200 bg-indigo-50" : "border-zinc-200 bg-zinc-50"}`}>
-                    <div>
+                  <li key={c.campaignId} className={`flex items-start justify-between gap-3 p-3 rounded-lg border ${c.isActive ? "border-indigo-200 bg-indigo-50" : "border-zinc-200 bg-zinc-50"}`}>
+                    <div className="min-w-0">
                       <div className="text-sm text-zinc-900">{c.title}</div>
                       <div className="text-xs text-zinc-500">
                         {new Date(c.startDateTime).toLocaleDateString()} – {new Date(c.endDateTime).toLocaleDateString()}
@@ -329,7 +329,7 @@ export default function AssessmentsListImproved() {
                     <Link
                       to={`/hr/campaigns/${c.campaignId}`}
                       onClick={() => setLinkedCampaignsModal(null)}
-                      className="p-1 hover:bg-indigo-100 rounded text-indigo-600"
+                      className="p-1 hover:bg-indigo-100 rounded text-indigo-600 flex-shrink-0"
                       title="Go to campaign"
                     >
                       <ExternalLink className="w-4 h-4" />
@@ -344,7 +344,7 @@ export default function AssessmentsListImproved() {
 
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full p-6">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[calc(100vh-2rem)] overflow-auto p-6">
             <h2 className="text-xl text-zinc-900 mb-4">Create New Assessment</h2>
             <p className="text-sm text-zinc-600 mb-6">Choose how you'd like to start building your assessment</p>
 
@@ -375,7 +375,7 @@ export default function AssessmentsListImproved() {
             <div className="flex justify-end">
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
+                className="w-full sm:w-auto px-4 py-2 border border-zinc-300 text-zinc-700 rounded-lg hover:bg-zinc-50 transition-colors text-sm"
               >
                 Cancel
               </button>

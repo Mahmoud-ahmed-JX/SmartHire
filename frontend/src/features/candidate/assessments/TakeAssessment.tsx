@@ -20,95 +20,287 @@ import styles from "./TakeAssessment.module.css";
 type Integrity = "clean" | "warning" | "critical";
 
 
-type FaceStatus = "loading" | "checking" | "ok" | "no-face" | "multiple" | "camera-denied";
+type FaceStatus = "initializing" | "ready" | "ok" | "no-face" | "multiple" | "camera-error";
+type FaceMonitorTone = "pending" | "success" | "warning" | "danger" | "muted";
+type FaceMonitorState = {
+  status: FaceStatus;
+  message: string;
+  tone: FaceMonitorTone;
+  canRetry: boolean;
+};
 
-function FaceMonitor({ onStatus }: { onStatus: (s: FaceStatus) => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [status, setStatus] = useState<FaceStatus>("loading");
+const CAMERA_INIT_TIMEOUT_MS = 10_000;
+const FACE_CHECK_INTERVAL_MS = 2_000;
+const HAVE_METADATA = 1;
+const HAVE_CURRENT_DATA = 2;
+const FACE_MODEL_URL = "/models";
 
-  useEffect(() => {
-    let stream: MediaStream | null = null;
+const INITIAL_FACE_STATE: FaceMonitorState = {
+  status: "initializing",
+  message: "Initializing camera...",
+  tone: "pending",
+  canRetry: false,
+};
 
-    async function init() {
-      // 1. Load models from /public/models/
-      try {
-        const MODEL_URL = "/models";
-        await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-        ]);
-      } catch {
-        setStatus("camera-denied");
-        onStatus("camera-denied");
-        return;
-      }
+const INSECURE_CAMERA_MESSAGE = "Camera only works on localhost or HTTPS.";
+const UNSUPPORTED_CAMERA_MESSAGE = "Browser does not support camera access.";
+const FACE_MODEL_ERROR_MESSAGE = "Camera monitor could not load face detection models. Please reload or contact support.";
 
-      // 2. Request webcam
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await new Promise<void>(res => {
-            if (videoRef.current) videoRef.current.onloadedmetadata = () => res();
-          });
-        }
-        setStatus("checking");
-      } catch {
-        setStatus("camera-denied");
-        onStatus("camera-denied");
-        return;
-      }
+function isLocalCameraOrigin() {
+  return ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+}
 
-      // 3. Start detection loop every 2 seconds
-      intervalRef.current = setInterval(async () => {
-        if (!videoRef.current) return;
+function stopMediaStream(stream: MediaStream | null) {
+  stream?.getTracks().forEach(track => track.stop());
+}
 
-        const detections = await faceapi
-          .detectAllFaces(videoRef.current, new faceapi.TinyFaceDetectorOptions())
-          .withFaceLandmarks();
+function cameraErrorMessage(error: unknown) {
+  const name = typeof error === "object" && error && "name" in error
+    ? String((error as { name?: unknown }).name)
+    : "";
+  const message = error instanceof Error ? error.message : "";
 
-        let next: FaceStatus;
-        if (detections.length === 0) {
-          next = "no-face";
-        } else if (detections.length > 1) {
-          next = "multiple";
-        } else {
-          next = "ok";
-        }
+  if (message === INSECURE_CAMERA_MESSAGE || message === UNSUPPORTED_CAMERA_MESSAGE) return message;
+  if (message === FACE_MODEL_ERROR_MESSAGE) return message;
 
-        setStatus(next);
-        onStatus(next);
-      }, 2000);
+  if (["NotAllowedError", "PermissionDeniedError", "SecurityError"].includes(name)) {
+    return "Camera permission denied. Please allow camera access and reload.";
+  }
+  if (["NotFoundError", "DevicesNotFoundError", "OverconstrainedError", "ConstraintNotSatisfiedError"].includes(name)) {
+    return "Camera not found.";
+  }
+  if (["NotReadableError", "TrackStartError", "AbortError"].includes(name)) {
+    return "Camera is already in use by another app.";
+  }
+
+  return message || "Camera could not start. Please check camera permissions and retry.";
+}
+
+function waitForVideoEvent(video: HTMLVideoElement, eventName: "loadedmetadata" | "canplay", timeoutMessage: string) {
+  return new Promise<void>((resolve, reject) => {
+    let settled = false;
+    let timeoutId: number;
+
+    function cleanup() {
+      window.clearTimeout(timeoutId);
+      video.removeEventListener(eventName, onEvent);
+      video.removeEventListener("error", onError);
     }
 
-    init();
+    function onEvent() {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve();
+    }
 
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      stream?.getTracks().forEach(t => t.stop());
-    };
+    function onError() {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error("Camera preview failed to start."));
+    }
+
+    timeoutId = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(timeoutMessage));
+    }, CAMERA_INIT_TIMEOUT_MS);
+
+    video.addEventListener(eventName, onEvent, { once: true });
+    video.addEventListener("error", onError, { once: true });
+  });
+}
+
+async function startVideoPreview(video: HTMLVideoElement) {
+  if (video.readyState < HAVE_METADATA) {
+    await waitForVideoEvent(video, "loadedmetadata", "Camera preview timed out.");
+  }
+
+  await video.play();
+
+  if (video.readyState < HAVE_CURRENT_DATA) {
+    await waitForVideoEvent(video, "canplay", "Camera preview timed out.");
+  }
+
+  if (video.videoWidth === 0 || video.videoHeight === 0) {
+    throw new Error("Camera preview did not produce video frames.");
+  }
+}
+
+function FaceMonitor({ onStatus }: { onStatus: (s: FaceStatus, message?: string) => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const initRunRef = useRef(0);
+  const onStatusRef = useRef(onStatus);
+  const [monitor, setMonitor] = useState<FaceMonitorState>(INITIAL_FACE_STATE);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    onStatusRef.current = onStatus;
   }, [onStatus]);
 
-  // Overlay canvas on video for debugging (optional — remove in production)
-  const COLOR: Record<FaceStatus, string> = {
-    loading: "#94a3b8",
-    checking: "#f59e0b",
-    ok: "#22c55e",
-    "no-face": "#ef4444",
-    multiple: "#ef4444",
-    "camera-denied": "#71717a",
-  };
-  const LABEL: Record<FaceStatus, string> = {
-    loading: "Loading models...",
-    checking: "Initializing...",
-    ok: "Face detected ✓",
-    "no-face": "No face detected!",
-    multiple: "Multiple faces!",
-    "camera-denied": "Camera unavailable",
-  };
+  const publishStatus = useCallback((next: FaceMonitorState) => {
+    setMonitor(next);
+    onStatusRef.current(next.status, next.message);
+  }, []);
 
+  const clearDetectionInterval = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
+  const stopActiveStream = useCallback(() => {
+    clearDetectionInterval();
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+    }
+    stopMediaStream(streamRef.current);
+    streamRef.current = null;
+  }, [clearDetectionInterval]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const runId = initRunRef.current + 1;
+    initRunRef.current = runId;
+
+    const isCurrentRun = () => !cancelled && initRunRef.current === runId;
+    const publishIfCurrent = (next: FaceMonitorState) => {
+      if (isCurrentRun()) publishStatus(next);
+    };
+
+    async function init() {
+      stopActiveStream();
+      publishIfCurrent(INITIAL_FACE_STATE);
+
+      try {
+        if (!window.isSecureContext && !isLocalCameraOrigin()) {
+          throw new Error(INSECURE_CAMERA_MESSAGE);
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error(UNSUPPORTED_CAMERA_MESSAGE);
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (!isCurrentRun()) {
+          stopMediaStream(stream);
+          return;
+        }
+
+        const video = videoRef.current;
+        if (!video) {
+          stopMediaStream(stream);
+          throw new Error("Camera preview is unavailable. Please reload and retry.");
+        }
+
+        streamRef.current = stream;
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+
+        await startVideoPreview(video);
+        if (!isCurrentRun()) return;
+
+        publishIfCurrent({
+          status: "ready",
+          message: "Camera ready",
+          tone: "success",
+          canRetry: false,
+        });
+      } catch (err) {
+        if (!isCurrentRun()) return;
+        stopActiveStream();
+        publishStatus({
+          status: "camera-error",
+          message: cameraErrorMessage(err),
+          tone: "danger",
+          canRetry: true,
+        });
+        return;
+      }
+
+      try {
+        await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL);
+      } catch {
+        if (!isCurrentRun()) return;
+        publishStatus({
+          status: "camera-error",
+          message: FACE_MODEL_ERROR_MESSAGE,
+          tone: "danger",
+          canRetry: true,
+        });
+        return;
+      }
+
+      const checkFace = async () => {
+        const video = videoRef.current;
+        if (!isCurrentRun() || !video || video.readyState < HAVE_CURRENT_DATA) return;
+
+        try {
+          const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions());
+          if (!isCurrentRun()) return;
+
+          if (detections.length === 0) {
+            publishIfCurrent({
+              status: "no-face",
+              message: "No face detected!",
+              tone: "danger",
+              canRetry: false,
+            });
+          } else if (detections.length > 1) {
+            publishIfCurrent({
+              status: "multiple",
+              message: "Multiple faces!",
+              tone: "danger",
+              canRetry: false,
+            });
+          } else {
+            publishIfCurrent({
+              status: "ok",
+              message: "Face detected",
+              tone: "success",
+              canRetry: false,
+            });
+          }
+        } catch {
+          if (!isCurrentRun()) return;
+          clearDetectionInterval();
+          publishIfCurrent({
+            status: "camera-error",
+            message: "Camera monitor could not analyze the video. Please retry.",
+            tone: "danger",
+            canRetry: true,
+          });
+        }
+      };
+
+      void checkFace();
+      intervalRef.current = setInterval(() => {
+        void checkFace();
+      }, FACE_CHECK_INTERVAL_MS);
+    }
+
+    void init();
+
+    return () => {
+      cancelled = true;
+      stopActiveStream();
+    };
+  }, [retryKey, publishStatus, stopActiveStream, clearDetectionInterval]);
+
+  const COLOR: Record<FaceMonitorTone, string> = {
+    pending: "#f59e0b",
+    success: "#22c55e",
+    warning: "#d97706",
+    danger: "#ef4444",
+    muted: "#71717a",
+  };
   return (
     <div className={styles.faceMonitor}>
       <video
@@ -118,8 +310,17 @@ function FaceMonitor({ onStatus }: { onStatus: (s: FaceStatus) => void }) {
         playsInline
         className={styles.faceVideo}
       />
-      <div className={styles.faceStatus} style={{ background: COLOR[status] }}>
-        {LABEL[status]}
+      <div className={styles.faceStatus} style={{ background: COLOR[monitor.tone] }}>
+        <span>{monitor.message}</span>
+        {monitor.canRetry && (
+          <button
+            type="button"
+            className={styles.cameraRetryBtn}
+            onClick={() => setRetryKey(key => key + 1)}
+          >
+            Retry
+          </button>
+        )}
       </div>
     </div>
   );
@@ -136,7 +337,6 @@ export default function TakeAssessment() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [attempt, setAttempt] = useState<AssessmentAttempt | null>(null);
-  const [cameraRequired, setCameraRequired] = useState(false);
   const [cameraBlocked, setCameraBlocked] = useState(false);
   const [questions, setQuestions] = useState<AttemptQuestion[]>([]);
   const [current, setCurrent] = useState(0);
@@ -153,6 +353,7 @@ export default function TakeAssessment() {
   const [error, setError] = useState("");
   const warningTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptIdRef = useRef<string>("");
+  const cameraDisabledReportedRef = useRef(false);
 
   // ── Per-question time tracking (TrackTimePerQuestion) ───────────────────────
   // Timestamp (ms) since we last "charged" time for the active question. We send
@@ -261,6 +462,31 @@ export default function TakeAssessment() {
     if (warningTimer.current) clearTimeout(warningTimer.current);
     warningTimer.current = setTimeout(() => setShowWarning(false), 4000);
   }, []);
+
+  const handleFaceMonitorStatus = useCallback((s: FaceStatus) => {
+    if (s === "camera-error") {
+      setCameraBlocked(true);
+      setIntegrity("critical");
+      if (!cameraDisabledReportedRef.current) {
+        cameraDisabledReportedRef.current = true;
+        if (!isPractice) sendEvent("CameraDisabled");
+      }
+      return;
+    }
+
+    if (s === "ready" || s === "ok") {
+      setCameraBlocked(false);
+      cameraDisabledReportedRef.current = false;
+    }
+
+    if (s === "no-face") {
+      triggerWarning("No face detected - ensure you are visible to the camera", "warning");
+      sendEvent("FaceNotDetected");
+    } else if (s === "multiple") {
+      triggerWarning("Multiple faces detected in camera view", "warning");
+      sendEvent("MultipleFacesDetected");
+    }
+  }, [isPractice, sendEvent, triggerWarning]);
 
   useEffect(() => {
     const tabDetect  = attempt?.tabSwitchDetection  !== false;
@@ -479,7 +705,12 @@ export default function TakeAssessment() {
 
   return (
     <div ref={containerRef} className={styles.page}>
-      {showWarning && <div className={`${styles.warningBanner} ${integrity === "critical" ? styles.warnRed : styles.warnAmber}`}><AlertTriangleIcon size={18} /> {warningMsg}</div>}
+      {cameraBlocked && (
+        <div className={`${styles.warningBanner} ${styles.warnRed}`}>
+          <AlertTriangleIcon size={18} /> Camera access is required for this assessment. Use Retry in the Camera Monitor panel.
+        </div>
+      )}
+      {showWarning && !cameraBlocked && <div className={`${styles.warningBanner} ${integrity === "critical" ? styles.warnRed : styles.warnAmber}`}><AlertTriangleIcon size={18} /> {warningMsg}</div>}
 
       <header className={styles.header}>
         <div className={styles.headerTop}>
@@ -678,21 +909,7 @@ export default function TakeAssessment() {
           </div>
           {!isPractice && attempt?.cameraEnabled && (
             <div className={styles.panel}><h3 className={styles.panelTitle}>Camera Monitor</h3>
-              <FaceMonitor
-                onStatus={(s) => {
-                  if (s === "camera-denied") {
-                    setCameraBlocked(true);
-                    setError("Camera access is required for this assessment.");
-                  }
-                  if (s === "no-face") {
-                    triggerWarning("⚠ No face detected — ensure you are visible to the camera", "warning");
-                    sendEvent("FaceNotDetected");
-                  } else if (s === "multiple") {
-                    triggerWarning("⚠ Multiple faces detected in camera view", "warning");
-                    sendEvent("MultipleFacesDetected");
-                  }
-                }}
-              />
+              <FaceMonitor onStatus={handleFaceMonitorStatus} />
             </div>
           )}
         </div>

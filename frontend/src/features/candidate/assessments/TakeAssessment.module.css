@@ -94,7 +94,9 @@
 /* Face monitor */
 .faceMonitor{position:relative;border-radius:var(--radius);overflow:hidden;background:#0f172a;}
 .faceVideo{width:100%;border-radius:var(--radius);display:block;max-height:120px;object-fit:cover;}
-.faceStatus{font-size:var(--text-xs);color:#fff;text-align:center;padding:4px 8px;}
+.faceStatus{font-size:var(--text-xs);color:#fff;text-align:center;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;line-height:1.35;}
+.cameraRetryBtn{border:1px solid rgba(255,255,255,.8);border-radius:var(--radius);background:rgba(15,23,42,.25);color:#fff;font-size:var(--text-xs);padding:3px 9px;cursor:pointer;}
+.cameraRetryBtn:hover{background:rgba(15,23,42,.45);}
 
 /* Submit modal */
 .modalBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px;}

@@ -43,7 +43,15 @@ export async function login(data: LoginRequest): Promise<LoginResponse> {
   return mapAuthResponse(dto);
 }
 
-export async function googleLogin(data: { idToken: string; role?: string | null }): Promise<LoginResponse> {
+export async function googleLogin(data: {
+  idToken: string;
+  role?: string | null;
+  companyName?: string;
+  industry?: string;
+  companySize?: string;
+  website?: string;
+  description?: string;
+}): Promise<LoginResponse> {
   const dto = await api.post<AuthResponseDto>(ENDPOINTS.AUTH.GOOGLE, data);
   return mapAuthResponse(dto);
 }

@@ -2,7 +2,8 @@ import { useState, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MailIcon, LockIcon, UserIcon, EyeIcon, EyeOffIcon, GlobeIcon, FileTextIcon, UploadIcon, ArrowLeftIcon } from "../../../components/Icons";
 import { useAuth } from "../../../context/AuthContext";
-import { registerCompany } from "../api/authApi";
+import GoogleAuthButton from "../../../app/components/GoogleAuthButton";
+import { googleLogin, registerCompany } from "../api/authApi";
 import { api } from "../../../services/api";
 import { ServerErrors } from "../../../components/ApiStates";
 import { ENDPOINTS } from "../../../services/endpoints";
@@ -29,6 +30,7 @@ export default function CompanySignup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState<unknown>(null);
+  const [googleIdToken, setGoogleIdToken] = useState<string | null>(null);
 
   const [form, setForm] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"", companyName:"", industry:"", companySize:"", website:"", description:"", logo:null as File|null });
   const [errors, setErrors] = useState({ fullName:"", workEmail:"", password:"", confirmPassword:"", companyName:"", industry:"", companySize:"" });
@@ -52,30 +54,81 @@ export default function CompanySignup() {
 
   function handleContinueStep1() {
     if (!validateStep1()) return;
+    setGoogleIdToken(null);
+    setServerError(null);
     setIsLoading(true);
     setTimeout(() => { setIsLoading(false); setStep(2); }, 400);
   }
 
-  async function handleFinish() {
+  function validateCompanyDetails() {
     const step2Errors = { companyName:"", industry:"", companySize:"" };
     if (!form.companyName.trim()) step2Errors.companyName = "Company name is required";
     if (!form.industry) step2Errors.industry = "Please select an industry";
     if (!form.companySize) step2Errors.companySize = "Please select company size";
-    if (Object.values(step2Errors).some(Boolean)) { setErrors(p => ({...p, ...step2Errors})); return; }
+    setErrors(p => ({...p, ...step2Errors}));
+    return !Object.values(step2Errors).some(Boolean);
+  }
+
+  async function uploadLogoIfSelected() {
+    if (!form.logo) return;
+    const fd = new FormData();
+    fd.append("file", form.logo);
+    try { await api.upload(ENDPOINTS.HR.UPLOAD_LOGO, fd); } catch {}
+  }
+
+  async function handleGoogleCredential(idToken: string) {
+    setGoogleIdToken(idToken);
+    setServerError(null);
+    setErrors(p => ({...p, fullName:"", workEmail:"", password:"", confirmPassword:""}));
+    setStep(2);
+  }
+
+  async function handleFinish() {
+    if (!validateCompanyDetails()) return;
     setIsLoading(true);
     setServerError(null);
     try {
       const res = await registerCompany({ fullName: form.fullName, email: form.workEmail, password: form.password, confirmPassword: form.confirmPassword, companyName: form.companyName, industry: form.industry, companySize: form.companySize, website: form.website || undefined, description: form.description || undefined }, form.logo || null);
       setAuth(res);
-      if (form.logo) {
-        const fd = new FormData(); fd.append("file", form.logo);
-        try { await api.upload(ENDPOINTS.HR.UPLOAD_LOGO, fd); } catch {}
-      }
+      await uploadLogoIfSelected();
       navigate("/hr", { replace: true });
     } catch (err) {
       setServerError(err);
       setStep(1);
     } finally { setIsLoading(false); }
+  }
+
+  async function handleGoogleFinish() {
+    if (!googleIdToken) {
+      setServerError(new Error("Please continue with Google before completing setup."));
+      setStep(1);
+      return;
+    }
+    if (!validateCompanyDetails()) return;
+    setIsLoading(true);
+    setServerError(null);
+    try {
+      const res = await googleLogin({
+        idToken: googleIdToken,
+        role: "HR",
+        companyName: form.companyName,
+        industry: form.industry,
+        companySize: form.companySize,
+        website: form.website || undefined,
+        description: form.description || undefined,
+      });
+      setAuth(res);
+      await uploadLogoIfSelected();
+      navigate("/hr", { replace: true });
+    } catch (err) {
+      setServerError(err);
+    } finally { setIsLoading(false); }
+  }
+
+  function handleBackToAccountStep() {
+    setGoogleIdToken(null);
+    setServerError(null);
+    setStep(1);
   }
 
   const ps = getPasswordStrength(form.password);
@@ -132,6 +185,15 @@ export default function CompanySignup() {
                 {errors.confirmPassword && <p className={styles.errMsg}>{errors.confirmPassword}</p>}
               </div>
               <button onClick={handleContinueStep1} disabled={isLoading} className={styles.primaryBtn}>{isLoading ? "Processing..." : "Continue"}</button>
+              <div className={styles.divider}><div className={styles.dividerLine}/><span className={styles.dividerText}>Or continue with</span><div className={styles.dividerLine}/></div>
+              <GoogleAuthButton
+                role="HR"
+                disabled={isLoading}
+                disabledText="Sign up with Google"
+                buttonClassName={styles.googleBtn}
+                onCredential={handleGoogleCredential}
+                onError={(err) => setServerError(err)}
+              />
               <div className={styles.signinRow}><span>Already have an account? </span><Link to="/login">Sign in</Link></div>
             </div>
           )}
@@ -139,6 +201,7 @@ export default function CompanySignup() {
           {/* ─── Step 2 ─── */}
           {step === 2 && (
             <div className={styles.form}>
+              <ServerErrors error={serverError} />
               <div className={styles.field}>
                 <label className={styles.label}>Company Name <span className={styles.required}>*</span></label>
                 <input type="text" value={form.companyName} onChange={e => { upd("companyName", e.target.value); setErrors(p => ({...p, companyName:""})); }} placeholder="Acme Corp" className={`${styles.inputPlain} ${errors.companyName ? styles.inputErr : ""}`} />
@@ -180,8 +243,10 @@ export default function CompanySignup() {
                 </label>
               </div>
               <div className={styles.btnRow}>
-                <button onClick={() => setStep(1)} className={styles.secondaryBtn}><ArrowLeftIcon size={16}/> Back</button>
-                <button onClick={handleFinish} disabled={isLoading} className={styles.primaryBtnFlex}>{isLoading ? "Creating Account..." : "Complete Setup"}</button>
+                <button onClick={handleBackToAccountStep} className={styles.secondaryBtn}><ArrowLeftIcon size={16}/> Back</button>
+                <button onClick={googleIdToken ? handleGoogleFinish : handleFinish} disabled={isLoading} className={styles.primaryBtnFlex}>
+                  {isLoading ? "Creating Account..." : googleIdToken ? "Complete Setup with Google" : "Complete Setup"}
+                </button>
               </div>
             </div>
           )}

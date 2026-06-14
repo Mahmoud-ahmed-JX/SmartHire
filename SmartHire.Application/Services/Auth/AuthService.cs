@@ -255,6 +255,16 @@ namespace SmartHire.Application.Services.Auth
             if (dto.Role != "Candidate" && dto.Role != "HR")
                 throw new AppValidationException("Role must be Candidate or HR.");
 
+            if (dto.Role == "HR")
+            {
+                if (string.IsNullOrWhiteSpace(dto.CompanyName))
+                    throw new AppValidationException("Company name is required for Google company registration.");
+                if (string.IsNullOrWhiteSpace(dto.Industry))
+                    throw new AppValidationException("Industry is required for Google company registration.");
+                if (string.IsNullOrWhiteSpace(dto.CompanySize))
+                    throw new AppValidationException("Company size is required for Google company registration.");
+            }
+
             // 3. Create new user
             var user = new ApplicationUser
             {
@@ -294,9 +304,11 @@ namespace SmartHire.Application.Services.Auth
             {
                 var company = new Company
                 {
-                    Name = $"{fullName}'s Company",
-                    Industry = "Not specified",
-                    CompanySize = "Not specified",
+                    Name = dto.CompanyName!.Trim(),
+                    Industry = dto.Industry!.Trim(),
+                    CompanySize = dto.CompanySize!.Trim(),
+                    Website = string.IsNullOrWhiteSpace(dto.Website) ? null : dto.Website.Trim(),
+                    Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim(),
                     CreatedAt = DateTime.UtcNow
                 };
                 await _uow.Companies.AddAsync(company);

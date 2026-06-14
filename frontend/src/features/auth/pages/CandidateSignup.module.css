@@ -40,6 +40,8 @@
 .dividerText{font-size:var(--text-sm);color:var(--zinc-500);white-space:nowrap;}
 .googleBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 16px;border:1px solid var(--zinc-300);border-radius:var(--radius);background:#fff;font-size:var(--text-sm);color:var(--zinc-700);transition:background .15s;}
 .googleBtn:hover{background:var(--zinc-50);}
+.googleBtn:disabled{opacity:.6;cursor:not-allowed;}
+.googleBtn:disabled:hover{background:#fff;}
 .signinRow{text-align:center;font-size:var(--text-sm);color:var(--zinc-600);}
 .stepTitle{font-size:var(--text-lg);color:var(--zinc-900);margin-bottom:4px;}
 .stepSub{font-size:var(--text-sm);color:var(--zinc-600);}

@@ -19,6 +19,14 @@ import type {
   UserRole,
 } from "../types";
 
+type GoogleCompanyPayload = {
+  companyName?: string;
+  industry?: string;
+  companySize?: string;
+  website?: string;
+  description?: string;
+};
+
 function parseJwt(token: string): Record<string, unknown> {
   try {
     const part = token.split(".")[1];
@@ -82,8 +90,16 @@ export const authApi = {
     return api.post<void>(ENDPOINTS.AUTH.RESET_PASSWORD, req);
   },
 
-  async googleLogin(idToken: string, role?: string): Promise<LoginResponse> {
-    const dto = await api.post<AuthResponseDto>(ENDPOINTS.AUTH.GOOGLE, { idToken, role });
+  async googleLogin(
+    idToken: string,
+    role?: string,
+    company?: GoogleCompanyPayload
+  ): Promise<LoginResponse> {
+    const dto = await api.post<AuthResponseDto>(ENDPOINTS.AUTH.GOOGLE, {
+      idToken,
+      role,
+      ...company,
+    });
     return mapAuthResponse(dto);
   },
 };
